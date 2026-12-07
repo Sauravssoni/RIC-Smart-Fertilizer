@@ -39,6 +39,8 @@ module.exports = async function ({ T, eq, truthy, go, role, play }) {
   });
 
   await T('RAJ-NUTRI assistant: answers come from state and change with it; dose abstains; voice needs consent', 'desktop1280', async (p, c, o) => {
+    /* The static test server has no /api; the capabilities probe is answered with 'unavailable' (voice flows are covered by tests/voice-relay.test.cjs and evidence/oracle-voice-evidence.json). */
+    await p.route('**/api/voice/capabilities', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"available":false}' }));
     await p.click('#as-fab');
     const ask = async q => { await p.fill('#as-input', q); await p.click('#as-send'); await p.waitForTimeout(150); return (await p.$$eval('.as-msg.bot', e => e.map(x => x.innerText))).pop(); };
     const a1 = await ask('सीकर में डीएपी का कितना स्टॉक है?'); truthy(/सीकर/.test(a1) && /\d/.test(a1), 'hindi stock answer: ' + a1.slice(0, 80));

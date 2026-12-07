@@ -1,0 +1,86 @@
+{
+ "kind": "ORACLE-ASR-RELAY-TEST-EVIDENCE",
+ "generatedAt": "2026-12-07T20:14:49.613Z",
+ "scope": "source harness: local relay handler (api/voice/transcribe.js) -> live Oracle ASR at seva.syntheontech.com",
+ "audio": "Synthetic text-to-speech clips generated on this Mac (macOS say). NOT human speech, NOT dialect speech, NO microphone.",
+ "capabilities": {
+  "engine": "ORACLE_LOCAL_WHISPER",
+  "maxSeconds": 18,
+  "maxBytes": 2500000,
+  "consentRequired": true,
+  "temporaryAudioOnly": true
+ },
+ "results": [
+  {
+   "sample": "hi1.m4a (synthetic TTS Hindi, spoken: Sikar mein DAP ka kitna stock hai)",
+   "lang": "hi",
+   "container": "audio/mp4",
+   "ms": 10301,
+   "transcript": "Sea Kar Me Dha Pika Ki Tna Stalk",
+   "grounded": {
+    "kind": "ANSWER",
+    "intent": "STOCK",
+    "district": "SIK"
+   }
+  },
+  {
+   "sample": "hi2.wav (synthetic TTS Hindi, spoken: Jaipur mein khaad ki maang kitni hai)",
+   "lang": "hi",
+   "container": "audio/wav",
+   "ms": 9139,
+   "transcript": "جیکور میں خاد کی مامک کیٹنی ہے",
+   "grounded": {
+    "kind": "CLARIFY",
+    "intent": "DEMAND",
+    "district": null
+   }
+  },
+  {
+   "sample": "en1.m4a (synthetic TTS English)",
+   "lang": "en",
+   "container": "audio/mp4",
+   "ms": 8224,
+   "transcript": "which districts need immediate redistribution.",
+   "grounded": {
+    "kind": "ANSWER",
+    "intent": "LIST_RISK",
+    "district": null
+   }
+  },
+  {
+   "sample": "hi1.wav (synthetic TTS Hindi, language=auto)",
+   "lang": "auto",
+   "container": "audio/wav",
+   "ms": 17807,
+   "transcript": "کیسکر میں دیپی کا کتنسٹوگ ہے",
+   "grounded": {
+    "kind": "ANSWER",
+    "intent": "STOCK",
+    "district": "SIK"
+   }
+  }
+ ],
+ "guards": {
+  "no origin": 403,
+  "foreign origin": 403,
+  "no consent (query)": 422,
+  "no consent (header)": 422,
+  "unsupported language": 422,
+  "non-audio content-type": 415,
+  "GET": 405,
+  "empty body": 422,
+  "oversize (2.6 MB)": 413
+ },
+ "notTested": [
+  "physical microphone capture",
+  "Safari/iPad MediaRecorder",
+  "real human or dialect speech accuracy",
+  "browser speech-synthesis output (no Oracle TTS endpoint exists)"
+ ],
+ "findings": [
+  "Hindi synthetic clips return Roman/Urdu-script text; English is exact. Hindi ASR is therefore treated as a draft the user must edit.",
+  "Latency was 8-18 s per clip.",
+  "The Oracle CORS allowlist excludes this site, so the constrained same-origin relay is required.",
+  "Relay rate limits are per function instance (in memory); the Oracle enforces its own queue and 8/min limit."
+ ]
+}

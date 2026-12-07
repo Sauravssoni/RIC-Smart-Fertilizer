@@ -48,14 +48,14 @@ V.command = function (ctx) {
     panel(t('cc.risk.title', { g: gr, w: W }), table([{ label: t('col.district') }, { label: t('col.stock'), num: true }, { label: t('col.p10'), num: true }, { label: t('col.p50'), num: true }, { label: t('col.p90'), num: true }, { label: t('col.cover'), num: true }, { label: t('col.risk') }, { label: t('col.tasks'), num: true }, { label: t('col.anoms'), num: true }], trs, { label: t('cc.risk.title', { g: gr, w: W }), caption: t('cc.risk.caption'), empty: t('empty.rows') }), { id: 'risk' }),
     selD ? drilldown(ctx, selD) : null);
   const mapPanel = panel(t('cc.map.title'), h('div', { class: 'mapslot compact', id: 'mapslot-cc' }), { id: 'mapp', actions: h('button', { class: 'btn sec', onclick: () => ctx.nav('map') }, t('cc.map.open')) });
-  const side = h('div', { class: 'col side' },
+  const actionPanel = h('div', { class: 'col' },
     panel(t('cc.inbox.title'), h('div', {}, mine.slice(0, 4).map(x => h('div', { class: 'mini', 'data-task': x.id }, h('strong', {}, t('task.' + x.type)), ' ', P.distName(ctx, x.districtId), ' ', P.roleChip(ctx, x.ownerRole))), mine.length ? null : h('p', { class: 'empty' }, t('empty.tasks')),
       h('button', { class: 'btn', onclick: () => ctx.nav('inbox') }, t('cc.inbox.open', { n: mine.length }))), { id: 'inboxp' }),
-    panel(t('cc.sim.title'), P.simControls(ctx), { id: 'simp' }),
-    mapPanel,
+    panel(t('cc.sim.title'), P.simControls(ctx), { id: 'simp' }));
+  const side = h('div', { class: 'col side' },
     panel(t('cc.anoms.title'), P.anomalyList(ctx, 5), { id: 'anomp' }),
     panel(t('cc.fresh.title'), P.freshnessStrip(ctx), { id: 'freshp' }),
     panel(t('cc.events.title'), P.eventStream(ctx, 8), { id: 'eventp' }));
-  return h('div', {}, filterBar(ctx), tiles, h('div', { class: 'cols' }, main, side));
+  return h('div', {}, filterBar(ctx), tiles, h('div', { class: 'opshero' }, mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

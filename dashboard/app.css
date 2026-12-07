@@ -220,3 +220,16 @@ fieldset.voice{border:1px solid var(--line);border-radius:var(--r);margin:10px 0
 .fg2svg{min-width:0}.fg2wrap{max-height:none}
 @media (max-width:1100px){.fg-ctxwrap .fg2detail{column-count:1}.fg2svg{min-width:900px}}
 @media (min-width:1101px){.fg2svg{min-width:960px}}
+
+/* ---------- RAJ-NUTRI assistant ---------- */
+.as-fab{position:fixed;right:16px;bottom:16px;z-index:1400;background:var(--teal);color:#fff;border:0;border-radius:999px;padding:12px 20px;min-height:48px;font:600 .95rem system-ui;box-shadow:0 6px 18px rgba(0,60,55,.35);cursor:pointer}
+.as-fab:hover{background:#00544c}
+.as-panel{position:fixed;right:16px;bottom:76px;z-index:1450;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(11,46,79,.3);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.as-panel[hidden]{display:none}
+.as-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.as-log{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;padding:2px}
+.as-msg{border-radius:10px;padding:8px 10px;font-size:.92rem}.as-msg.user{background:#e8eef3;align-self:flex-end;max-width:92%}.as-msg.bot{background:var(--teal-bg);border:1px solid #bfe0da}
+.as-msg small{color:var(--mut);font-weight:700}.as-msg p{margin:2px 0}.as-msg ul{margin:4px 0 4px 18px;padding:0}.as-head{font-weight:600}
+.as-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.as-input{flex:1 1 180px;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.as-voice summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:600}.as-consent{align-items:flex-start;font-size:.85rem}
+@media (max-width:768px){.as-panel{right:8px;left:8px;width:auto;bottom:72px;max-height:calc(100vh - 90px)}.as-fab{right:10px;bottom:10px}}

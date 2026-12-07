@@ -57,7 +57,7 @@ const KW = {
   DELIVERY: ['پہنچ', 'ٹرک', 'deliver', 'delivery', 'shipment', 'truck', 'arrive', 'reach', 'pending', 'ट्रक', 'पहुंच', 'पहुँच', 'पहुंचेगी', 'पहुंचेगा', 'आएगी', 'आयेगी', 'आएगा', 'कब तक', 'kab pahunch', 'kab aayegi', 'pahunchegi', 'dispatch', 'in transit'],
   WHY: ['کمی', 'کیوں', 'why', 'क्यों', 'क्यूं', 'kyon', 'kyun', 'reason', 'कारण', 'shortage', 'कमी', 'kami', 'कम है', 'short'],
   DEMAND: ['مانگ', 'مامک', 'ڈیمانڈ', 'طلب', 'demand', 'मांग', 'माँग', 'maang', 'mang', 'requirement', 'जरूरत', 'ज़रूरत', 'zarurat', 'forecast', 'पूर्वानुमान', 'need', 'आवश्यकता', 'consumption', 'खपत'],
-  STOCK: ['اسٹاک', 'سٹاک', 'سٹوگ', 'stock', 'स्टॉक', 'स्टोक', 'availability', 'available', 'उपलब्ध', 'उपलब्धता', 'भंडार', 'मौजूद', 'मिलेगा', 'मिलेगी', 'inventory', 'godown', 'गोदाम', 'dukan', 'दुकान'],
+  STOCK: ['اسٹاک', 'سٹاک', 'سٹوگ', 'ستوى', 'ستوگ', 'ستاک', 'ٹاک', 'stock', 'स्टॉक', 'स्टोक', 'availability', 'available', 'उपलब्ध', 'उपलब्धता', 'भंडार', 'मौजूद', 'मिलेगा', 'मिलेगी', 'inventory', 'godown', 'गोदाम', 'dukan', 'दुकान'],
   SOIL: ['soil', 'मिट्टी', 'मृदा', 'mitti', 'shc', 'health card', 'स्वास्थ्य कार्ड', 'retest', 'पुनः जाँच'],
   ALLOC: ['allocation', 'allocate', 'recommend', 'recommendation', 'plan', 'आवंटन', 'योजना', 'सिफारिश', 'अनुशंसा', 'sifarish', 'awantan'],
   SERVICE: ['service request', 'requests', 'complaint', 'शिकायत', 'सेवा अनुरोध', 'अनुरोध', 'helpdesk', 'sewa dwaar', 'सेवा द्वार', 'helpline'],
@@ -66,18 +66,24 @@ const KW = {
 const KWN = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.map(norm)]));
 const KSK = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.filter(x => /^[a-z ]+$/.test(x) && x.length >= 4 && !x.includes(' ')).map(x => [x, skel(x)])]));
 const ORDER = ['DOSE', 'LOT', 'LIST_RISK', 'DELIVERY', 'WHY', 'DEMAND', 'STOCK', 'SOIL', 'ALLOC', 'SERVICE', 'INFRA'];
-function hit(intent, raw, ts) {
+const DSK = Object.values(DIST_EXTRA).map(a => skel(a[0])).filter(s => s.length >= 3);
+const isDistrictTok = w => { const sk = skel(w); return sk.length >= 3 && DSK.some(d => lev(sk, d) <= 1); };
+function exactHit(intent, raw) {
   const padded = ' ' + raw + ' ';
   for (const k of KWN[intent]) { if (!k) continue; if (/[^\x00-\x7f]/.test(k) ? raw.includes(k) : padded.includes(' ' + k + ' ') || (k.length >= 5 && padded.includes(' ' + k))) return k; }
-  for (const w of ts) { const sk = skel(w); if (sk.length < 3 || /[^\x00-\x7f]/.test(w) && !hasUrdu(w)) continue; for (const [kw, ks] of KSK[intent]) if (ks.length >= 3 && lev(sk, ks) <= 1 && Math.abs(w.length - kw.length) <= 2) return kw + '~' + w; }
-  // Urdu-script / Devanagari tokens that are phonetically close to Latin keywords (ASR drift)
-  for (const w of ts) { if (!hasUrdu(w) && !hasDev(w)) continue; const sk = skel(w); if (sk.length < 3) continue; for (const [kw, ks] of KSK[intent]) if (ks.length >= 3 && lev(sk, ks) <= 1) return kw + '~' + w; }
+  return null;
+}
+function fuzzyHit(intent, ts) {
+  for (const w of ts) {
+    if (isDistrictTok(w)) continue; const sk = skel(w); if (sk.length < 3) continue; const nonLatin = hasUrdu(w) || hasDev(w);
+    for (const [kw, ks] of KSK[intent]) if (ks.length >= 3 && lev(sk, ks) <= 1 && (nonLatin || Math.abs(w.length - kw.length) <= 2)) return kw + '~' + w;
+  }
   return null;
 }
 function detectIntent(text) {
-  const raw = norm(text), ts = toks(text);
-  const hits = {}; for (const i of ORDER) { const h = hit(i, raw, ts); if (h) hits[i] = h; }
-  // "which districts need ..." combined with shortage/redistribution words lists districts, even if WHY also matched
+  const raw = norm(text), ts = toks(text), hits = {};
+  for (const i of ORDER) { const h = exactHit(i, raw); if (h) hits[i] = h; }
+  if (!Object.keys(hits).length) for (const i of ORDER) { const h = fuzzyHit(i, ts); if (h) hits[i] = h; }
   let intent = ORDER.find(i => hits[i]) || 'UNKNOWN';
   if (intent === 'WHY' && /(which|कौन|किन|kaun|kin)\b/.test(raw) && (hits.LIST_RISK || /district|जिल|zile/.test(raw))) intent = 'LIST_RISK';
   if (intent === 'DELIVERY' && hits.LOT) intent = 'LOT';

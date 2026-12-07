@@ -18,6 +18,7 @@ test('actual Oracle ASR outputs for the test clips (Roman / Urdu-script drift) s
   const a = A.ask(s, 'Sea Kar Me Dha Pika Ki Tna Stalk', { district: 'JAI' }); assert.equal(a.kind, 'ANSWER'); assert.equal(a.intent, 'STOCK'); assert.equal(a.district, 'SIK');
   const b = A.ask(s, 'جیکور میں خاد کی مامک کیٹنی ہے', { district: 'BIK' }); assert.equal(b.kind, 'CLARIFY'); assert.ok(b.options.includes('JAI') && b.options.length >= 2);
   const c = A.ask(s, 'کیسکر میں دیپی کا کتنسٹوگ ہے', { district: 'BIK' }); assert.equal(c.kind, 'ANSWER'); assert.equal(c.intent, 'STOCK'); assert.equal(c.district, 'SIK');
+  const e = A.ask(s, 'سیکر میں دیپی کا کتنستوى ہے', { district: 'JAI' }); assert.equal(e.intent, 'STOCK'); assert.equal(e.district, 'SIK');
   const d = A.ask(s, 'which districts need immediate redistribution.', {}); assert.equal(d.intent, 'LIST_RISK');
 });
 test('answers are grounded: the stock figure equals engine state and changes when state changes', () => {

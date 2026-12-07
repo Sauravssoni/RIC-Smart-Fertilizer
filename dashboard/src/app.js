@@ -3,8 +3,8 @@
 'use strict';
 const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed;
 const ROUTES = ['command', 'graph', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
-const NAV = { all: ROUTES, state: ROUTES.filter(r => r !== 'farmer'), district: ['command', 'graph', 'inbox', 'sources', 'map', 'stock'], dealer: ['inbox', 'stock', 'map'], qc: ['inbox', 'stock', 'sources', 'map'], farmer: ['farmer'] };
-const HOME = { all: 'command', state: 'command', district: 'inbox', dealer: 'inbox', qc: 'inbox', farmer: 'farmer' };
+const NAV = { all: ROUTES, state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'inbox', 'sources', 'map', 'stock'], dealer: ['work', 'inbox', 'stock', 'map'], qc: ['work', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'models', 'map'], farmer: ['farmer'] };
+const HOME = { all: 'command', state: 'work', district: 'work', dealer: 'work', qc: 'work', research: 'work', farmer: 'farmer' };
 const ls = (() => { try { g.localStorage.setItem('urvara.t', '1'); g.localStorage.removeItem('urvara.t'); return g.localStorage; } catch (e) { return null; } })();
 const ss = (() => { try { return g.sessionStorage; } catch (e) { return null; } })();
 const store = URV.store.create();
@@ -19,7 +19,7 @@ function parseHash() {
   const m = (g.location.hash || '').replace(/^#\/?/, '').split('?'), route = m[0] || '', q = new URLSearchParams(m[1] || '');
   if (route) ui.route = route;
   if (q.get('g') && S.GRADES.includes(q.get('g'))) ui.filters.grade = q.get('g'); if (q.get('d')) ui.filters.district = q.get('d'); if (q.get('w') && [1, 2, 3, 4].includes(+q.get('w'))) ui.filters.week = +q.get('w');
-  if (!ROUTES.includes(ui.route) || !NAV[ui.role].includes(ui.route)) ui.route = HOME[ui.role];
+  if (!NAV[ui.role].includes(ui.route)) ui.route = HOME[ui.role];
 }
 function writeHash() { const q = new URLSearchParams({ g: ui.filters.grade, d: ui.filters.district, w: ui.filters.week }); const nh = '#/' + ui.route + '?' + q; if (g.location.hash !== nh) g.history.replaceState(null, '', nh); }
 
@@ -59,7 +59,7 @@ const ctx = {
   clearSel() { ui.sel.district = null; ui.sel.block = null; ui.sel.caseId = null; ui.sel.node = null; saveSel(); render(); },
   setFilter(k, v) { ui.filters[k] = v; writeHash(); render(); },
   nav(route) { if (!NAV[ui.role].includes(route)) return; ui.route = route; writeHash(); render(true); },
-  setRole(r) { if (!NAV[r]) return; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (!NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
+  setRole(r) { if (!NAV[r]) return; const changed = ui.role !== r; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (changed || !NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
   setLang(l) { ui.lang = l; ls && ls.setItem('urvara.slic.lang', l); render(); },
   downloadShaFile() { const x = ui.lastExport; if (x) U.download(x.name.replace(/\.json$/, '.sha256'), x.sha + '  ' + x.name + '\n', 'text/plain'); },
   get lastExport() { return ui.lastExport; },

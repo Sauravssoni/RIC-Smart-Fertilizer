@@ -1,9 +1,12 @@
 {
  "schema": 1,
- "commit": "f626d35b8ee215f81a28d4b3e5dcf31d927e737a",
+ "commit": "cafe6e3a9433ae89d5d05ae77673ee618617f310",
  "branch": "dev/slic-final-mvp",
- "dirtyFilesOutsideEvidence": [],
- "generatedAt": "2026-12-07T20:18:27.885Z",
+ "dirtyFilesOutsideEvidence": [
+  "?? dist/",
+  "?? handover/"
+ ],
+ "generatedAt": "2026-12-07T20:30:51.282Z",
  "node": "v22.23.2",
  "playwright": "1.56.1",
  "suites": [

@@ -86,16 +86,36 @@ function buildStock(base14) {
   return stock;
 }
 
-function buildCases() {
+/** Three SYNTHETIC blocks per district. Positions are seeded offsets from the HQ-town point, NOT administrative boundaries.
+ *  Exception: Jaipur's three blocks carry the names of the proposed pilot clusters; their placement is approximate and to be fixed with the district administration. */
+const JAI_PILOT = [['Bassi', 'बस्सी', 26.83, 75.95, 'Bagrana / Bassi'], ['Chomu', 'चौमूं', 27.17, 75.72, 'Tankarda / Chomu'], ['Jalsu', 'जालसू', 27.03, 75.62, 'Rojda / Jalsu']];
+function buildBlocks() {
+  const blocks = {};
+  for (const [id, , , lat, lon] of DISTRICT_ROWS) {
+    for (let k = 0; k < 3; k++) {
+      const bid = `${id}-B${k + 1}`, ang = (k * 120 + 40 + (seedOf('blk' + id) % 50)) * Math.PI / 180, r = 0.14 + (seedOf(bid) % 7) / 100;
+      const j = id === 'JAI' ? JAI_PILOT[k] : null;
+      blocks[bid] = { id: bid, districtId: id, name: j ? j[0] : 'Synthetic block ' + (k + 1), hi: j ? j[1] : 'काल्पनिक खंड ' + (k + 1), lat: j ? j[2] : +(lat + Math.sin(ang) * r).toFixed(4), lon: j ? j[3] : +(lon + Math.cos(ang) * r).toFixed(4),
+        pilotCluster: j ? j[4] : null, synthetic: true, geoNote: j ? 'approximate placement of a proposed pilot cluster; not an official boundary' : 'synthetic block anchor; not an official boundary' };
+    }
+  }
+  return blocks;
+}
+function hexagon(lat, lon, areaHa) {
+  const rM = Math.sqrt(areaHa * 10000 / 2.598), dLat = rM / 111320, dLon = rM / (111320 * Math.cos(lat * Math.PI / 180));
+  return [0, 1, 2, 3, 4, 5].map(i => [+(lat + dLat * Math.sin(i * Math.PI / 3)).toFixed(6), +(lon + dLon * Math.cos(i * Math.PI / 3)).toFixed(6)]);
+}
+function buildCases(blocks) {
   const cases = {};
   for (const [id, , , , ] of DISTRICT_ROWS) {
     const rnd = mulberry32(seedOf('case' + id));
-    for (let n = 1; n <= 4; n++) {
-      const cid = `CASE-${id}-00${n}`, crop = CROPS[(n + id.charCodeAt(0)) % 4];
+    for (let n = 1; n <= 6; n++) {
+      const cid = `CASE-${id}-00${n}`, crop = CROPS[(n + id.charCodeAt(0)) % 4], blk = blocks[`${id}-B${(n - 1) % 3 + 1}`];
       const noSoil = id === 'SIK' && n === 4;                       // registered, soil record not yet joined
+      const areaHa = +(0.6 + rnd() * 2.6).toFixed(1), lat = +(blk.lat + (rnd() - 0.5) * 0.05).toFixed(5), lon = +(blk.lon + (rnd() - 0.5) * 0.05).toFixed(5);
       cases[cid] = {
-        id: cid, districtId: id, crop: crop[0], cropHi: crop[1], stage: n % 2 ? 'vegetative' : 'sowing',
-        areaHa: +(0.6 + rnd() * 2.6).toFixed(1), plotRef: `SYN-PLOT-${id}-${n}`,
+        id: cid, districtId: id, blockId: blk.id, village: `Synthetic village ${id}-${n}`, villageHi: `काल्पनिक गाँव ${id}-${n}`, crop: crop[0], cropHi: crop[1], season: 'Rabi 2026-27', seasonHi: 'रबी 2026-27', stage: n % 2 ? 'vegetative' : 'sowing',
+        areaHa, plotRef: `SYN-PLOT-${id}-${n}`, lat, lon, geom: hexagon(lat, lon, areaHa), geomNote: 'synthetic geometry, not a parcel',
         targets: { n: 50 + Math.round(rnd() * 20), p: 30 + Math.round(rnd() * 20), k: 10 + Math.round(rnd() * 15) },
         soil: noSoil ? null : { sampleId: `SHC-SYN-${id}-${n}`, asOfMin: -Math.round((40 + rnd() * 110) * 1440), envId: null },
         anonymized: true,
@@ -106,7 +126,7 @@ function buildCases() {
 }
 
 function buildSeedState() {
-  const { districts, nodes } = buildGeo(), base14 = buildBase14(), stock = buildStock(base14), cases = buildCases();
+  const { districts, nodes } = buildGeo(), base14 = buildBase14(), stock = buildStock(base14), blocks = buildBlocks(), cases = buildCases(blocks);
   const transit = [{ id: 'TR-SEED-1', planId: 'PLN-SEED-1', grade: 'DAP', from: 'WH-KOT', to: 'WH-AJM', qty: 60, lots: [{ id: 'LOT-DAP-KOT-T1', qty: 60 }], dispatchedMin: -360, etaMin: 720, route: { status: 'NORMAL' }, state: 'IN_TRANSIT' }];
   const ledger = {};
   for (const gr of GRADES) {
@@ -122,13 +142,13 @@ function buildSeedState() {
   const capacity = {};
   for (const id of Object.keys(stock)) { capacity[id] = {}; for (const gr of GRADES) capacity[id][gr] = Math.round(stock[id][gr].reduce((a, l) => a + l.qty, 0) * 2.4 + base14[id.slice(3)][gr]); }
   return {
-    v: 1, seedId: SEED_ID, simMin: 0, districts, nodes, base14, stock, dealerStock, capacity, transit, ledger, cases,
+    v: 1, seedId: SEED_ID, simMin: 0, districts, nodes, base14, stock, dealerStock, capacity, transit, ledger, cases, blocks,
     signals: {}, provisional: {}, freshness: {}, applied: {}, lotStatus: {}, routeHolds: {}, envelopes: [], plans: {}, planSeq: 0, tasks: {}, taskSeq: 0,
     anomalies: [], anomSeq: 0, receipts: {}, offline: {}, offlineQueue: {}, idem: {}, audit: [], scenarioRuns: {}, serviceRequests: {},
   };
 }
 
-const api = { SEED_ID, BASE_ISO, BASE_MS, GRADES, WEEKS, WEEK_SEASON, GRADE_SCALE, PUBLIC_AGGREGATE, DISTRICT_ROWS, CROPS, mulberry32, seedOf, buildSeedState };
+const api = { SEED_ID, BASE_ISO, BASE_MS, GRADES, WEEKS, WEEK_SEASON, GRADE_SCALE, PUBLIC_AGGREGATE, DISTRICT_ROWS, CROPS, JAI_PILOT, mulberry32, seedOf, buildSeedState };
 g.URV = g.URV || {}; g.URV.seed = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

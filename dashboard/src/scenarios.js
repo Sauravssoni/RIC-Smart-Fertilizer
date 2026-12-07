@@ -45,6 +45,29 @@ const SCENARIOS = {
     { t: 'sim', action: 'queue_duplicate_receipt', params: { transitId: 'TR-SEED-1' } },
     env('IFMS_DBT', 'TRANSIT_STATUS', { transitId: 'TR-SEED-1', status: 'ARRIVED_AT_DEST' }, 10),
   ] },
+  weather_event: { id: 'weather_event', steps: () => [
+    { t: 'advance', minutes: 20 },
+    env('IMD_DES', 'RAINFALL_FORECAST', { districtId: 'KOT', rainfallDevPct: -38, unit: 'pct' }, 40),
+    env('IMD_DES', 'RAINFALL_FORECAST', { districtId: 'BHL', rainfallDevPct: -31, unit: 'pct' }, 40),
+    env('IMD_DES', 'RAINFALL_FORECAST', { districtId: 'JAI', rainfallDevPct: 26, unit: 'pct' }, 40),
+  ] },
+  new_survey: { id: 'new_survey', steps: () => [
+    { t: 'advance', minutes: 15 },
+    env('AGRISTACK_DCS', 'CROP_SOWN_AREA', { districtId: 'JAI', crop: 'Mustard', newHectares: 9000, unit: 'ha' }, 200),
+    env('AGRISTACK_DCS', 'CROP_SOWN_AREA', { districtId: 'AJM', crop: 'Wheat', newHectares: 6000, unit: 'ha' }, 220),
+    env('SEWA_SSO', 'SERVICE_REQUEST', { districtId: 'JAI', category: 'AVAILABILITY', count: 14 }, 20),
+  ] },
+  competing_shortages: { id: 'competing_shortages', steps: () => [
+    { t: 'advance', minutes: 30 },
+    ...['SIK', 'JOD', 'ALW', 'BHP'].map((d, i) => env('FFS', 'BOOKINGS', { districtId: d, grade: 'DAP', qty: 2500, unit: 't' }, 30 + i)),
+  ] },
+  duplicate_records: { id: 'duplicate_records', steps: () => [
+    env('IFMS_DBT', 'SALES_VELOCITY', { districtId: 'JAI', grade: 'DAP', changePct: 12, unit: 'pct' }, 100),
+    env('IFMS_DBT', 'SALES_VELOCITY', { districtId: 'JAI', grade: 'DAP', changePct: 12, unit: 'pct' }, 100),
+    env('IFMS_DBT', 'SALES_VELOCITY', { districtId: 'JAI', grade: 'DAP', changePct: 55, unit: 'pct' }, 99),
+    env('IFMS_DBT', 'STOCK_COUNT', { nodeId: 'WH-KOT', grade: 'DAP', qty: 90, unit: 'bags-of-unknown-size' }, 30),
+    env('IFMS_DBT', 'STOCK_COUNT', { nodeId: 'WH-NOPE', grade: 'DAP', qty: 90, unit: 't' }, 30),
+  ] },
 };
 const LIST = Object.keys(SCENARIOS);
 

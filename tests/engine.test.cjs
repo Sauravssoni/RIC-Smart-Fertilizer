@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), crypt
 const E = require('../dashboard/src/engine.js'), SC = require('../dashboard/src/scenarios.js'), H = require('../dashboard/src/hash.js');
 const A = require('../dashboard/src/adapters.js'), N = require('../dashboard/src/nlu.js'), I = require('../dashboard/src/i18n.js'), L = require('../dashboard/src/legacy-core.js');
 require('../dashboard/src/i18n-fg.js');
-require('../dashboard/src/i18n-as.js');
+require('../dashboard/src/i18n-as.js'); require('../dashboard/src/i18n-gd.js');
 
 function sim() {
   let s = E.createState(); const events = [];
@@ -214,4 +214,10 @@ test('NLU: answers come only from state; dose questions abstain with no number; 
   const ab = N.answer(E, s0, N.analyze('कितना डालूँ'), c); assert.equal(ab.kind, 'ABSTAIN'); assert.doesNotMatch(JSON.stringify(ab.params || {}), /\d+\s*kg\/ha/);
   const stock = N.answer(E, s0, N.analyze('डीएपी कहाँ मिलेगा'), c); assert.equal(stock.kind, 'ANSWER'); assert.ok(stock.grounding.length >= 1);
   flow(st, 'receive'); const rc = N.answer(E, st.getState(), N.analyze('रसीद'), Object.values(st.getState().cases).find(x => x.districtId === 'SIK').id); assert.match(rc.key, /receipt/);
+});
+test('i18n: guided demo has title, text and action labels for every step', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../dashboard/src/view-guide.js'), 'utf8'), n = (src.match(/\n  \{ route:/g) || []).length; assert.equal(n, 11);
+  for (let i = 1; i <= n; i++) { assert.ok(I.D['gd.s' + i + '.t'] && I.D['gd.s' + i + '.x'], 'step ' + i); }
+  const acts = [...src.matchAll(/\{ k: '(a\d)'/g)].length; assert.ok(acts >= 8);
+  for (const k of ['s3.a1', 's4.a1', 's4.a2', 's6.a1', 's7.a1', 's7.a2', 's8.a1', 's9.a1', 's10.a1', 's10.a2', 's11.a1']) assert.ok(I.D['gd.' + k], k);
 });

@@ -84,3 +84,15 @@ test('duplicate receipt of a competing plan applies once', () => {
   const tr = st.getState().transit.find(t => t.planId === p.id); st.act('dealer', 'receive', { transitId: tr.id }); const once = E.onHand(st.getState(), p.dest, 'DAP'); assert.notEqual(st.act('dealer', 'receive', { transitId: tr.id }).outcome, 'ACCEPTED');
   assert.equal(E.onHand(st.getState(), p.dest, 'DAP'), once); assert.equal(E.conservation(st.getState()).ok, true);
 });
+
+test('new scenarios inject only simulated envelopes, never decisions, and each leaves an audit footprint', () => {
+  const SC = require('../dashboard/src/scenarios.js');
+  for (const id of ['weather_event', 'new_survey', 'competing_shortages', 'duplicate_records']) {
+    const st = sim(), before = st.getState().audit.length, acts = st.getState().audit.filter(a => a.type === 'ACTION').length;
+    SC.play(st, id);
+    const after = st.getState().audit; assert.ok(after.length > before, id + ' produced no audit rows');
+    assert.equal(after.filter(a => a.type === 'ACTION').length, acts, id + ' made a decision');
+  }
+  const st = sim(); SC.play(st, 'duplicate_records'); const stat = st.getState().envelopes.map(e => e.status);
+  assert.ok(stat.includes('DUPLICATE_SUPPRESSED') && stat.includes('QUARANTINED'), JSON.stringify(stat));
+});

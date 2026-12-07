@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
 const E = require('../dashboard/src/engine.js'), A = require('../dashboard/src/assistant.js'), SC = require('../dashboard/src/scenarios.js'), I = require('../dashboard/src/i18n.js');
-require('../dashboard/src/i18n-fg.js'); require('../dashboard/src/i18n-as.js');
+require('../dashboard/src/i18n-fg.js'); require('../dashboard/src/i18n-as.js'); require('../dashboard/src/i18n-gd.js');
 const mkStore = () => { let s = E.createState(), ev = []; return { getState: () => s, getEvents: () => ev, dispatch(e) { e = { ...e, seq: ev.length }; ev.push(e); s = E.reduce(s, e); return e; } }; };
 const fmt = m => 'T+' + m;
 const show = (s, q, o) => { const r = A.ask(s, q, o); return { r, txt: A.render(I, r, r.lang, fmt) }; };

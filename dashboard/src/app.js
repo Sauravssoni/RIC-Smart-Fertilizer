@@ -42,6 +42,11 @@ const ctx = {
     const rows = store.getState().audit.slice(before), a = rows[rows.length - 1]; if (!a) return null;
     toast(ctx.t('toast.action', { a: ctx.t('act.' + action), o: ctx.t('outcome.' + a.outcome), r: a.reason && a.reason !== 'OK' ? ctx.t('reason.' + a.reason) : '' }), a.outcome === 'ACCEPTED' || a.outcome === 'QUEUED' ? 'ok' : 'bad'); return a;
   },
+  actAs(role, action, params) {
+    const before = store.getState().audit.length; store.dispatch({ type: 'ACTION', role, action, params: params || {}, scripted: true });
+    const a = store.getState().audit.slice(before).pop(); if (!a) return null;
+    toast(ctx.t('toast.action', { a: ctx.t('act.' + action), o: ctx.t('outcome.' + a.outcome), r: a.reason && a.reason !== 'OK' ? ctx.t('reason.' + a.reason) : '' }) + ' (' + ctx.t('gd.scripted') + ')', a.outcome === 'ACCEPTED' || a.outcome === 'QUEUED' ? 'ok' : 'bad'); return a;
+  },
   runScenario(id) { const before = store.getState().envelopes.length; SC.play(store, id); const st = store.getState(), n = st.envelopes.slice(before); toast(ctx.t('toast.scenario', { s: ctx.t('sc.' + id + '.title'), a: n.filter(e => e.status === 'ACCEPTED').length, q: n.filter(e => e.status === 'QUARANTINED').length, d: n.filter(e => e.status === 'DUPLICATE_SUPPRESSED').length }), 'ok'); },
   advance(m) { store.dispatch({ type: 'CLOCK', minutes: m, role: 'all' }); toast(ctx.t('toast.clock', { m }), 'ok'); },
   runScripted() { const r = SC.playScripted(store); toast(ctx.t(r.ok ? 'toast.scripted.ok' : 'toast.scripted.fail', { p: r.planId || '—' }), r.ok ? 'ok' : 'bad'); },
@@ -108,6 +113,7 @@ function render(navigated) {
   document.title = ctx.t('nav.' + ui.route) + ' · RAJ-URVARA AI';
   ['mapslot-cc', 'mapslot-full', 'mapslot-fg'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
   if (URV.assistantUI) URV.assistantUI.mount(ctx);
+  if (URV.guide) URV.guide.mount(ctx);
   restoreUI(cap, !navigated); if (navigated) { document.getElementById('main').focus({ preventScroll: true }); g.scrollTo(0, 0); }
 }
 async function init() {

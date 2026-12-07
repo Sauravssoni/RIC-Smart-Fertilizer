@@ -17,6 +17,23 @@ function pipelineView(ctx, e) {
   }[s.step] || (() => ''))()))));
 }
 
+const DOWN = { SALES_VELOCITY: ['Forecast demand band recomputed', 'पूर्वानुमान माँग सीमा पुनर्गणित'], BOOKINGS: ['Booked demand added to forecast', 'बुकिंग माँग पूर्वानुमान में जुड़ी'], STOCK_COUNT: ['Warehouse stock reconciled (provisional until confirmed)', 'गोदाम स्टॉक मिलान (पुष्टि तक अनंतिम)'], TRANSIT_STATUS: ['Delivery ETA / receipt readiness updated', 'आपूर्ति ईटीए / प्राप्ति तत्परता अद्यतन'], RAINFALL_FORECAST: ['District demand outlook shifted', 'जिला माँग दृष्टिकोण बदला'], CROP_SOWN_AREA: ['Farm-level demand added to FarmGraph', 'खेत-स्तर माँग फार्मग्राफ में जुड़ी'], SOIL_RECORD: ['Farm soil evidence refreshed in FarmGraph', 'फार्मग्राफ में मृदा प्रमाण ताज़ा'], LOT_RESULT: ['Lot quality review task opened', 'लॉट गुणवत्ता समीक्षा कार्य खुला'], GEO_REF: ['Geography reference updated', 'भूगोल संदर्भ अद्यतन'], SERVICE_REQUEST: ['Service-request load updated', 'सेवा अनुरोध भार अद्यतन'] };
+function integrationHealth(ctx, st) {
+  const t = ctx.t, hi = ctx.lang === 'hi', L = (a, b) => hi ? b : a, fr = E.freshnessTable(st);
+  const rows = Object.values(A.SOURCES).map(src => {
+    const mine = st.envelopes.filter(e => e.sourceId === src.id), cnt = k => mine.filter(e => e.status === k).length, last = mine[mine.length - 1];
+    const stale = fr.filter(f => f.sourceId === src.id && f.status === 'STALE').length;
+    const fresh = mine.length === 0 ? L('no events yet', 'अभी कोई घटना नहीं') : stale ? L('stale', 'पुराना') : L('fresh', 'ताज़ा');
+    return h('tr', { 'data-src': src.id }, h('th', { scope: 'row' }, hi ? src.hi : src.name, h('br'), h('small', { class: 'hint' }, src.domain)),
+      h('td', {}, Object.entries(src.kinds).map(([k, sla]) => k + ' ≤' + sla + 'h').join(' · ')),
+      h('td', {}, last ? last.kind + ' · ' + fmtMin(last.asOfMin, ctx.lang) : '—'), h('td', { class: 'num' }, cnt('ACCEPTED')), h('td', { class: 'num' }, cnt('DUPLICATE_SUPPRESSED')), h('td', { class: 'num' }, cnt('QUARANTINED')),
+      h('td', {}, badge(fresh, stale ? 'warn' : mine.length ? 'ok' : '')), h('td', {}, last ? (DOWN[last.kind] || ['—', '—'])[hi ? 1 : 0] : '—'),
+      h('td', {}, badge(L('Not authorised: synthetic adapter', 'अधिकृत नहीं: सिंथेटिक एडेप्टर'), 'warn')));
+  });
+  return h('div', {}, h('p', { class: 'hint' }, L('Every feed is a simulated adapter. A production connection would need written authorisation from the data owner; none is claimed or attempted here.', 'हर फ़ीड एक सिमुलेटेड एडेप्टर है। उत्पादन कनेक्शन के लिए डेटा स्वामी की लिखित अनुमति चाहिए; यहाँ न दावा है न प्रयास।')),
+    table([{ label: L('System', 'प्रणाली') }, { label: L('Contract (kinds, freshness SLA)', 'अनुबंध (प्रकार, ताज़गी सीमा)') }, { label: L('Latest event', 'नवीनतम घटना') }, { label: L('Accepted', 'स्वीकृत'), num: true }, { label: L('Duplicate', 'दोहराए'), num: true }, { label: L('Quarantined', 'पृथक'), num: true }, { label: L('Freshness', 'ताज़गी') }, { label: L('Downstream result', 'आगे का परिणाम') }, { label: L('Production authorisation', 'उत्पादन अधिकार') }], rows, { dense: true, caption: L('Integration health', 'एकीकरण स्वास्थ्य') }));
+}
+
 V.sources = function (ctx) {
   const t = ctx.t, st = ctx.state(), fr = E.freshnessTable(st), lang = ctx.lang, f = ctx.filters.envStatus || 'ALL';
   const adapters = Object.values(A.SOURCES).map(s => { const rows = fr.filter(x => x.sourceId === s.id);
@@ -34,6 +51,7 @@ V.sources = function (ctx) {
   return h('div', { class: 'cols one' },
     h('p', { class: 'status warn truth', role: 'note', id: 'truth-sources' }, t('src.truth')),
     panel(t('src.sim.title'), P.simControls(ctx), { id: 'simsrc' }),
+    panel(ctx.lang === 'hi' ? 'एकीकरण स्वास्थ्य' : 'Integration health', integrationHealth(ctx, st), { id: 'inthealth', class: 'wide' }),
     panel(t('src.adapters'), table([{ label: t('col.source') }, { label: t('col.domain') }, { label: t('col.access') }, { label: t('col.connection') }, { label: t('col.kinds') }], adapters, { dense: true, caption: t('src.adapters') }), { id: 'adapters' }),
     panel(t('src.public.title'), h('div', {}, h('p', { class: 'meta' }, t('src.public.desc', { id: pub.id, p: pub.period, u: pub.unit, lbl: pub.label })), table([{ label: t('col.grade') }, { label: t('pub.req'), num: true }, { label: t('pub.avail'), num: true }, { label: t('pub.sales'), num: true }, { label: t('pub.close'), num: true }], pubRows, { dense: true, caption: t('src.public.title') }), h('p', { class: 'hint' }, t('src.public.caution'))), { id: 'public' }),
     panel(t('src.ledger'), h('div', {}, h('div', { class: 'row' }, U.field(t('src.filter'), U.select('envf', [['ALL', t('filters.all')], ['ACCEPTED', t('envstatus.ACCEPTED')], ['QUARANTINED', t('envstatus.QUARANTINED')], ['DUPLICATE_SUPPRESSED', t('envstatus.DUPLICATE_SUPPRESSED')]], f, v => ctx.setFilter('envStatus', v)))),

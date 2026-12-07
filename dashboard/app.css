@@ -248,3 +248,5 @@ fieldset.voice{border:1px solid var(--line);border-radius:var(--r);margin:10px 0
 .top .logo{background:transparent;border-radius:0;padding:0}
 .fgws,.fg-toolbar,.fg-controls{min-width:0;max-width:100%}.fg-controls{flex-wrap:wrap}.fg-controls .field{flex:1 1 130px;min-width:0}.fg-controls select,.fg-controls input{max-width:100%;min-width:0;width:100%}
 @media (max-width:768px){.fg-controls .field{flex:1 1 100%}.shell{min-width:0}.shell>main{min-width:0}}
+.gd-start{padding:6px 12px;min-height:36px;font-size:.82rem;opacity:.92}
+@media (max-width:768px){.gd-start{font-size:.78rem;padding:5px 10px}.as-fab{padding:9px 14px;min-height:40px;font-size:.85rem}}

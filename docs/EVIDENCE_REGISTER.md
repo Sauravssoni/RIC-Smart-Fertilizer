@@ -34,3 +34,7 @@ RAJ-URVARA does not claim that:
 - the INR 79.50 lakh pilot ask is a statewide rollout price.
 
 This register is part of the evaluator release contract: impressive functionality must remain inspectably truthful.
+
+| SLIC simulation workflows, holds, idempotency, conservation | `DEMO_SANDBOX` | `tests/engine.test.cjs`, `tests/browser.cjs`; reported in `evidence/test-report.json` with the exact commit. Source-harness evidence only. |
+| Physical Safari and microphone behaviour | `NOT_VERIFIED` | Not tested on a physical device. |
+| Security certification, government approval, field accuracy | `NOT_CLAIMED` | None exists. |

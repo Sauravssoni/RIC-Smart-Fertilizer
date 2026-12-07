@@ -1,0 +1,6 @@
+{
+  "name": "raj-urvara-slic-tests",
+  "private": true,
+  "description": "Browser acceptance tests. Kept out of the repository root so Vercel does not install them.",
+  "devDependencies": { "playwright": "1.56.1" }
+}

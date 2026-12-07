@@ -12,7 +12,7 @@ soil / SHC → crop stage → nutrient decision → probabilistic demand → fai
 → warehouse / dealer stock → lot custody → farmer / field acknowledgement → outcome learning
 ```
 
-**Evaluator prototype:** open `dashboard/index.html` and run the **90-sec jury demo**.
+**Evaluator prototype:** open `dashboard/` (`/dashboard/`), a production-like operations *simulation* on synthetic data — see [docs/SLIC_SIMULATION.md](docs/SLIC_SIMULATION.md). The earlier console and 90-sec jury demo remain at `dashboard/legacy/` and `dashboard/jury.html`.
 
 **Proposed 90-day pilot ask:** **₹79.50 lakh**. Statewide cost is intentionally not guessed before pilot evidence establishes data readiness, integration complexity and hardware tiering.
 

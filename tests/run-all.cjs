@@ -16,6 +16,10 @@ function nodeSuite(name, file) {
 let ok = true;
 ok = nodeSuite('Preserved legacy logic (18 checks, benchmark, verbatim copy)', 'tests/legacy-checks.test.cjs') && ok;
 ok = nodeSuite('Engine, adapters, i18n, NLU, audit and witness', 'tests/engine.test.cjs') && ok;
+ok = nodeSuite('Conflict-aware allocation and scenarios', 'tests/allocation.test.cjs') && ok;
+ok = nodeSuite('FarmGraph model, search and insights', 'tests/farmgraph.test.cjs') && ok;
+ok = nodeSuite('RAJ-NUTRI assistant grounding (Hindi, English, Hinglish, ASR drift)', 'tests/assistant.test.cjs') && ok;
+ok = nodeSuite('Voice relay constraints (mocked upstream)', 'tests/voice-relay.test.cjs') && ok;
 const py = sh('python3', ['-m', 'pytest', 'tests/test_release_gates.py', '-q', '-p', 'no:cacheprovider']), m = /(\d+) passed/.exec(py.stdout || ''), f = /(\d+) failed/.exec(py.stdout || '');
 suites.push({ name: 'Existing release gates (Python)', scope: 'source-harness', runner: 'pytest', file: 'tests/test_release_gates.py', total: (m ? +m[1] : 0) + (f ? +f[1] : 0), passed: m ? +m[1] : 0, failed: f ? +f[1] : 0 }); ok = py.status === 0 && ok;
 const stamp = sh('node', ['scripts/stamp-build.cjs']); if (stamp.status !== 0) ok = false;

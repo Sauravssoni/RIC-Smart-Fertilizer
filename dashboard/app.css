@@ -246,3 +246,5 @@ fieldset.voice{border:1px solid var(--line);border-radius:var(--r);margin:10px 0
 .gd-panel .btn{padding:6px 11px;min-height:36px;font-size:.92rem}.gd-panel{max-height:min(72vh,560px)}
 .gd-panel .hint{margin:4px 0}.gd-acts .btn{flex:1 1 auto}
 .top .logo{background:transparent;border-radius:0;padding:0}
+.fgws,.fg-toolbar,.fg-controls{min-width:0;max-width:100%}.fg-controls{flex-wrap:wrap}.fg-controls .field{flex:1 1 130px;min-width:0}.fg-controls select,.fg-controls input{max-width:100%;min-width:0;width:100%}
+@media (max-width:768px){.fg-controls .field{flex:1 1 100%}.shell{min-width:0}.shell>main{min-width:0}}

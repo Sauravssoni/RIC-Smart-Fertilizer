@@ -16,5 +16,13 @@
     }
   ],
   "buildCommand": "node scripts/build-public-demo.cjs",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "functions": {
+    "api/voice/transcribe.js": {
+      "maxDuration": 45
+    },
+    "api/voice/capabilities.js": {
+      "maxDuration": 15
+    }
+  }
 }

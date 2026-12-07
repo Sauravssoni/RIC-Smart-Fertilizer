@@ -59,7 +59,7 @@ const ctx = {
   clearSel() { ui.sel.district = null; ui.sel.block = null; ui.sel.caseId = null; ui.sel.node = null; saveSel(); render(); },
   setFilter(k, v) { ui.filters[k] = v; writeHash(); render(); },
   nav(route) { if (!NAV[ui.role].includes(route)) return; ui.route = route; writeHash(); render(true); },
-  setRole(r) { if (!NAV[r]) return; const changed = ui.role !== r; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (changed || !NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
+  setRole(r) { if (!NAV[r]) return; const prev = ui.role, atHome = ui.route === HOME[prev]; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (atHome || !NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
   setLang(l) { ui.lang = l; ls && ls.setItem('urvara.slic.lang', l); render(); },
   downloadShaFile() { const x = ui.lastExport; if (x) U.download(x.name.replace(/\.json$/, '.sha256'), x.sha + '  ' + x.name + '\n', 'text/plain'); },
   get lastExport() { return ui.lastExport; },

@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..'), argv = process.argv.slice(2), arg = 
 const OUT = path.resolve(root, arg('out', 'evidence')), SHOTS = path.join(OUT, 'screenshots'), ENGINES = arg('engines', 'chromium,webkit').split(',');
 const EXTRA = process.env.EXTRA_HEADERS ? JSON.parse(process.env.EXTRA_HEADERS) : {};   // e.g. protected preview header; never committed
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
-const VIEWPORTS = { desktop1280: { width: 1280, height: 900 }, tablet1024: { width: 1024, height: 768 }, tablet768: { width: 768, height: 1024 }, mobile390: { width: 390, height: 844 } };
+const VIEWPORTS = { desktop1440: { width: 1440, height: 900 }, desktop1280: { width: 1280, height: 900 }, tablet1024: { width: 1024, height: 768 }, tablet768: { width: 768, height: 1024 }, mobile390: { width: 390, height: 844 } };
 const results = [], tag = s => s.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
 
 function serve() {
@@ -112,11 +112,7 @@ async function main() {
     await T('map fallback: blocked tiles are reported as unavailable, never faked', 'desktop1280', async (p, c, o) => {
       await go(p, 'map'); await p.waitForFunction(() => document.querySelector('.map-status').dataset.status === 'unavailable', null, { timeout: 15000 }); truthy(/UNAVAILABLE|उपलब्ध नहीं/.test(await p.textContent('.map-status')), 'message'); eq(await p.$$eval('.leaflet-tile-loaded', e => e.length), 0, 'no tile shown as loaded'); truthy((await p.$$eval('.leaflet-interactive', e => e.length)) > 0, 'nodes still plotted'); await o.shot('map-offline-fallback');
     }, { allowTileErrors: true, blockTiles: true });
-    await T('FarmGraph: nodes clickable with origin, timestamp, access and downstream effect', 'desktop1280', async (p, c, o) => {
-      await play(p, 'stale_soil'); await go(p, 'graph'); const nodes = await p.$$('[data-fgnode]'); eq(nodes.length, 8, 'eight nodes');
-      for (const k of ['plot', 'soil', 'weather', 'rule', 'demand', 'plan', 'lot', 'receipt']) { await p.click(`[data-fgnode=${k}]`); const t = await p.textContent('#fgdetail, .fgdetail'); truthy(/Data origin/.test(t) && /Timestamp/.test(t) && /Access status/.test(t) && /Downstream/.test(t), 'detail fields for ' + k); }
-      await p.click('[data-fgnode=rule]'); truthy(/placeholder|No approved/i.test(await p.textContent('.fgdetail')), 'rule is placeholder'); truthy(/synthetic/i.test(await p.textContent('main')), 'synthetic notice'); await o.shot('graph');
-    });
+    await require('./browser-v2.cjs')({ T, eq, truthy, go, role, play });
     await T('farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice', 'mobile390', async (p, c, o) => {
       await role(p, 'farmer'); await p.waitForSelector('#fa-input'); eq(await p.evaluate(() => document.documentElement.lang), 'hi');
       await p.fill('#fa-input', 'मुझे 2 बोरी यूरिया चाहिए'); await p.click('#fa-go'); await p.waitForSelector('#fa-confirm'); truthy(/100/.test(await p.textContent('#fa-confirm')), '2 bags = 100 kg shown for confirmation'); await o.shot('farmer-confirm');

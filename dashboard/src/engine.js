@@ -64,26 +64,36 @@ function needFor(s, d, gr, ex) {
 }
 
 /* ---------- FlowOpt: reserve-safe transfer plan ---------- */
-function allocate(s, w, gr, q) {
-  let left = q; const out = [];
+function allocate(s, w, gr, q, lotClaims) {
+  let left = q; const out = [], lc = lotClaims || {};
   for (const l of lotsAt(s, w, gr).filter(l => lotOk(s, l.id)).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (left <= 0) break; const t = Math.min(left, l.qty); if (t > 0) { out.push({ lotId: l.id, q: t }); left -= t; }
+    if (left <= 0) break; const t = Math.min(left, l.qty - (lc[l.id] || 0)); if (t > 0) { out.push({ lotId: l.id, q: t }); left -= t; }
   }
   return out;
 }
-function buildPlan(s, d, gr, ex, donorIds) {
-  const n = needFor(s, d, gr, ex); if (n.need <= 0) return null; const dest = whOf(d);
+/** Stock already promised to OTHER live plans (approved ones, plus plans planned earlier in this priority pass). Keeps shared donors from being double-spent. */
+function claimsOf(plans) {
+  const donor = {}, lot = {};
+  for (const p of plans) for (const l of p.legs) { donor[l.from] = (donor[l.from] || 0) + l.q; for (const a of l.lots) lot[a.lotId] = (lot[a.lotId] || 0) + a.q; }
+  return { donor, lot };
+}
+function buildPlan(s, d, gr, ex, donorIds, claims) {
+  const n = needFor(s, d, gr, ex); if (n.need <= 0) return null; const dest = whOf(d), cl = claims || { donor: {}, lot: {} };
+  let contested = 0;
   const cands = Object.keys(s.stock).filter(w => w !== dest && (!donorIds || donorIds.includes(w))).map(w => {
-    const rate = dem(s, distOf(w), gr).mid / 14, iss = issuable(s, w, gr) - reservedFrom(s, w, gr, ex);
-    return { w, rate, iss, surplus: Math.floor(iss - rate * RESERVE_DAYS) };
-  }).filter(c => c.surplus > 0).sort((a, b) => b.surplus - a.surplus || (a.w < b.w ? -1 : 1));
+    const rate = dem(s, distOf(w), gr).mid / 14, claimed = cl.donor[w] || 0, iss = issuable(s, w, gr) - reservedFrom(s, w, gr, ex) - claimed, free = Math.floor(issuable(s, w, gr) - reservedFrom(s, w, gr, ex) - rate * RESERVE_DAYS);
+    return { w, rate, iss, claimed, surplus: Math.floor(iss - rate * RESERVE_DAYS), free };
+  }).filter(c => c.surplus > 0 || c.free > 0).sort((a, b) => b.surplus - a.surplus || (a.w < b.w ? -1 : 1));
   let left = n.target; const legs = [];
   for (const c of cands) {
-    if (left <= 0 || legs.length >= MAX_LEGS) break; const q = Math.min(left, c.surplus);
-    legs.push({ from: c.w, rate: c.rate, q, after: (c.iss - q) / c.rate, lots: allocate(s, c.w, gr, q) }); left -= q;
+    if (left <= 0 || legs.length >= MAX_LEGS) break; const q = Math.min(left, c.surplus); if (!(q > 0)) continue;
+    const lots = allocate(s, c.w, gr, q, cl.lot), got = sum(lots, a => a.q); if (!(got > 0)) continue;
+    legs.push({ from: c.w, rate: c.rate, q: got, after: (c.iss - got) / c.rate, lots }); left -= got;
   }
   const qty = n.target - left;
-  return { districtId: d, grade: gr, dest, need: n.need, headroom: n.headroom, qty, unserved: n.need - qty, partial: n.need - qty > 0, legs, f: { lo: n.f.lo, mid: n.f.mid, hi: n.f.hi }, rateHi: n.rate };
+  for (const c of cands) if (c.claimed > 0 && c.free > c.surplus) contested += Math.min(c.free - Math.max(0, c.surplus), n.target);
+  const claimedBy = Object.entries(cl.donor).filter(([w, q]) => q > 0 && legs.some(l => l.from === w) || (q > 0 && cands.some(c => c.w === w && c.free > 0))).map(([w, q]) => ({ donor: w, claimedT: q }));
+  return { districtId: d, grade: gr, dest, need: n.need, headroom: n.headroom, qty, unserved: n.need - qty, partial: n.need - qty > 0, legs, f: { lo: n.f.lo, mid: n.f.mid, hi: n.f.hi }, rateHi: n.rate, contested: contested > 0, claimedBy };
 }
 const sigOf = p => H.sha256(H.canonical({ q: p.qty, u: p.unserved, l: p.legs.map(l => [l.from, l.q, l.lots.map(a => [a.lotId, a.q])]) }));
 const fingerprint = (s, p) => H.sha256(H.canonical(p.legs.map(l => ({ f: l.from, i: issuable(s, l.from, p.grade), lots: l.lots.map(a => { const x = lotsAt(s, l.from, p.grade).find(z => z.id === a.lotId); return [a.lotId, x ? x.qty : -1, !!s.lotStatus[a.lotId]]; }) }))));
@@ -142,18 +152,26 @@ function newPlan(s, p0, supersedes) {
 /** Re-evaluate every district/grade; create or supersede PROPOSED/RECOMMENDED plans. APPROVED plans are never mutated. */
 function autoPlan(s) {
   const out = { created: [], superseded: [] };
-  for (const d of Object.keys(s.districts)) for (const gr of S.GRADES) {
-    const dest = whOf(d), mine = plansArr(s).filter(p => p.dest === dest && p.grade === gr);
-    if (mine.some(p => p.status === 'APPROVED' || p.status === 'IN_TRANSIT')) continue;
-    const open = mine.filter(p => p.status === 'PROPOSED' || p.status === 'RECOMMENDED'), cand = buildPlan(s, d, gr, open[0] && open[0].id);
-    const retire = (p, why) => { setStatus(s, p, 'SUPERSEDED', 'FLOWOPT', why); ['TRANSFER_RECOMMEND', 'TRANSFER_APPROVE', 'PARTIAL_PLAN'].forEach(t => closeTasks(s, t, p.id, 'SUPERSEDED')); out.superseded.push(p.id); };
-    if (!cand) { open.forEach(p => retire(p, 'NO_LONGER_NEEDED')); continue; }
-    const sg = sigOf(cand); if (open.length && open[0].sig === sg) continue;
-    const last = mine.filter(p => p.status === 'RETURNED' || p.status === 'REJECTED').pop(); if (!open.length && last && last.sig === sg) continue;
-    const prev = open[0] ? open[0].id : null; open.forEach(p => retire(p, 'REPLANNED'));
-    const p = newPlan(s, cand, prev); out.created.push(p.id);
-    openTask(s, { type: 'TRANSFER_RECOMMEND', ownerRole: 'district', refId: p.id, districtId: d, grade: gr });
-    if (p.partial) openTask(s, { type: 'PARTIAL_PLAN', ownerRole: 'state', refId: p.id, districtId: d, grade: gr });
+  for (const gr of S.GRADES) {
+    /* Priority pass: lowest cover first, then largest need, then id (deterministic). Each plan claims donor stock and lots
+       so that two districts can never both plan to spend the same surplus. Approved plans already reserve their donors via reservedFrom(). */
+    const order = Object.keys(s.districts).map(d => { const w = whOf(d), n = needFor(s, d, gr), m = metrics(s, d, gr, 1); return { d, w, need: n.need, cover: m.cover }; })
+      .sort((a, b) => a.cover - b.cover || b.need - a.need || (a.d < b.d ? -1 : 1));
+    const approved = plansArr(s).filter(p => p.status === 'APPROVED' && p.grade === gr), claims = { donor: {}, lot: claimsOf(approved).lot };
+    const addClaim = p => { const c = claimsOf([p]); for (const [k, v] of Object.entries(c.donor)) claims.donor[k] = (claims.donor[k] || 0) + v; for (const [k, v] of Object.entries(c.lot)) claims.lot[k] = (claims.lot[k] || 0) + v; };
+    for (const { d, w: dest } of order) {
+      const mine = plansArr(s).filter(p => p.dest === dest && p.grade === gr);
+      if (mine.some(p => p.status === 'APPROVED' || p.status === 'IN_TRANSIT')) continue;
+      const open = mine.filter(p => p.status === 'PROPOSED' || p.status === 'RECOMMENDED'), cand = buildPlan(s, d, gr, open[0] && open[0].id, null, claims);
+      const retire = (p, why) => { setStatus(s, p, 'SUPERSEDED', 'FLOWOPT', why); ['TRANSFER_RECOMMEND', 'TRANSFER_APPROVE', 'PARTIAL_PLAN'].forEach(t => closeTasks(s, t, p.id, 'SUPERSEDED')); out.superseded.push(p.id); };
+      if (!cand) { open.forEach(p => retire(p, 'NO_LONGER_NEEDED')); continue; }
+      const sg = sigOf(cand); if (open.length && open[0].sig === sg) { open[0].contested = cand.contested; open[0].claimedBy = cand.claimedBy; addClaim(open[0]); continue; }
+      const last = mine.filter(p => p.status === 'RETURNED' || p.status === 'REJECTED').pop(); if (!open.length && last && last.sig === sg) continue;
+      const prev = open[0] ? open[0].id : null; open.forEach(p => retire(p, 'REPLANNED'));
+      const p = newPlan(s, cand, prev); out.created.push(p.id); addClaim(p);
+      if (p.qty > 0) openTask(s, { type: 'TRANSFER_RECOMMEND', ownerRole: 'district', refId: p.id, districtId: d, grade: gr });
+      if (p.partial) openTask(s, { type: 'PARTIAL_PLAN', ownerRole: 'state', refId: p.id, districtId: d, grade: gr });
+    }
   }
   return out;
 }

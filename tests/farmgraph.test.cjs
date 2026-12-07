@@ -41,7 +41,7 @@ test('graph reacts to state: surge raises P90, a plan appears, a QC hold turns l
   assert.ok(pn.planId, 'surge produces a plan'); assert.ok(after.insights.some(i => i.id === 'plan' || i.id === 'cover'));
   const lot = after.nodes.find(n => n.key === 'lot').data.lots[0]; assert.ok(lot);
   store.dispatch({ type: 'ACTION', role: 'qc', action: 'hold_lot', params: { lotId: lot, reason: 'test hold' } });
-  assert.equal(s.audit[s.audit.length - 1].outcome, 'OK');
+  assert.equal(s.audit[s.audit.length - 1].outcome, 'ACCEPTED');
   const held = FG.build(s, { district: 'SIK' }), ln = held.nodes.find(n => n.key === 'lot');
   assert.ok(!ln.data.lots.includes(lot) || (ln.state === 'blocked' && ln.data.held.includes(lot)), 'held lot is excluded from the plan or shown blocked');
   assert.deepEqual(FG.build(E.replay(events), { district: 'SIK' }), held);

@@ -54,3 +54,15 @@ test('search finds districts, villages, blocks (HI and EN) and ignores 1-char qu
   assert.ok(FG.search(s, 'LOT-DAP-JAI', 'en').some(r => r.type === 'lot'));
   assert.deepEqual(FG.search(s, 's', 'en'), []);
 });
+
+test('i18n: every FarmGraph node, data key, insight and layer has EN and HI text', () => {
+  const I = require('../dashboard/src/i18n.js'); require('../dashboard/src/i18n-fg.js');
+  const SCN = SC, miss = new Set(), need = k => { if (!I.D[k]) miss.add(k); };
+  let s = base(), events = [];
+  const store = { getState: () => s, getEvents: () => events, dispatch(e) { e = { ...e, seq: events.length }; events.push(e); s = E.reduce(s, e); return e; } };
+  const scan = () => { for (const d of Object.keys(s.districts)) { const g = FG.build(s, { district: d }); for (const n of g.nodes) { need('fg.' + n.key); need('fg.' + n.key + '.down'); need('access.' + n.access); need('fgstate.' + n.state); Object.keys(n.data).forEach(k => need('fgk.' + k)); } g.insights.forEach(i => need(i.key)); } };
+  scan(); for (const id of SCN.LIST) { SCN.play(store, id); scan(); }
+  ['districts', 'availability', 'warehouses', 'dealers', 'farms', 'soil', 'crop', 'links', 'routes', 'lots', 'quality', 'pilot'].forEach(l => need('map.layer.' + l));
+  for (let i = 0; i <= 6; i++) need('fgw.layer.' + i);
+  assert.deepEqual([...miss], []);
+});

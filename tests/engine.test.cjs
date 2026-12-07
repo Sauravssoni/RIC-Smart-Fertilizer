@@ -3,6 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), crypto = require('crypto');
 const E = require('../dashboard/src/engine.js'), SC = require('../dashboard/src/scenarios.js'), H = require('../dashboard/src/hash.js');
 const A = require('../dashboard/src/adapters.js'), N = require('../dashboard/src/nlu.js'), I = require('../dashboard/src/i18n.js'), L = require('../dashboard/src/legacy-core.js');
+require('../dashboard/src/i18n-fg.js');
 
 function sim() {
   let s = E.createState(); const events = [];

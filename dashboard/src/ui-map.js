@@ -6,7 +6,8 @@
 (function (g) {
 'use strict';
 const { h } = g.URV.ui, E = g.URV.engine, S = g.URV.seed;
-const LAYERS = ['districts', 'warehouses', 'dealers', 'links', 'routes', 'lots'];
+const LAYERS = ['districts', 'availability', 'warehouses', 'dealers', 'farms', 'soil', 'crop', 'links', 'routes', 'lots', 'quality', 'pilot'];
+const RAJ_BOUNDS = [[23.1, 69.5], [30.2, 78.3]], SOILC = { FRESH: '#1b7a43', STALE: '#b26a00', NO_DATA: '#b3261e' }, CROPC = { Wheat: '#8a6d1d', Mustard: '#c9a100', Barley: '#5f7a3a', Gram: '#7a4f2a', Cotton: '#6b6f99', Bajra: '#a0522d', Maize: '#d08a00' };
 let inst = null;
 
 function get(ctx) {
@@ -17,10 +18,10 @@ function get(ctx) {
   const layersUI = h('fieldset', { class: 'layers' }, h('legend', {}, ctx.t('map.layers')));
   const legend = h('div', { class: 'maplegend' });
   host.append(h('div', { class: 'maptools' }, status, coord), layersUI, legend);
-  const map = L.map(el, { zoomControl: true, minZoom: 5, maxZoom: 12, keyboard: true }).setView([26.9, 74.9], 6);
+  const map = L.map(el, { zoomControl: true, minZoom: 5, maxZoom: 16, keyboard: true }).setView([26.9, 74.9], 6);
   const stats = { loaded: 0, error: 0, startedAt: Date.now() }, grat = L.layerGroup();
-  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
-  const groups = Object.fromEntries(LAYERS.map(k => [k, L.layerGroup()])); const on = { districts: true, warehouses: true, dealers: false, links: true, routes: true, lots: true };
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+  const groups = Object.fromEntries(LAYERS.map(k => [k, L.layerGroup()])); const on = { districts: true, availability: true, warehouses: true, dealers: false, farms: true, soil: true, crop: false, links: true, routes: true, lots: true, quality: true, pilot: true };
   let picked = null;
   function setStatus() {
     const unavailable = stats.loaded === 0 && (stats.error >= 2 || (typeof navigator !== 'undefined' && navigator.onLine === false));
@@ -37,7 +38,8 @@ function get(ctx) {
     coord.textContent = ctx.t('map.coord.sel', { lat: e.latlng.lat.toFixed(4), lon: e.latlng.lng.toFixed(4) }); inst.picked = { lat: +e.latlng.lat.toFixed(4), lon: +e.latlng.lng.toFixed(4) };
   });
   LAYERS.forEach(k => { groups[k].addTo(map); });
-  inst = { el: host, map, groups, on, stats, status, coord, layersUI, legend, L, picked: null, rendered: '' };
+  map.on('zoomend', () => { if (inst && inst.ctx) refresh(inst.ctx); });
+  inst = { ctx, el: host, map, groups, on, stats, status, coord, layersUI, legend, L, picked: null, rendered: '' };
   return inst;
 }
 const RC = { critical: '#b3261e', watch: '#b26a00', ok: '#1b7a43' };
@@ -69,6 +71,20 @@ function refresh(ctx) {
       if (rt && rt.coords) L.polyline(rt.coords, { color: '#0b5cab', weight: 4, opacity: .85 }).bindTooltip(t('map.route.road', { km: rt.distKm })).addTo(m.groups.routes);
     }
   }
+  const z = m.map.getZoom(), selB = ctx.sel.block, selC = ctx.sel.caseId, farmsOn = z >= 8 || !!selD;
+  for (const d of Object.values(st.districts)) { const r = rows[d.id]; if (!r) continue; L.marker([d.lat, d.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'cover-lbl cv-' + r.risk, html: '<b>' + (Math.round(r.cover * 10) / 10) + '</b>', iconSize: [34, 16], iconAnchor: [-10, 8] }) }).bindTooltip(t('map.tip.cover', { d: lang === 'hi' ? d.hi : d.name, c: Math.round(r.cover * 10) / 10 })).addTo(m.groups.availability); }
+  if (farmsOn) for (const c of Object.values(st.cases)) {
+    if (selD && c.districtId !== selD && z < 10) continue;
+    const ss = E.soilStatus(st, c), isSel = c.id === selC, inBlk = c.blockId === selB, fill = m.on.soil ? SOILC[ss] : (m.on.crop ? CROPC[c.crop] || '#556' : '#0b3a5a'), line = m.on.crop ? CROPC[c.crop] || '#556' : '#0b2a4a';
+    const tip = t('map.tip.farm', { id: c.id, crop: lang === 'hi' ? c.cropHi : c.crop, soil: t('soil.' + ss) }), pick = () => ctx.selectMany({ district: c.districtId, block: c.blockId, caseId: c.id });
+    if (z >= 13 || isSel || inBlk) L.polygon(c.geom, { color: isSel ? '#6b2d8a' : line, weight: isSel ? 3 : 1.5, fillColor: fill, fillOpacity: .7 }).on('click', pick).bindTooltip(tip).addTo(m.groups.farms);
+    else L.circleMarker([c.lat, c.lon], { radius: isSel ? 6 : 3.5, color: line, weight: 1.5, fillColor: fill, fillOpacity: .9 }).on('click', pick).bindTooltip(tip).addTo(m.groups.farms);
+  }
+  const wsOf = id => Object.values(st.nodes).find(n => n.type === 'warehouse' && n.id === 'WH-' + id);
+  for (const d of Object.values(st.districts)) for (const g2 of S.GRADES) for (const lot of E.lotsAt(st, E.whOf(d.id), g2)) { const x = st.lotStatus[lot.id]; const w = wsOf(d.id); if (x && x.status !== 'CLEARED' && w) L.marker([w.lat + 0.02, w.lon + 0.02], { icon: L.divIcon({ className: 'ico-qc', html: '<i>!</i>', iconSize: [18, 18] }), title: lot.id, keyboard: true }).on('click', () => ctx.selectMany({ district: d.id })).bindTooltip(t('map.tip.hold', { id: lot.id })).addTo(m.groups.quality); }
+  for (const key of Object.keys(st.routeHolds)) { const [a, b] = key.split('>'), da = st.districts[a], db = st.districts[b]; if (da && db && st.routeHolds[key]) L.polyline([[da.lat, da.lon], [db.lat, db.lon]], { color: '#b3261e', weight: 5, opacity: .8, dashArray: '2 8' }).bindTooltip(t('map.tip.routehold', { id: key })).addTo(m.groups.quality); }
+  for (const b of Object.values(st.blocks)) if (b.pilotCluster) L.marker([b.lat, b.lon], { icon: L.divIcon({ className: 'ico-pilot', html: '<i>★</i>', iconSize: [22, 22] }), keyboard: true, title: b.name }).on('click', () => ctx.selectMany({ district: b.districtId, block: b.id })).bindTooltip(t('map.tip.pilot', { name: lang === 'hi' ? b.hi : b.name })).addTo(m.groups.pilot);
+  if (selB && st.blocks[selB]) { const b = st.blocks[selB]; L.circle([b.lat, b.lon], { radius: 6500, color: '#6b2d8a', weight: 1.5, dashArray: '4 6', fillOpacity: .04, interactive: false }).bindTooltip(t('map.tip.block', { name: lang === 'hi' ? b.hi : b.name })).addTo(m.groups.farms); }
   for (const tr of st.transit.filter(x => x.state === 'IN_TRANSIT')) {
     const a = st.nodes[tr.from], b = st.nodes[tr.to]; if (!a || !b) continue;
     const ic = L.divIcon({ className: 'ico-lot', html: '<i></i>', iconSize: [16, 16] });
@@ -78,11 +94,20 @@ function refresh(ctx) {
   const key = lang + '|' + LAYERS.map(k => +m.on[k]).join('');
   if (m.rendered !== key) {
     m.rendered = key; m.layersUI.replaceChildren(h('legend', {}, t('map.layers')), ...LAYERS.map(k => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: m.on[k], 'data-layer': k, onchange: e => { m.on[k] = e.target.checked; refresh(ctx); } }), ' ' + t('map.layer.' + k))));
-    m.legend.replaceChildren(h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.ok }), t('risk.ok')), h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.watch }), t('risk.watch')), h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.critical }), t('risk.critical')),
+    m.legend.replaceChildren(h('span', { class: 'lgi' }, h('i', { class: 'farmdot' }), t('map.legend.farm')), h('span', { class: 'lgi' }, h('i', { class: 'pilotdot' }), t('map.legend.pilot')), h('span', { class: 'lgi' }, h('i', { class: 'qcdot' }), t('map.legend.quality')), h('span', { class: 'lgi' }, h('i', { class: 'soilsw' }), t('map.legend.soil')), h('span', { class: 'lgi' }, t('map.legend.cover')),h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.ok }), t('risk.ok')), h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.watch }), t('risk.watch')), h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.critical }), t('risk.critical')),
       h('span', { class: 'lgi' }, h('i', { class: 'sq' }), t('map.legend.wh')), h('span', { class: 'lgi' }, h('i', { class: 'dealerdot' }), t('map.legend.dealer')), h('span', { class: 'lgi' }, h('i', { class: 'dash' }), t('map.legend.schematic')), h('span', { class: 'lgi' }, h('i', { class: 'solid' }), t('map.legend.road')), h('span', { class: 'lgi' }, h('i', { class: 'diamond' }), t('map.legend.lot')));
     m.coord.textContent = m.picked ? t('map.coord.sel', { lat: m.picked.lat, lon: m.picked.lon }) : t('map.coord.none');
   }
   m.status.textContent = t('map.status.' + m.status.dataset.status, { n: m.stats.loaded });
+}
+/** Fit the map to the current selection: farm > block > district > Rajasthan. */
+function fit(ctx) {
+  const m = get(ctx), st = ctx.state(), L = m.L, sel = ctx.sel; let pts = [];
+  if (sel.caseId && st.cases[sel.caseId]) pts = st.cases[sel.caseId].geom;
+  else if (sel.block && st.blocks[sel.block]) pts = Object.values(st.cases).filter(c => c.blockId === sel.block).flatMap(c => c.geom);
+  else if (sel.district && st.districts[sel.district]) pts = Object.values(st.cases).filter(c => c.districtId === sel.district).map(c => [c.lat, c.lon]).concat([[st.districts[sel.district].lat, st.districts[sel.district].lon]]);
+  m.map.invalidateSize();
+  if (pts.length) m.map.fitBounds(L.latLngBounds(pts), { padding: [28, 28], maxZoom: sel.caseId ? 15 : 11, animate: false }); else m.map.fitBounds(RAJ_BOUNDS, { padding: [10, 10], animate: false });
 }
 /** Fetch a road route for one link on explicit user request. Never automatic, never persisted. */
 async function fetchRoute(ctx, from, to) {
@@ -96,5 +121,5 @@ async function fetchRoute(ctx, from, to) {
   finally { clearTimeout(tm); }
   return ctx.routeCache[key];
 }
-g.URV.map = { get, refresh, fetchRoute, LAYERS };
+g.URV.map = { get, refresh, fetchRoute, fit, LAYERS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

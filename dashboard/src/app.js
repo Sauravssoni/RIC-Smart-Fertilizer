@@ -2,8 +2,8 @@
 (function (g) {
 'use strict';
 const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed;
-const ROUTES = ['command', 'inbox', 'sources', 'map', 'graph', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
-const NAV = { all: ROUTES, state: ROUTES.filter(r => r !== 'farmer'), district: ['command', 'inbox', 'sources', 'map', 'graph', 'stock'], dealer: ['inbox', 'stock', 'map'], qc: ['inbox', 'stock', 'sources', 'map'], farmer: ['farmer'] };
+const ROUTES = ['command', 'graph', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
+const NAV = { all: ROUTES, state: ROUTES.filter(r => r !== 'farmer'), district: ['command', 'graph', 'inbox', 'sources', 'map', 'stock'], dealer: ['inbox', 'stock', 'map'], qc: ['inbox', 'stock', 'sources', 'map'], farmer: ['farmer'] };
 const HOME = { all: 'command', state: 'command', district: 'inbox', dealer: 'inbox', qc: 'inbox', farmer: 'farmer' };
 const ls = (() => { try { g.localStorage.setItem('urvara.t', '1'); g.localStorage.removeItem('urvara.t'); return g.localStorage; } catch (e) { return null; } })();
 const ss = (() => { try { return g.sessionStorage; } catch (e) { return null; } })();
@@ -49,7 +49,9 @@ const ctx = {
     const st = store.getState(), n = st.envelopes.filter(e => e.replay === 'manual').length + 1, env = URV.adapters.makeEnvelope({ id: 'ENV-MANUAL-' + String(n).padStart(3, '0'), sourceId, kind, payload, asOfMin: st.simMin - ageMin, replay: 'manual' });
     store.dispatch({ type: 'ENVELOPE', envelope: env }); return store.getState().envelopes.slice(-1)[0];
   },
-  select(k, v) { ui.sel[k] = v; if (k === 'district' && v) { ui.sel.node = null; } saveSel(); render(); },
+  select(k, v) { ui.sel[k] = v; if (k === 'district' && v) { ui.sel.node = null; const c = store.getState().cases[ui.sel.caseId]; if (!c || c.districtId !== v) { ui.sel.caseId = null; ui.sel.block = null; } } saveSel(); render(); },
+  selectMany(o) { Object.assign(ui.sel, o); if (o.district && !o.node) ui.sel.node = null; saveSel(); render(); },
+  clearSel() { ui.sel.district = null; ui.sel.block = null; ui.sel.caseId = null; ui.sel.node = null; saveSel(); render(); },
   setFilter(k, v) { ui.filters[k] = v; writeHash(); render(); },
   nav(route) { if (!NAV[ui.role].includes(route)) return; ui.route = route; writeHash(); render(true); },
   setRole(r) { if (!NAV[r]) return; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (!NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
@@ -67,7 +69,7 @@ const ctx = {
   },
   async confirmReset() { if (await confirmDialog(ctx.t('asr.reset.confirm'), ctx.t('asr.reset.ok'), ctx.t('asr.reset.cancel'))) { store.archiveAndReset(); ui.sel = ctx.sel; toast(ctx.t('toast.reset'), 'ok'); } },
 };
-Object.defineProperty(ctx, 'role', { get: () => ui.role }); Object.defineProperty(ctx, 'lang', { get: langNow });
+Object.defineProperty(ctx, 'role', { get: () => ui.role }); Object.defineProperty(ctx, 'route', { get: () => ui.route }); Object.defineProperty(ctx, 'lang', { get: langNow });
 
 function banner() {
   const t = ctx.t, items = [h('p', { class: 'synth', id: 'synthBanner' }, h('strong', {}, t('banner.synthetic')), ' ', t('banner.preview'), ' ', t('banner.notconnected'))];
@@ -78,7 +80,7 @@ function banner() {
 }
 function header() {
   const t = ctx.t, st = store.getState();
-  return h('header', { class: 'top', role: 'banner' }, h('div', { class: 'brand' }, h('img', { src: 'assets/syntheon-logo.svg', alt: 'Syntheon', class: 'logo', width: 40, height: 40 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, t('app.tag')))),
+  return h('header', { class: 'top', role: 'banner' }, h('div', { class: 'brand' }, h('img', { src: 'assets/syntheon-logo-ui.svg', alt: 'Syntheon', class: 'logo', width: 40, height: 40 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, t('app.tag')))),
     h('div', { class: 'tools' }, h('label', { for: 'roleSel', class: 'sr' }, t('role.label')), U.select('roleSel', Object.keys(NAV).map(r => [r, t('role.' + r)]), ui.role, v => ctx.setRole(v), t('role.label')),
       h('span', { class: 'chip preview', title: t('role.previewNote') }, t('role.preview')),
       h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['en', 'hi'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी'))),
@@ -104,7 +106,7 @@ function render(navigated) {
   let body; try { body = view ? view(ctx) : h('p', {}, '?'); } catch (e) { console.error(e); body = h('p', { class: 'status bad', role: 'alert' }, ctx.t('error.view') + ' ' + e.message); }
   root.replaceChildren(...banner(), header(), h('div', { class: 'shell' }, nav(), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route }, h('h1', { id: 'viewTitle' }, ctx.t('nav.' + ui.route)), body)), footer());
   document.title = ctx.t('nav.' + ui.route) + ' · RAJ-URVARA AI';
-  ['mapslot-cc', 'mapslot-full'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => m.map.invalidateSize(), 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
+  ['mapslot-cc', 'mapslot-full', 'mapslot-fg'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
   restoreUI(cap, !navigated); if (navigated) { document.getElementById('main').focus({ preventScroll: true }); g.scrollTo(0, 0); }
 }
 async function init() {

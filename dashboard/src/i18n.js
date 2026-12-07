@@ -145,7 +145,8 @@ function t(lang, key, vars) {
   return s;
 }
 function parity() { const bad = Object.keys(D).filter(k => !D[k][0] || !D[k][1] || D[k].length !== 2); return { ok: bad.length === 0, bad, count: Object.keys(D).length }; }
-const api = { D, t, parity };
+function add(more) { for (const k of Object.keys(more)) D[k] = more[k]; }
+const api = { D, t, parity, add };
 g.URV = g.URV || {}; g.URV.i18n = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

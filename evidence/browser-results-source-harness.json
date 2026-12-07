@@ -1,0 +1,326 @@
+{
+ "scope": "source-harness",
+ "base": "http://localhost:<port>",
+ "engines": [
+  "chromium",
+  "webkit"
+ ],
+ "total": 44,
+ "passed": 44,
+ "failed": 0,
+ "results": [
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 704
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet1024",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 616
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet768",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 519
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 411
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "command centre renders KPIs, risk table, map, freshness, event stream, linked drilldown",
+   "ok": true,
+   "ms": 521
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "complete source-to-receipt flow with explicit role actions, then witness download and SHA verification",
+   "ok": true,
+   "ms": 1372
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "wrong role: actions are rejected and logged, with no state change",
+   "ok": true,
+   "ms": 627
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "quality hold, route hold, stale authorization and offline queue are enforced in the UI",
+   "ok": true,
+   "ms": 908
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "scenario replay: late_truck",
+   "ok": true,
+   "ms": 614
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "scenario replay: stale_soil",
+   "ok": true,
+   "ms": 603
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "scenario replay: bad_lot",
+   "ok": true,
+   "ms": 579
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "scenario replay: low_reserve",
+   "ok": true,
+   "ms": 729
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "scenario replay: duplicate_receipt",
+   "ok": true,
+   "ms": 593
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "refresh keeps shared state; a second tab sees the same state; incompatible stored data is never overwritten",
+   "ok": true,
+   "ms": 1353
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "role switch lives in sessionStorage and routes follow role; EN and Hindi complete on every view",
+   "ok": true,
+   "ms": 771
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "map: genuine OSM context, layer toggles, coordinates, node details, legend, schematic vs road routes",
+   "ok": true,
+   "ms": 603
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "map fallback: blocked tiles are reported as unavailable, never faked",
+   "ok": true,
+   "ms": 215
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "FarmGraph: nodes clickable with origin, timestamp, access and downstream effect",
+   "ok": true,
+   "ms": 740
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice",
+   "ok": true,
+   "ms": 1876
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "audit export downloads JSON and .sha256; exported audit verifies and detects tampering",
+   "ok": true,
+   "ms": 701
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "assurance: 18 preserved checks and engine invariants run in the browser",
+   "ok": true,
+   "ms": 344
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "governance honesty: synthetic banner, no government branding claims, budget and pilot figures unchanged",
+   "ok": true,
+   "ms": 311
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 798
+  },
+  {
+   "engine": "webkit",
+   "viewport": "tablet1024",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 513
+  },
+  {
+   "engine": "webkit",
+   "viewport": "tablet768",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 469
+  },
+  {
+   "engine": "webkit",
+   "viewport": "mobile390",
+   "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
+   "ok": true,
+   "ms": 458
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "command centre renders KPIs, risk table, map, freshness, event stream, linked drilldown",
+   "ok": true,
+   "ms": 577
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "complete source-to-receipt flow with explicit role actions, then witness download and SHA verification",
+   "ok": true,
+   "ms": 1428
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "wrong role: actions are rejected and logged, with no state change",
+   "ok": true,
+   "ms": 655
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "quality hold, route hold, stale authorization and offline queue are enforced in the UI",
+   "ok": true,
+   "ms": 1110
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "scenario replay: late_truck",
+   "ok": true,
+   "ms": 549
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "scenario replay: stale_soil",
+   "ok": true,
+   "ms": 555
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "scenario replay: bad_lot",
+   "ok": true,
+   "ms": 540
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "scenario replay: low_reserve",
+   "ok": true,
+   "ms": 551
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "scenario replay: duplicate_receipt",
+   "ok": true,
+   "ms": 547
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "refresh keeps shared state; a second tab sees the same state; incompatible stored data is never overwritten",
+   "ok": true,
+   "ms": 1641
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "role switch lives in sessionStorage and routes follow role; EN and Hindi complete on every view",
+   "ok": true,
+   "ms": 999
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "map: genuine OSM context, layer toggles, coordinates, node details, legend, schematic vs road routes",
+   "ok": true,
+   "ms": 618
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "map fallback: blocked tiles are reported as unavailable, never faked",
+   "ok": true,
+   "ms": 208
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "FarmGraph: nodes clickable with origin, timestamp, access and downstream effect",
+   "ok": true,
+   "ms": 706
+  },
+  {
+   "engine": "webkit",
+   "viewport": "mobile390",
+   "name": "farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice",
+   "ok": true,
+   "ms": 701
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "audit export downloads JSON and .sha256; exported audit verifies and detects tampering",
+   "ok": true,
+   "ms": 750
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "assurance: 18 preserved checks and engine invariants run in the browser",
+   "ok": true,
+   "ms": 354
+  },
+  {
+   "engine": "webkit",
+   "viewport": "desktop1280",
+   "name": "governance honesty: synthetic banner, no government branding claims, budget and pilot figures unchanged",
+   "ok": true,
+   "ms": 220
+  }
+ ],
+ "notRun": [
+  "Physical Safari on iPad/iPhone",
+  "Physical microphone / speech recognition",
+  "BHASHINI or approved Oracle voice endpoint (not configured)"
+ ]
+}

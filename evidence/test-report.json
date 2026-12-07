@@ -1,0 +1,86 @@
+{
+ "schema": 1,
+ "commit": "df63a0f0eaf710f688b495fc459b4385ab92155f",
+ "branch": "slic-2026-12-07-assurance",
+ "dirtyFilesOutsideEvidence": [],
+ "generatedAt": "2026-12-07T18:34:57.136Z",
+ "node": "v22.23.2",
+ "playwright": "1.56.1",
+ "suites": [
+  {
+   "name": "Preserved legacy logic (18 checks, benchmark, verbatim copy)",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/legacy-checks.test.cjs",
+   "total": 5,
+   "passed": 5,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Engine, adapters, i18n, NLU, audit and witness",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/engine.test.cjs",
+   "total": 33,
+   "passed": 33,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Existing release gates (Python)",
+   "scope": "source-harness",
+   "runner": "pytest",
+   "file": "tests/test_release_gates.py",
+   "total": 9,
+   "passed": 9,
+   "failed": 0
+  },
+  {
+   "name": "Browser flows, chromium",
+   "scope": "source-harness",
+   "runner": "playwright",
+   "file": "tests/browser.cjs",
+   "viewports": [
+    "desktop1280",
+    "tablet1024",
+    "tablet768",
+    "mobile390"
+   ],
+   "total": 22,
+   "passed": 22,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Browser flows, webkit",
+   "scope": "source-harness",
+   "runner": "playwright",
+   "file": "tests/browser.cjs",
+   "viewports": [
+    "desktop1280",
+    "tablet1024",
+    "tablet768",
+    "mobile390"
+   ],
+   "total": 22,
+   "passed": 22,
+   "failed": 0,
+   "failures": []
+  }
+ ],
+ "totals": {
+  "total": 91,
+  "passed": 91,
+  "failed": 0
+ },
+ "scopeNote": "All suites above are SOURCE-HARNESS tests against a local static server. Live-deployment checks are in evidence/live-check-*.json. Physical-device checks were not run.",
+ "notVerified": [
+  "Physical Safari on iPad/iPhone (WebKit engine under Playwright is not Safari on a device)",
+  "Physical microphone / speech recognition",
+  "BHASHINI or approved Oracle voice endpoint (not configured)",
+  "Any real government endpoint (none connected)",
+  "Security certification / penetration test (none performed)",
+  "Forecast accuracy on real Rajasthan data (none used)"
+ ]
+}

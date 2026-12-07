@@ -15,6 +15,6 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/stamp-build.cjs",
-  "outputDirectory": "."
+  "buildCommand": "node scripts/build-public-demo.cjs",
+  "outputDirectory": "dist"
 }

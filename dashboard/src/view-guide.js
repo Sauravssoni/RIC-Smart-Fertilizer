@@ -137,8 +137,8 @@ function paint() {
   const ctx = ctxRef; if (!ctx || !root) return; const t = ctx.t, list = steps(), total = MIN[st.mode].reduce((a, b) => a + b, 0);
   document.body.classList.toggle('gd-on', st.active && st.open);
   if (!st.active) {
-    root.replaceChildren(ctx.route === 'command' ? h('span', { hidden: true }) : h('button', { class: 'btn gd-start', id: 'gd-start', onclick: () => { ctx.nav('command'); g.setTimeout(() => { const c = document.getElementById('ev-centre'); if (c) { c.scrollIntoView({ block: 'start' }); const b = c.querySelector('button'); if (b) b.focus({ preventScroll: true }); } }, 60); } },
-      h('span', { lang: 'hi' }, 'मार्गदर्शित प्रदर्शन'), ' · ', h('span', { lang: 'en' }, 'Guided tour'))); return;
+    root.replaceChildren(h('span', { hidden: true }));  /* the floating start button was replaced by the evaluator home and the 90-second tour */
+    return;
   }
   if (!st.open) { root.replaceChildren(h('button', { class: 'btn gd-pill', id: 'gd-open', onclick: () => { st.open = true; paint(); } }, t('gd.open', { n: st.step + 1, m: list.length }))); return; }
   const i = st.step, S = list[i], n = i + 1, info = ctx.store.stashInfo();

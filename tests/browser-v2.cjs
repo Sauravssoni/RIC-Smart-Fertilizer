@@ -26,7 +26,7 @@ module.exports = async function ({ T, eq, truthy, go, role, play }) {
   });
 
   await T('guided 8-minute demo runs end to end; scripted actions are labelled; reset restores state', 'desktop1280', async (p, c, o) => {
-    await p.click('#ev-start-full'); eq(await p.textContent('#gd-step'), 'Step 1 of 11');
+    await go(p, 'command'); await p.click('#ev-start-full'); eq(await p.textContent('#gd-step'), 'Step 1 of 11');
     for (let i = 1; i <= 11; i++) {
       const keys = await p.evaluate(() => [...document.querySelectorAll('[data-gd-act]')].map(e => e.dataset.gdAct));
       for (const k of keys) { await p.click('[data-gd-act="' + k + '"]'); await p.waitForTimeout(150); }
@@ -59,7 +59,7 @@ module.exports = async function ({ T, eq, truthy, go, role, play }) {
       }
       await role(p, 'all'); await go(p, 'graph'); await p.waitForSelector('[data-fgnode]'); const g = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
       truthy(g.sw <= g.iw + 1, 'graph overflow ' + g.sw + '>' + g.iw);
-      await go(p, 'command'); await p.click('#ev-start-three'); await p.waitForSelector('#gd-panel'); await p.waitForTimeout(150);
+      await go(p, 'command'); await p.click('#ev-start-full'); await p.waitForSelector('#gd-panel'); await p.waitForTimeout(150);
       const b = await p.evaluate(() => { const r = document.querySelector('#gd-panel').getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth }; });
       truthy(b.l >= 0 && b.r <= b.iw + 1 && b.t >= 0 && b.b <= b.ih + 1, 'guide panel inside viewport ' + JSON.stringify(b)); truthy(b.sw <= b.iw + 1, 'no horizontal overflow with guide open'); await o.shot('guide-' + vp);
     });

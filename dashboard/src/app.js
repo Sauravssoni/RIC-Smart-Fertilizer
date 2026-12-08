@@ -2,22 +2,32 @@
 (function (g) {
 'use strict';
 const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed;
-const ROUTES = ['command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
+const ROUTES = ['command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer', 'twin', 'home', 'story'];
+/* Three experiences in one application. Evaluator: full-screen, no operations shell (home, story). Operations centre: the working
+ * application. Technical evidence: architecture, integrations, models, assurance. The routes themselves are unchanged. */
+const STAGE = ['home', 'story'], EVIDENCE = ['rails', 'sources', 'models', 'pilot', 'assurance', 'graph'];
+const modeOf = r => (STAGE.includes(r) ? 'eval' : EVIDENCE.includes(r) ? 'evidence' : 'ops');
+const GROUPS = {
+  ops: [['State intelligence', 'राज्य स्तरीय बुद्धिमत्ता', ['command', 'map']], ['Farm and nutrient intelligence', 'खेत एवं पोषक बुद्धिमत्ता', ['twin', 'graph']], ['Supply and distribution', 'आपूर्ति एवं वितरण', ['stock', 'inbox', 'activity']],
+    ['Stakeholder services', 'हितधारक सेवाएँ', ['work', 'farmer']], ['Integration and assurance', 'एकीकरण एवं आश्वासन', ['rails', 'sources', 'assurance']]],
+  evidence: [['Architecture and integration', 'वास्तुकला एवं एकीकरण', ['rails', 'sources']], ['Models and science', 'मॉडल एवं विज्ञान', ['models', 'graph']], ['Pilot and governance', 'पायलट एवं शासन', ['pilot', 'assurance']]],
+};
 const NAV = { all: ROUTES, state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock'], dealer: ['work', 'activity', 'inbox', 'stock', 'map'], qc: ['work', 'activity', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'rails', 'models', 'map'], farmer: ['farmer'] };
+for (const k of Object.keys(NAV)) NAV[k] = [...new Set([...NAV[k], 'twin', 'home', 'story'])];
 const HOME = { all: 'command', state: 'work', district: 'work', dealer: 'work', qc: 'work', research: 'work', farmer: 'farmer' };
 const ls = (() => { try { g.localStorage.setItem('urvara.t', '1'); g.localStorage.removeItem('urvara.t'); return g.localStorage; } catch (e) { return null; } })();
 const ss = (() => { try { return g.sessionStorage; } catch (e) { return null; } })();
 const store = URV.store.create();
 
-const ui = { role: (ss && ss.getItem('urvara.slic.role')) || 'all', lang: (ls && ls.getItem('urvara.slic.lang')) || null, route: 'command', filters: { grade: 'DAP', district: 'ALL', week: 1 }, sel: {}, routeCache: {}, legacyResult: null, testReport: null, build: null };
+const ui = { role: (ss && ss.getItem('urvara.slic.role')) || 'all', lang: (ls && ls.getItem('urvara.slic.lang')) || null, route: 'home', filters: { grade: 'DAP', district: 'ALL', week: 1 }, sel: {}, routeCache: {}, navOpen: new Set(), navClosed: new Set(), legacyResult: null, testReport: null, build: null };
 if (!ROUTES.length || !NAV[ui.role]) ui.role = 'all';
 try { Object.assign(ui.sel, JSON.parse((ss && ss.getItem('urvara.slic.sel')) || '{}')); } catch (e) { /* ignore */ }
-const langNow = () => ui.lang || (ui.role === 'farmer' ? 'hi' : 'en');
+const langNow = () => ui.lang || 'hi';
 const saveSel = () => { try { ss && ss.setItem('urvara.slic.sel', JSON.stringify(ui.sel)); } catch (e) { /* ignore */ } };
 
 function parseHash() {
   const m = (g.location.hash || '').replace(/^#\/?/, '').split('?'), route = m[0] || '', q = new URLSearchParams(m[1] || '');
-  if (route) ui.route = route;
+  ui.route = route || (ui.role === 'all' ? 'home' : HOME[ui.role]);
   if (q.get('g') && S.GRADES.includes(q.get('g'))) ui.filters.grade = q.get('g'); if (q.get('d')) ui.filters.district = q.get('d'); if (q.get('w') && [1, 2, 3, 4].includes(+q.get('w'))) ui.filters.week = +q.get('w');
   if (!NAV[ui.role].includes(ui.route)) ui.route = HOME[ui.role];
 }
@@ -81,20 +91,41 @@ Object.defineProperty(ctx, 'role', { get: () => ui.role }); Object.definePropert
 function banner() {
   const t = ctx.t, items = [h('p', { class: 'synth', id: 'synthBanner' }, h('strong', {}, t('banner.synthetic')), ' ', t('banner.preview'), ' ', t('banner.notconnected'))];
   const sb = URV.evalUI && URV.evalUI.sessionBar(ctx); if (sb) items.push(sb);
+  const pl = URV.story && URV.story.pill(ctx); if (pl) items.push(pl);
   if (store.mode === 'memory') items.push(h('p', { class: 'status warn', id: 'memBanner', role: 'alert' }, t('banner.memory', { e: store.writeError || '—' })));
   if (store.mode === 'blocked') items.push(h('div', { class: 'status bad', id: 'blockedBanner', role: 'alert' }, h('p', {}, t('banner.blocked', { n: store.incompatible.count, s: String(store.incompatible.schema) })),
     h('div', { class: 'row' }, h('button', { class: 'btn sec', onclick: () => { try { U.download('urvara-old-sandbox.json', g.localStorage.getItem(URV.store.KEY) || ''); } catch (e) { /* ignore */ } } }, t('banner.blocked.export')), h('button', { class: 'btn danger', onclick: async () => { if (await confirmDialog(t('asr.reset.confirm'), t('asr.reset.ok'), t('asr.reset.cancel'))) { store.archiveAndReset(); } } }, t('banner.blocked.reset')))));
   return items;
 }
+const LL = (en, hi) => (langNow() === 'hi' ? hi : en);
+const MODES = [['eval', 'Evaluator experience', 'मूल्यांकन अनुभव', () => 'home'], ['ops', 'Operations centre', 'संचालन केंद्र', () => HOME[ui.role] === 'farmer' ? 'farmer' : (HOME[ui.role] === 'work' ? 'work' : 'command')], ['evidence', 'Technical evidence', 'तकनीकी साक्ष्य', () => 'rails']];
+/** The three experiences. Labels are always plain words; the current one is marked. */
+function modeSwitch() {
+  const cur = modeOf(ui.route);
+  return h('nav', { class: 'modesw', 'aria-label': LL('Experience', 'अनुभव चुनें') }, MODES.map(([k, en, hi, to]) => h('a', { href: '#/' + to(), class: 'modeb', id: 'mode-' + k, 'data-mode': k, 'aria-current': cur === k ? 'page' : null, onclick: e => { e.preventDefault(); ctx.goAny(to()); } }, LL(en, hi))));
+}
+function stageBar() {
+  const t = ctx.t, story = ui.route === 'story';
+  return h('header', { class: 'stagebar', role: 'banner' }, h('a', { class: 'brand', href: '#/home', onclick: e => { e.preventDefault(); ctx.goAny('home'); }, 'aria-label': 'RAJ-URVARA AI' }, h('img', { src: 'assets/syntheon-logo-ui.svg', alt: 'Syntheon', class: 'logo', width: 44, height: 44 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, LL('by Syntheon Tech', 'सिंथियॉन टेक'))))
+    , modeSwitch()
+    , story || ui.route === 'home' ? null : h('span', { class: 'stage-sim', id: 'stageSim', title: t('banner.synthetic') + ' ' + t('banner.preview') + ' ' + t('banner.notconnected') }, LL('Synthetic simulation', 'काल्पनिक सिमुलेशन'))
+    , h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['hi', 'en'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी'))));
+}
 function header() {
   const t = ctx.t, st = store.getState();
   return h('header', { class: 'top', role: 'banner' }, h('div', { class: 'brand' }, h('img', { src: 'assets/syntheon-logo-ui.svg', alt: 'Syntheon', class: 'logo', width: 40, height: 40 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, t('app.tag')))),
-    h('div', { class: 'tools' }, h('label', { for: 'roleSel', class: 'sr' }, t('role.label')), U.select('roleSel', Object.keys(NAV).map(r => [r, t('role.' + r)]), ui.role, v => ctx.setRole(v), t('role.label')),
+    modeSwitch(), h('div', { class: 'tools' }, h('label', { for: 'roleSel', class: 'sr' }, t('role.label')), U.select('roleSel', Object.keys(NAV).map(r => [r, t('role.' + r)]), ui.role, v => ctx.setRole(v), t('role.label')),
       h('span', { class: 'chip preview', title: t('role.previewNote') }, t('role.preview')),
       h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['en', 'hi'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी'))),
       h('span', { class: 'clock', id: 'simClock', title: t('sim.clock.title') }, t('sim.clock', { now: U.fmtMin(st.simMin, langNow()) }))));
 }
-function nav() { const t = ctx.t; return h('nav', { class: 'nav', 'aria-label': t('nav.aria') }, NAV[ui.role].map(r => h('a', { href: '#/' + r, class: 'navlink', 'data-route': r, 'aria-current': ui.route === r ? 'page' : null, onclick: e => { e.preventDefault(); ctx.nav(r); } }, t('nav.' + r)))); }
+function nav() {
+  const t = ctx.t, mode = modeOf(ui.route) === 'evidence' ? 'evidence' : 'ops', wide = !(g.matchMedia && g.matchMedia('(max-width:768px)').matches);
+  const link = r => h('a', { href: '#/' + r, class: 'navlink', 'data-route': r, 'aria-current': ui.route === r ? 'page' : null, onclick: e => { e.preventDefault(); ctx.nav(r); } }, t('nav.' + r));
+  const groups = GROUPS[mode].map(([en, hi, rs], gi) => { const mine = rs.filter(r => NAV[ui.role].includes(r)); if (!mine.length) return null; const key = mode + gi, open = wide ? !ui.navClosed.has(key) : mine.includes(ui.route) || ui.navOpen.has(key);
+    return h('details', { class: 'ngroup', open: open || null, 'data-group': key, ontoggle: e => { if (e.target.open) { ui.navOpen.add(key); ui.navClosed.delete(key); } else { ui.navOpen.delete(key); ui.navClosed.add(key); } } }, h('summary', {}, LL(en, hi)), mine.map(link)); }).filter(Boolean);
+  return h('nav', { class: 'nav', 'aria-label': t('nav.aria') }, h('details', { class: 'navwrap', open: wide || null }, h('summary', { class: 'navsum' }, '☰ ', LL('Menu', 'मेन्यू'), ' · ', t('nav.' + ui.route)), groups));
+}
 function footer() {
   const t = ctx.t, l = ui.legacyResult, b = ui.build;
   return h('footer', { class: 'foot', role: 'contentinfo' }, h('span', { id: 'footChecks' }, l ? t('foot.checks', { p: l.passed, n: l.total }) : ''), ' · ', h('span', { id: 'footBuild' }, t('foot.build', { c: b && b.commit ? String(b.commit).slice(0, 10) : t('foot.unstamped') })), ' · ', h('span', {}, t('foot.notice')));
@@ -112,9 +143,11 @@ function render(navigated) {
   const cap = captureUI(), root = document.getElementById('app'), view = URV.views[ui.route];
   document.documentElement.lang = langNow(); ctx.filters = ui.filters; ctx.sel = ui.sel;
   let body; try { body = view ? view(ctx) : h('p', {}, '?'); } catch (e) { console.error(e); body = h('p', { class: 'status bad', role: 'alert' }, ctx.t('error.view') + ' ' + e.message); }
-  root.replaceChildren(...banner(), header(), h('div', { class: 'shell' }, nav(), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route }, h('h1', { id: 'viewTitle' }, ctx.t('nav.' + ui.route)), body)), footer());
+  document.body.dataset.mode = modeOf(ui.route); document.body.dataset.route = ui.route;
+  if (STAGE.includes(ui.route)) { const sb = URV.evalUI && URV.evalUI.sessionBar(ctx); root.replaceChildren(stageBar(), ...(sb ? [sb] : []), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route + ' stage' }, body), h('footer', { class: 'stagefoot', role: 'contentinfo' }, modeSwitch(), h('span', { class: 'hint' }, ctx.t('foot.notice')))); }
+  else root.replaceChildren(...banner(), header(), h('div', { class: 'shell' }, nav(), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route }, h('h1', { id: 'viewTitle' }, ctx.t('nav.' + ui.route)), body)), footer());
   document.title = ctx.t('nav.' + ui.route) + ' · RAJ-URVARA AI';
-  ['mapslot-cc', 'mapslot-full', 'mapslot-fg'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
+  ['mapslot-cc', 'mapslot-full', 'mapslot-fg', 'mapslot-tw'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg' || id === 'mapslot-tw') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
   if (URV.assistantUI) URV.assistantUI.mount(ctx);
   if (URV.guide) URV.guide.mount(ctx);
   restoreUI(cap, !navigated); if (navigated) { document.getElementById('main').focus({ preventScroll: true }); g.scrollTo(0, 0); }

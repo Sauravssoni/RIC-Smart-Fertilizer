@@ -7,48 +7,8 @@ const events = p => p.evaluate(() => URV_APP.store.getEvents().length);
 const overflow = p => p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
 
 module.exports = async function ({ T, eq, truthy, go, role, play }) {
-  await T('landing: brand, Hindi subtitle, one-line description, map, signals and the Hindi control centre are visible; opening the site changes nothing', 'desktop1440', async (p, c, o) => {
-    await p.waitForSelector('#mapslot-cc .leaflet-container');
-    const hero = await p.textContent('#ev-hero');
-    truthy(/RAJ-URVARA AI/.test(hero), 'brand'); truthy(hero.includes('राजस्थान उर्वरक योजना, पोषण एवं वितरण बुद्धिमत्ता प्रणाली'), 'Hindi subtitle');
-    truthy(/A proposed intelligence layer connecting agricultural evidence, fertilizer planning, scientific formulation and accountable distribution\./.test(hero), 'one-line description');
-    const cc = await p.textContent('#ev-centre'); for (const s of HI_CENTRE) truthy(cc.includes(s), 'control centre text: ' + s);
-    truthy(await p.$('#ev-signals'), 'shortage signals'); eq((await p.$$('[data-flow]')).length, 6, 'six connected capabilities');
-    truthy(await p.$('#lang-hi'), 'language selector'); truthy(await p.$('#prov-legend'), 'source-label legend');
-    eq(await events(p), 0, 'opening the site starts nothing'); eq(await p.$('#gd-panel'), null, 'no tour panel on load'); eq(await p.$('dialog[open]'), null, 'no dialog on load');
-    const r = await p.evaluate(() => { const b = document.getElementById('ev-start-three').getBoundingClientRect(); return { t: b.top, b: b.bottom, ih: innerHeight }; }); truthy(r.t >= 0 && r.b <= r.ih, 'primary action above the fold ' + JSON.stringify(r));
-    await o.shot('landing-en'); await p.click('#lang-hi'); await p.waitForTimeout(150); await o.shot('landing-hi');
-    truthy((await p.textContent('#ev-hero')).includes('एक प्रस्तावित बुद्धिमत्ता परत'), 'Hindi description when the interface is Hindi');
-  });
-
-  for (const lang of ['en', 'hi']) {
-    await T('three-minute guided path (' + lang + '): five stages with what/why/next, real actions, dismissible, isolated from the visitor\'s own session', 'desktop1280', async (p, c, o) => {
-      if (lang === 'hi') await p.click('#lang-hi');
-      await p.evaluate(() => URV_APP.ctx.advance(60)); eq(await events(p), 1, 'visitor session has an event');
-      await p.click('#ev-start-three'); await p.waitForSelector('#gd-panel');
-      eq(await events(p), 0, 'tour begins from a clean seed'); truthy(await p.$('#gd-iso'), 'isolation notice'); truthy(await p.evaluate(() => !!URV_APP.store.stashInfo()), 'own session stashed');
-      const L = lang === 'hi' ? ['आप क्या देख रहे हैं', 'यह क्यों महत्वपूर्ण है', 'अगला कदम'] : ['What you are seeing', 'Why it matters', 'Next action'], LHI = ['आप क्या देख रहे हैं', 'यह क्यों महत्वपूर्ण है', 'अगला कदम'], routes = [];
-      for (let i = 1; i <= 5; i++) {
-        const panel = await p.textContent('#gd-panel'); for (const s of (i === 5 ? LHI : L)) truthy(panel.includes(s), 'stage ' + i + ' lacks "' + s + '" (the farmer stage is shown in Hindi by design)');
-        truthy(new RegExp('5').test(await p.textContent('#gd-step')), 'progress shown'); routes.push(await p.evaluate(() => URV_APP.ui.route));
-        for (const k of await p.evaluate(() => [...document.querySelectorAll('[data-gd-act]')].map(e => e.dataset.gdAct))) { await p.click('[data-gd-act="' + k + '"]'); await p.waitForTimeout(250); }
-        if (i <= 3) { await p.waitForTimeout(800); const vis = await p.evaluate(() => { const t = document.querySelector('#rails-grid, .fgws, #ac-chain, #act-timeline'); if (!t) return null; const r = t.getBoundingClientRect(); return { t: r.top, ih: innerHeight }; }); truthy(vis && vis.t > -2 && vis.t < vis.ih - 120, 'stage ' + i + ' target scrolled into view ' + JSON.stringify(vis)); }
-        if (i === 1) eq(await p.evaluate(() => URV_APP.ui.sel.rail), 'IFMS_DBT', 'stage one opens the iFMS rail');
-        if (i === 3) { await o.shot('tour3-' + lang); eq((await p.$$('[data-ac-step]')).length, 10, 'activity chain has ten steps'); }
-        if (i < 5) { await p.click('#gd-next'); await p.waitForTimeout(150); }
-      }
-      eq(routes.join(','), 'rails,graph,activity,stock,farmer', 'stage routes');
-      const s = await p.evaluate(() => { const x = URV_APP.store.getState(); return { recv: Object.values(x.plans).some(q => !q.seed && q.districtId === 'SIK' && q.status === 'RECEIVED'), scripted: x.audit.filter(a => a.type === 'ACTION' && a.actor.scripted).length, human: x.audit.filter(a => a.type === 'ACTION' && !a.actor.scripted).length }; });
-      truthy(s.recv, 'delivery completed through the real engine'); truthy(s.scripted >= 3, 'approvals recorded as scripted'); eq(s.human, 0, 'no simulated approval mislabelled as human');
-      await p.click('#gd-prev'); await p.click('#gd-hide'); truthy(await p.$('#gd-open'), 'collapsible'); await p.click('#gd-open'); await p.click('#gd-exit'); eq(await p.$('#gd-panel'), null, 'exit closes the guide');
-      eq(await p.evaluate(() => document.documentElement.lang), lang, 'interface language restored after the Hindi farmer stage');
-      truthy(await p.$('#evSession'), 'session bar tells the visitor their own session is saved'); await p.click('#ev-restore'); await p.waitForTimeout(250);
-      eq(await events(p), 1, 'own session restored'); eq(await p.$('#evSession'), null, 'bar gone after restore');
-    });
-  }
-
-  await T('fresh session: a tour stashes nothing; an initialized session survives a reload in the middle of a tour', 'desktop1280', async (p, c, o) => {
-    await p.click('#ev-start-three'); await p.waitForSelector('#gd-panel'); eq(await p.evaluate(() => URV_APP.store.stashInfo()), null, 'nothing to stash on a fresh session'); eq(await p.$('#gd-iso'), null, 'no isolation notice');
+  await T('fresh session: a walkthrough stashes nothing; an initialized session survives a reload in the middle of a walkthrough', 'desktop1280', async (p, c, o) => {
+    await go(p, 'command'); await p.click('#ev-start-full'); await p.waitForSelector('#gd-panel'); eq(await p.evaluate(() => URV_APP.store.stashInfo()), null, 'nothing to stash on a fresh session'); eq(await p.$('#gd-iso'), null, 'no isolation notice');
     await p.click('#gd-exit'); await p.evaluate(() => URV_APP.ctx.advance(60)); await p.evaluate(() => URV_APP.ctx.advance(30));
     const before = await p.evaluate(() => URV_APP.store.getState().simMin); await go(p, 'command'); await p.click('#ev-start-full'); await p.waitForSelector('#gd-panel');
     truthy(await p.evaluate(() => URV_APP.store.stashInfo().count) >= 2, 'both events stashed'); await p.reload(); await p.waitForSelector('html[data-ready]');

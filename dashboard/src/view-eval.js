@@ -66,7 +66,7 @@ function hero(ctx) {
 function sessionBar(ctx) {
   const info = ctx.store.stashInfo && ctx.store.stashInfo(); if (!info) return null;
   return h('div', { class: 'status ev-session', id: 'evSession', role: 'status' }, h('span', {}, L(ctx, ['You are viewing an evaluator run. Your own earlier simulation (' + info.count + ' events) is saved safely.', 'आप मूल्यांकन रन देख रहे हैं। आपका अपना पहले का सिमुलेशन (' + info.count + ' घटनाएँ) सुरक्षित रखा है।'])), ' ',
-    h('button', { class: 'btn sec', id: 'ev-restore', onclick: () => URV.guide.restore(ctx) }, L(ctx, ['Restore my simulation', 'मेरा सिमुलेशन लौटाएँ'])));
+    h('button', { class: 'btn sec', id: 'ev-restore', onclick: () => URV.story.restore(ctx) }, L(ctx, ['Restore my simulation', 'मेरा सिमुलेशन लौटाएँ'])));
 }
 URV.evalUI = { hero, centre, overview, sessionBar, FLOW };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

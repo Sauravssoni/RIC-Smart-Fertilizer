@@ -47,6 +47,12 @@ function card(ctx, st, rail, sel) {
     h('span', { class: 'rl-chips' }, PV.chip(ctx, 'SYNTH'), PV.chip(ctx, 'PROPOSED')),
     h('span', { class: 'rl-fr ' + fr.k }, fr.text));
 }
+function chain(ctx, rail) {
+  const en = rail.down.slice(0, 2).map(d => d[1][0]).join(' · '), hi = rail.down.slice(0, 2).map(d => d[1][1]).join(' · ');
+  const steps = [[['Already exists', 'पहले से मौजूद'], rail.does], [['Evidence URVARA needs', 'URVARA को क्या साक्ष्य चाहिए'], rail.needs], [['What URVARA derives', 'URVARA क्या निकालती है'], rail.derives], [['Operational outcome', 'संचालन में परिणाम'], [en, hi]]];
+  return h('ol', { class: 'rl-chain', id: 'rail-chain', 'aria-label': L(ctx, ['From the existing system to an operational outcome', 'मौजूदा प्रणाली से संचालन के परिणाम तक']) }, steps.map(([t, b], i) => h('li', { 'data-chain': i }, h('b', {}, L(ctx, t)), h('span', {}, L(ctx, b)))));
+}
+const hub = ctx => h('div', { class: 'rl-hub', id: 'rail-hub' }, h('strong', {}, 'URVARA'), h('small', {}, L(ctx, ['forecast and coordination layer', 'पूर्वानुमान और समन्वय परत'])), h('em', {}, L(ctx, ['8 systems · none connected', '8 प्रणालियाँ · कोई जुड़ी नहीं'])));
 function detail(ctx, st, rail) {
   const src = A.SOURCES[rail.id], payload = rail.sample(st, E), pv = preview(st, rail, payload), bad = D.defective(rail, payload), pb = preview(st, rail, bad), fr = freshness(ctx, st, rail);
   const sec = (title, body) => h('div', { class: 'rl-sec' }, h('h4', {}, L(ctx, title)), body);
@@ -55,6 +61,8 @@ function detail(ctx, st, rail) {
   return h('div', { class: 'rl-detail', id: 'rail-detail', 'data-rail-detail': rail.id },
     h('div', { class: 'rl-head' }, h('h3', {}, L(ctx, rail.n)), PV.chip(ctx, 'SYNTH', L(ctx, ['sandbox fixtures', 'सैंडबॉक्स फ़िक्स्चर'])), PV.chip(ctx, 'PROPOSED', L(ctx, ['not connected', 'जुड़ा नहीं']))),
     h('p', { class: 'rl-auth-note' }, L(ctx, ['The existing system stays authoritative. URVARA only reads, validates and derives; it never writes back.', 'मौजूदा प्रणाली ही अधिकृत रहती है। उर्वरक योजना बुद्धिमत्ता प्रणाली केवल पढ़ती, सत्यापित करती और निष्कर्ष निकालती है; वापस नहीं लिखती।'])),
+    chain(ctx, rail),
+    h('details', { class: 'rl-tech', id: 'rail-tech' }, h('summary', {}, L(ctx, ['Contract, authorisation and integration status', 'अनुबंध, अनुमति और एकीकरण स्थिति'])),
     h('div', { class: 'rl-grid2' },
       sec(['1 · What it already does', '1 · यह पहले से क्या करता है'], h('p', {}, L(ctx, rail.does))),
       sec(['2 · Data URVARA requires', '2 · उर्वरक योजना बुद्धिमत्ता प्रणाली को कौन-सा डेटा चाहिए'], h('p', {}, L(ctx, rail.needs))),
@@ -62,12 +70,12 @@ function detail(ctx, st, rail) {
       sec(['4 · Intelligence URVARA derives', '4 · उर्वरक योजना बुद्धिमत्ता प्रणाली क्या निष्कर्ष निकालती है'], h('p', {}, L(ctx, rail.derives))),
       sec(['5 · Downstream workflows', '5 · प्रभावित कार्यप्रवाह'], h('ul', { class: 'rl-links' }, rail.down.map(([route, lab]) => h('li', {}, h('button', { class: 'link', 'data-rail-go': route, onclick: () => ctx.goAny(route) }, L(ctx, lab)))))),
       sec(['6 · Authorisation production needs', '6 · उत्पादन के लिए आवश्यक अनुमति'], h('p', {}, L(ctx, rail.auth))),
-      sec(['7 · Integration status', '7 · एकीकरण स्थिति'], h('p', {}, h('strong', {}, L(ctx, ['Simulated adapter · NOT CONNECTED. ', 'सिमुलेटेड अनुकूलक · जुड़ा नहीं। '])), L(ctx, ['Access in production: ', 'उत्पादन में पहुँच: ']) + (src.access === 'RESTRICTED' ? L(ctx, ['restricted', 'प्रतिबंधित']) : L(ctx, ['public or restricted, to be verified', 'सार्वजनिक या प्रतिबंधित, सत्यापित किया जाना है'])) + '. ' + L(ctx, ['Freshness here: ', 'यहाँ ताज़गी: ']) + fr.text + '.'))),
+      sec(['7 · Integration status', '7 · एकीकरण स्थिति'], h('p', {}, h('strong', {}, L(ctx, ['Simulated adapter · NOT CONNECTED. ', 'सिमुलेटेड अनुकूलक · जुड़ा नहीं। '])), L(ctx, ['Access in production: ', 'उत्पादन में पहुँच: ']) + (src.access === 'RESTRICTED' ? L(ctx, ['restricted', 'प्रतिबंधित']) : L(ctx, ['public or restricted, to be verified', 'सार्वजनिक या प्रतिबंधित, सत्यापित किया जाना है'])) + '. ' + L(ctx, ['Freshness here: ', 'यहाँ ताज़गी: ']) + fr.text + '.')))),
     h('div', { class: 'rl-env' }, h('h4', {}, L(ctx, ['Representative synthetic envelope', 'प्रतिनिधि काल्पनिक डेटा लिफ़ाफ़ा'])),
       h('p', { class: 'hint' }, L(ctx, ['Computed now by the simulation\'s own ingestion pipeline on a copy of the current state. Nothing has changed.', 'सिमुलेशन की अपनी इनजेशन पाइपलाइन द्वारा वर्तमान स्थिति की प्रति पर अभी गणना की गई। कुछ भी बदला नहीं है।'])),
-      h('div', { class: 'rl-envrow' },
+      h('details', { class: 'rl-adapter', id: 'rail-adapter' }, h('summary', {}, L(ctx, ['Inspect the synthetic adapter record', 'काल्पनिक अनुकूलक रिकॉर्ड देखें'])), h('div', { class: 'rl-envrow' },
         h('dl', { class: 'rl-kv' }, kv.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])),
-        h('pre', { class: 'rl-json', tabindex: '0', 'aria-label': 'payload' }, JSON.stringify(payload, null, 2))),
+        h('pre', { class: 'rl-json', tabindex: '0', 'aria-label': 'payload' }, JSON.stringify(payload, null, 2)))),
       h('p', {}, badge(accepted ? L(ctx, ['Validation: accepted', 'सत्यापन: स्वीकृत']) : L(ctx, ['Validation: ' + pv.rec.status, 'सत्यापन: ' + pv.rec.status]), accepted ? 'ok' : 'bad'), ' ', L(ctx, ['What the pipeline does with it:', 'पाइपलाइन इसके साथ क्या करती है:'])), pipelineList(ctx, pv.rec),
       h('div', { class: 'row' },
         h('button', { class: 'btn', id: 'rail-send', onclick: () => { ctx.injectEnvelope(rail.id, rail.kind, payload, 0); ctx.goAny('activity'); } }, L(ctx, ['Send this synthetic envelope into the simulation', 'यह काल्पनिक लिफ़ाफ़ा सिमुलेशन में भेजें'])),
@@ -81,7 +89,7 @@ V.rails = function (ctx) {
     panel(L(ctx, ['Rajasthan already has the foundations', 'राजस्थान के पास नींव पहले से है']), h('div', {},
       h('p', {}, L(ctx, ['RAJ-URVARA AI is a proposed intelligence layer. It connects evidence that already exists in departmental systems; those systems stay authoritative and are never replaced or written to.', 'RAJ-URVARA AI एक प्रस्तावित बुद्धिमत्ता परत है। यह विभागीय प्रणालियों में पहले से मौजूद साक्ष्य को जोड़ती है; वे प्रणालियाँ ही अधिकृत रहती हैं और उन्हें बदला या उनमें लिखा नहीं जाता।'])),
       h('p', { class: 'hint' }, L(ctx, ['Descriptions are our understanding from public material and are to be confirmed with each owning department. No rail below is connected.', 'विवरण सार्वजनिक सामग्री पर हमारी समझ हैं और हर स्वामी विभाग से पुष्टि होनी हैं। नीचे कोई भी रेल जुड़ी हुई नहीं है।'])), PV.legend(ctx)), { id: 'rails-intro' }),
-    h('div', { class: 'rl-cards', id: 'rails-grid', role: 'group', 'aria-label': L(ctx, ['Eight existing systems', 'आठ मौजूदा प्रणालियाँ']) }, D.RAILS.map(r => card(ctx, st, r, sel))),
+    h('div', { class: 'rl-cards', id: 'rails-grid', role: 'group', 'aria-label': L(ctx, ['Eight existing systems', 'आठ मौजूदा प्रणालियाँ']) }, (c => [...c.slice(0, 4), hub(ctx), ...c.slice(4)])(D.RAILS.map(r => card(ctx, st, r, sel)))),
     detail(ctx, st, rail));
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -31,9 +31,11 @@ async function main() {
     async function T(name, vp, fn, opt = {}) {
       if (arg('only') && !name.includes(arg('only'))) return;   // optional filter for quick reruns: --only "farmer view"
       const ctx = await browser.newContext({ viewport: VIEWPORTS[vp], extraHTTPHeaders: EXTRA, acceptDownloads: true, locale: opt.locale || 'en-IN' }); if (opt.blockTiles) await ctx.route('**/tile.openstreetmap.org/**', r => r.abort()); const page = await ctx.newPage(), errs = [];
+      /* The product now opens in Hindi for a first-time visitor. The regression suites below were written against the English interface, so they pin it; the product-experience suite (browser-v4) opts out with { fresh: true } to test the true first visit. */
+      if (!opt.fresh && !opt.keepLang) await ctx.addInitScript(() => { try { if (!localStorage.getItem('urvara.slic.lang')) localStorage.setItem('urvara.slic.lang', 'en'); } catch (e) { /* storage unavailable */ } });
       page.on('console', m => { if (m.type() === 'error' && !(opt.allowTileErrors && /Failed to load resource|ERR_/.test(m.text()))) errs.push(m.text()); }); page.on('pageerror', e => errs.push('pageerror: ' + e.message));
       const t0 = Date.now(); let ok = true, err = '';
-      try { if (!opt.noLoad) { await page.goto(app, { waitUntil: 'load' }); await page.waitForSelector('html[data-ready]', { timeout: 10000 }); } await fn(page, ctx, { shot: async n => { await page.screenshot({ path: path.join(SHOTS, `${eng}-${vp}-${tag(n)}.png`), fullPage: !!opt.full }); } });
+      try { if (!opt.noLoad) { await page.goto(app, { waitUntil: 'load' }); await page.waitForSelector('html[data-ready]', { timeout: 10000 }); if (!opt.fresh) { /* the regression suites predate the evaluator home and start from the Operations Centre, which was the landing page then */ await page.evaluate(() => { location.hash = '#/command'; }); await page.waitForSelector('main.view-command'); } } await fn(page, ctx, { shot: async n => { await page.screenshot({ path: path.join(SHOTS, `${eng}-${vp}-${tag(n)}.png`), fullPage: !!opt.full }); } });
         if (errs.length) throw new Error('console errors: ' + errs.join(' | ').slice(0, 400)); } catch (e) { ok = false; err = String(e.message || e).split('\n')[0].slice(0, 500); try { await page.screenshot({ path: path.join(SHOTS, `FAIL-${eng}-${vp}-${tag(name)}.png`) }); } catch (_) { /* ignore */ } }
       results.push({ engine: eng, viewport: vp, name, ok, ms: Date.now() - t0, error: err || undefined }); console.log((ok ? 'ok   ' : 'FAIL ') + eng + ' ' + vp + ' ' + name + (err ? '\n     ' + err : '')); await ctx.close();
     }
@@ -44,7 +46,7 @@ async function main() {
     const st = p => p.evaluate(() => { const s = URV_APP.store.getState(); return { plans: Object.values(s.plans).map(x => ({ id: x.id, status: x.status, d: x.districtId, seed: !!x.seed })), open: Object.values(s.tasks).filter(t => t.status === 'OPEN').map(t => t.type), cons: URV_APP.E.conservation(s).ok, last: s.audit.slice(-1)[0], n: s.audit.length }; });
     const play = async (p, id) => { await go(p, 'command'); await p.selectOption('#scenarioSel', id); await p.click('#runScenario'); await p.waitForTimeout(80); };
     const sikPlanId = async p => (await st(p)).plans.filter(x => x.d === 'SIK' && !x.seed).pop().id;
-    const ROUTES = ['command', 'inbox', 'sources', 'map', 'graph', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
+    const ROUTES = ['command', 'inbox', 'sources', 'map', 'graph', 'stock', 'models', 'pilot', 'assurance', 'rails', 'activity', 'twin', 'farmer'];
 
     /* layout + accessibility at every viewport */
     for (const vp of Object.keys(VIEWPORTS)) {
@@ -115,6 +117,7 @@ async function main() {
     }, { allowTileErrors: true, blockTiles: true });
     await require('./browser-v2.cjs')({ T, eq, truthy, go, role, play });
     await require('./browser-v3.cjs')({ T, eq, truthy, go, role, play });
+    await require('./browser-v4.cjs')({ T, eq, truthy, go, role, play, VIEWPORTS });
     await T('farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice', 'mobile390', async (p, c, o) => {
       await role(p, 'farmer'); await p.waitForSelector('#fa-input'); eq(await p.evaluate(() => document.documentElement.lang), 'hi');
       await p.fill('#fa-input', 'मुझे 2 बोरी यूरिया चाहिए'); await p.click('#fa-go'); await p.waitForSelector('#fa-confirm'); truthy(/100/.test(await p.textContent('#fa-confirm')), '2 bags = 100 kg shown for confirmation'); await o.shot('farmer-confirm');
@@ -124,7 +127,7 @@ async function main() {
       eq(await p.$('#fa-mic'), null, 'the old separate browser-speech microphone is gone'); eq(await p.$('#fa-consent'), null, 'no second consent box on the farmer view'); truthy(/राज-न्यूट्री|RAJ-NUTRI/.test(await p.textContent('#fa-voice-note')), 'voice is explained as the shared assistant'); truthy(/असत्यापित|unverified/i.test(await p.textContent('#fa-voice-note')), 'voice status honest'); truthy(/भाषिणी|BHASHINI/.test(await p.textContent('.voice')), 'BHASHINI not-connected disclosed');
       await p.route('**/api/voice/capabilities', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"available":false}' })); await p.click('#fa-voice'); await p.waitForSelector('#as-panel:not([hidden])'); truthy(await p.evaluate(() => document.querySelector('.as-voice').open), 'voice section is open in the shared assistant'); truthy(!(await p.isChecked('#as-consent')), 'consent is not pre-ticked');
       await p.click('#as-rec'); truthy(/सहमति|consent/i.test(await p.textContent('#as-vstatus')), 'recording without consent is refused with an explanation'); await o.shot('farmer-voice');
-    });
+    }, { keepLang: true });
     await T('audit export downloads JSON and .sha256; exported audit verifies and detects tampering', 'desktop1280', async (p, c, o) => {
       await play(p, 'demand_surge'); await go(p, 'assurance'); const d1p = p.waitForEvent('download'); await p.click('#exportAudit'); const d1 = await d1p; const jn = d1.suggestedFilename(); const files = { [jn]: fs.readFileSync(await d1.path(), 'utf8') };
       eq((await p.textContent('#lastExportSha')).length, 64, 'sha shown on page'); const d2p = p.waitForEvent('download'); await p.click('#downloadSha'); const d2 = await d2p; const sn = d2.suggestedFilename(); files[sn] = fs.readFileSync(await d2.path(), 'utf8'); truthy(sn.endsWith('.sha256') && jn.endsWith('.json'), 'file names');

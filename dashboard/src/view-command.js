@@ -57,6 +57,6 @@ V.command = function (ctx) {
     panel(t('cc.fresh.title'), P.freshnessStrip(ctx), { id: 'freshp' }),
     panel(t('cc.events.title'), P.eventStream(ctx, 8), { id: 'eventp' }));
   const EV = g.URV.evalUI;   // landing hero + evaluator control centre; it carries the map, so the old map slot is only a fallback
-  return h('div', {}, EV ? EV.hero(ctx) : null, filterBar(ctx), tiles, h('div', { class: 'opshero' + (EV ? ' single' : '') }, EV ? null : mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
+  return h('div', {}, filterBar(ctx), h('p', { class: 'ops-guides', id: 'ops-guides' }, h('button', { class: 'btn sec', id: 'ev-start-full', onclick: () => URV.guide.start(ctx, 'full') }, ctx.lang === 'hi' ? 'विस्तृत कार्यप्रवाह (11 चरण)' : 'Detailed workflow (11 stages)'), ' ', h('button', { class: 'btn sec', id: 'ev-start-story', onclick: () => URV.story.start(ctx) }, ctx.lang === 'hi' ? '90 सेकंड की यात्रा' : '90-second tour')), tiles, h('div', { class: 'opshero' }, mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

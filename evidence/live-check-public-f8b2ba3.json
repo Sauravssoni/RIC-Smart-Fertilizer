@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "scope": "live-deployment",
+ "url": "https://urvara.syntheontech.com/dashboard/",
+ "deployedCommit": "f8b2ba354dd7e2fcefd4358b6350016284417a04",
+ "codeCommit": "0c45498909e3b921f1b2401fe6b60012cbc84dd8",
+ "branch": "slic-2026-12-07-assurance",
+ "previousCommit": "175a76d90ace9c6ec1b778b0f77e7ee830222bfe",
+ "generatedAt": "2026-12-08T20:25:00Z",
+ "browser": {
+  "command": "BASE_URL=https://urvara.syntheontech.com node tests/browser.cjs",
+  "engines": ["chromium", "webkit"],
+  "finalRun": { "passed": 148, "failed": 0 },
+  "earlierRunOfSameCommit": { "passed": 147, "failed": 1, "note": "one page.goto timeout while loading the share-metadata test page (network, not an assertion); the test passed 2/2 twice on immediate rerun and the whole suite then passed 148/148" }
+ },
+ "touchPhoneEmulation": { "device": "390x844, isMobile, hasTouch, Android Chrome user agent with a WhatsApp token", "languages": ["hi", "en"], "result": "no horizontal overflow; journey controls on screen and tappable in both languages" },
+ "shareMetadata": { "crawlerUserAgent": "WhatsApp/2.24.1 A", "ogImage": "200 image/png, 92711 bytes, no redirects, 1200x630", "canonicalAndOgUrlEqual": true },
+ "preview": { "deployment": "ric-smart-fertilizer-cmxjf77p9-okiol.vercel.app", "liveChecks": "13/13", "filesIdenticalToRepository": "65/65" },
+ "sourceHarness": { "report": "231/231 at 0c45498", "browserChecks": 148, "nodeSuites": "74/74" },
+ "notVerified": ["Physical Safari/iPhone/iPad and the real WhatsApp in-app browser on a device (an emulated Android Chrome user agent was used)", "Physical microphone", "Professional Hindi review", "Any real government endpoint (none connected)"],
+ "note": "Anonymous access, no login. Rollback: revert on the release branch; previous verified releases 175a76d, b8878ba, 55e107d."
+}

@@ -5,10 +5,10 @@ Internal note, not shipped. Design rationale is in `PRODUCT_EXPERIENCE.md`; the 
 | | |
 | --- | --- |
 | Public URL | https://urvara.syntheontech.com/dashboard/ |
-| Code commit (tested) | `31370af482afd99a8ea50a42e477129fa8759646` |
-| Deployed commit (`build.json`) | `b8878bad0825d680d708c050f6308828c766b6c4` (adds evidence files only) |
-| Previous verified releases | `55e107d` (current before this), `360a6d3` (SLIC release) |
-| Rollback | revert `31370af`..`b8878ba` on `slic-2026-12-07-assurance`; no history rewrite |
+| Code commit (tested, latest) | `0c45498909e3b921f1b2401fe6b60012cbc84dd8` (earlier: `31370af`, `50777b2`) |
+| Deployed commit (`build.json`) | `f8b2ba354dd7e2fcefd4358b6350016284417a04` (adds evidence files only; earlier `b8878ba`, `175a76d`) |
+| Previous verified releases | `175a76d`, `b8878ba`, `55e107d`, `360a6d3` (SLIC release) |
+| Rollback | revert on `slic-2026-12-07-assurance`; no history rewrite. `55e107d` is the last release before the product-experience work |
 
 ## Test results (this release)
 
@@ -43,3 +43,16 @@ Surgical changes only; engine, store, adapters, relay and the deployment allowli
 - **Share metadata.** Added canonical, locale, image type/alt, site name and Twitter title/description/image; description is short and bilingual. Image is a 1200×630 PNG, 92 KB.
 - **Tests.** Existing assertions are unchanged except two in the journey test that encoded the old behaviour (action count 5 → 4, and the farmer-acknowledgement action is now asserted absent). Added checks cover: exact receipt/dealer/farmer states, toasts never overlapping the controls, the three next steps, logo contrast, share metadata, and Hindi jargon.
 - **Still open.** The separate 11-stage detailed walkthrough still has a farmer step whose engine action is labelled "I collected it"; it is a farmer self-report in that view and is unchanged.
+
+### Narrow phones in English (found by emulating a real touch phone)
+
+In English the stage bar's mode switch was 396 px wide inside a 390 px screen. A real phone then widens its layout viewport (413 px), zooms out, and the fixed journey controls fall off the bottom of the screen. Hindi, the default, was unaffected, and width-only tests had only measured Hindi. The switch now shrinks and wraps below 560 px; eight new checks cover Hindi and English at 360 and 390 px on the home, every journey scene, twin, rails and operations (verified to fail without the fix).
+
+### Results after the final pass
+
+- Source harness: 231/231 at `0c45498` (74 Node, 148 browser checks per run on Chromium and WebKit; the previous 207 are all still there, 24 added).
+- Preview deployment: 13/13, files identical to the repository (65/65).
+- Public URL: 148/148 browser checks. An earlier run of the same commit had one `page.goto` timeout on the share-metadata test (network); the test passed twice on rerun and the full suite then passed 148/148. See `evidence/live-check-public-f8b2ba3.json`.
+- Public URL on an emulated touch phone (Android Chrome user agent with a WhatsApp token), both languages: no overflow, controls tappable. WhatsApp-style crawler fetch: metadata complete, image 200 `image/png`, 92,711 bytes, no redirect.
+- Screenshots: `handover/final-pass-screenshots/` (public, touch-phone emulation, both languages).
+- Not verified: the real WhatsApp app on a device, physical Safari/iPhone, a professional Hindi review.

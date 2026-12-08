@@ -151,3 +151,5 @@ body[data-route=story] .toast{position:absolute;width:1px;height:1px;padding:0;m
 /* Brand mark: heavier small-size cut so it stays legible on the navy bar */
 /* app.css gives .logo a near-white disc; the mark is white-on-navy, so on the stage bar that made it vanish. Same fix the operations header already had. */
 .stagebar .logo,.top .logo{width:42px;height:42px;background:transparent;border-radius:0;padding:0}
+/* Narrow screens, English labels: the mode switch must shrink and wrap instead of widening the page. A page wider than the screen makes a phone zoom out and pushes the fixed journey controls off the bottom. */
+@media(max-width:560px){.modesw{max-width:100%;min-width:0;box-sizing:border-box}.modeb{flex:1 1 0;min-width:0;justify-content:center;white-space:normal;text-align:center;padding:6px 4px;font-size:.78rem;line-height:1.15}}

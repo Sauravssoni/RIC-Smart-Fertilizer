@@ -191,4 +191,19 @@ module.exports = async function ({ T, eq, truthy, go, VIEWPORTS }) {
     const img = await p.evaluate(async u => { const r = await fetch(new URL(new URL(u).pathname, location.origin)), b = new Uint8Array(await r.arrayBuffer()); const dv = new DataView(b.buffer); return { st: r.status, ct: r.headers.get('content-type'), n: b.length, sig: Array.from(b.slice(0, 4)).join(), w: dv.getUint32(16), h: dv.getUint32(20) }; }, m.i);
     eq(img.st, 200, 'the image is served'); eq(img.ct, 'image/png', 'as PNG'); truthy(img.n < 300 * 1024, 'under 300 KB: ' + img.n); eq(img.sig, '137,80,78,71', 'real PNG'); eq(img.w + 'x' + img.h, '1200x630', 'actual pixel size');
   }, FRESH);
+
+  /* A page wider than the screen makes a phone zoom out and pushes fixed controls off the bottom, so width is checked in both languages at the two common narrow widths. */
+  for (const w of [360, 390]) for (const lang of ['hi', 'en']) {
+    await T('narrow phone (' + w + ' px, ' + (lang === 'hi' ? 'Hindi' : 'English') + '): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen', 'mobile390', async (p, c, o) => {
+      await p.setViewportSize({ width: w, height: 760 }); await p.click('#lang-' + lang);
+      const fit = async what => { const m = await overflow(p); truthy(m.sw <= m.iw + 1, what + ' fits: scrollWidth ' + m.sw + ' > ' + m.iw); };
+      await fit('home'); await p.click('#hm-start'); await p.waitForSelector('main.view-story .st'); await p.click('#st-pause');
+      for (let n = 1; n <= 5; n++) {
+        await toScene(p, n); if (n === 5) { await p.click('#st-deliver'); await p.waitForSelector('#st-close'); } await fit('scene ' + n);
+        const r = await inView(p, '.st-ctl'); truthy(r && r.b <= r.ih + 1, 'scene ' + n + ' controls are on screen ' + JSON.stringify(r));
+        const top = await p.evaluate(() => { const e = document.querySelector('#st-pause'), b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return e === t || e.contains(t); }); truthy(top, 'scene ' + n + ': pause is tappable');
+      }
+      for (const r of ['twin', 'rails', 'command']) { await go(p, r); await p.waitForTimeout(400); await fit(r); }
+    }, FRESH);
+  }
 };

@@ -1,0 +1,20 @@
+{
+ "schema": 1,
+ "scope": "live-deployment",
+ "url": "https://urvara.syntheontech.com/dashboard/",
+ "deployedCommit": "b8878bad0825d680d708c050f6308828c766b6c4",
+ "codeCommit": "31370af482afd99a8ea50a42e477129fa8759646",
+ "branch": "slic-2026-12-07-assurance",
+ "previousCommit": "55e107d31a55386fcadd18689fce2b5bb2b1c6f1",
+ "generatedAt": "2026-12-08T18:20:00Z",
+ "browser": { "command": "BASE_URL=https://urvara.syntheontech.com node tests/browser.cjs", "engines": ["chromium", "webkit"], "passed": 124, "failed": 0 },
+ "preview": { "deployment": "ric-smart-fertilizer-l5sqy1vmh-okiol.vercel.app", "liveChecks": "13/13", "filesIdenticalToRepository": "64/64" },
+ "http": [
+  { "path": "/dashboard/", "status": 200 }, { "path": "/dashboard/src/view-story.js", "status": 200 }, { "path": "/dashboard/src/stage.css", "status": 200 },
+  { "path": "/dashboard/assets/og-card.png", "status": 200 }, { "path": "/dashboard/legacy/", "status": 200 },
+  { "path": "/docs/PRODUCT_EXPERIENCE.md", "status": 404 }, { "path": "/evidence/test-report.json", "status": 404 }, { "path": "/handover/README-OFFLINE.txt", "status": 404 },
+  { "path": "/tests/browser-v4.cjs", "status": 404 }, { "path": "/scripts/build-public-demo.cjs", "status": 404 }, { "path": "/.git/config", "status": 404 }, { "path": "/.env", "status": 404 }
+ ],
+ "notVerified": ["Physical Safari/iPhone/iPad and WhatsApp in-app browser on a device", "Physical microphone", "Professional Hindi review", "Any real government endpoint (none connected)"],
+ "note": "Anonymous access, no login. Rollback: revert b8878ba..31370af on the release branch (previous verified release 55e107d)."
+}

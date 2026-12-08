@@ -1,9 +1,9 @@
 {
  "scope": "live-deployment (HTTP only, authenticated via vercel curl)",
- "url": "https://ric-smart-fertilizer-7z2tyu3pc-okiol.vercel.app",
- "expectedBuildCommit": "55e107d31a55386fcadd18689fce2b5bb2b1c6f1",
- "codeCommit": "e5199bcc1bc6de9776fcc696e331ccf27de01a35",
- "generatedAt": "2026-12-08T14:41:24.608Z",
+ "url": "https://ric-smart-fertilizer-l5sqy1vmh-okiol.vercel.app",
+ "expectedBuildCommit": "9ea8ae6fc65e56f11ffa7dc08b2bdcfb9e27bdeb",
+ "codeCommit": "31370af482afd99a8ea50a42e477129fa8759646",
+ "generatedAt": "2026-12-08T17:53:15.684Z",
  "total": 13,
  "passed": 13,
  "failed": 0,
@@ -26,7 +26,7 @@
   {
    "name": "security headers on /dashboard/ (nosniff, referrer-policy)",
    "ok": true,
-   "detail": "http/2 200 \r\naccept-ranges: bytes\r\naccess-control-allow-origin: *\r\nage: 0\r\ncache-control: public, max-age=0, must-revalidate\r\ncontent-disposition: inline; filename=\"dashboard\"\r\ncontent-type: text/html"
+   "detail": "http/2 200 \r\naccept-ranges: bytes\r\naccess-control-allow-origin: *\r\nage: 158\r\ncache-control: public, max-age=0, must-revalidate\r\ncontent-disposition: inline; filename=\"dashboard\"\r\ncontent-type: text/ht"
   },
   {
    "name": "rollback copy /dashboard/legacy/ 200",
@@ -54,14 +54,14 @@
    "detail": 404
   },
   {
-   "name": "deployed files are byte-identical to the repository (58/58)",
+   "name": "deployed files are byte-identical to the repository (64/64)",
    "ok": true,
    "detail": ""
   },
   {
    "name": "build.json stamps the deployed commit",
    "ok": true,
-   "detail": "{\"commit\":\"55e107d31a55386fcadd18689fce2b5bb2b1c6f1\",\"branch\":\"dev/post-slic-evaluator\",\"env\":\"preview\",\"builtAt\":\"2026-12-08T14:38:40.932Z\",\"note\":\"Stamped at build time; not a signature.\"}"
+   "detail": "{\"commit\":\"9ea8ae6fc65e56f11ffa7dc08b2bdcfb9e27bdeb\",\"branch\":\"dev/product-experience\",\"env\":\"preview\",\"builtAt\":\"2026-12-08T16:07:52.760Z\",\"note\":\"Stamped at build time; not a signature.\"}"
   },
   {
    "name": "build.json says this is a preview, not production",
@@ -71,7 +71,7 @@
   {
    "name": "deployed test-report.json is for the code commit and has no failures",
    "ok": true,
-   "detail": "{\"c\":\"e5199bcc1bc6de9776fcc696e331ccf27de01a35\",\"t\":{\"total\":179,\"passed\":179,\"failed\":0}}"
+   "detail": "{\"c\":\"31370af482afd99a8ea50a42e477129fa8759646\",\"t\":{\"total\":207,\"passed\":207,\"failed\":0}}"
   }
  ],
  "notRun": [

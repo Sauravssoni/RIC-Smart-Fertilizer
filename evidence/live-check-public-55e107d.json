@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "scope": "live-deployment",
+ "url": "https://urvara.syntheontech.com/dashboard/",
+ "deployedCommit": "55e107d31a55386fcadd18689fce2b5bb2b1c6f1",
+ "branch": "slic-2026-12-07-assurance",
+ "previousCommit": "360a6d3d3030ddd37b9372150fcb3cf2f32b311d",
+ "generatedAt": "2026-12-08T15:05:18Z",
+ "checks": [
+  {
+   "name": "anonymous GET /dashboard/",
+   "result": "200"
+  },
+  {
+   "name": "build.json commit equals the pushed release commit",
+   "result": "ok (55e107d31a55386fcadd18689fce2b5bb2b1c6f1)"
+  },
+  {
+   "name": "private paths not served",
+   "result": "404: /MORNING_HANDOVER.md /docs/EVALUATOR_EXPERIENCE.md /evidence/test-report.json /handover/README-OFFLINE.txt /.git/config /scripts/build-public-demo.cjs /tests/browser.cjs"
+  },
+  {
+   "name": "GET /api/voice/capabilities",
+   "result": "200 available=true mode=ORACLE_LOCAL_WHISPER saves_recordings=false government_integration=false"
+  },
+  {
+   "name": "cross-origin POST to /api/voice/transcribe",
+   "result": "403 SAME_ORIGIN_ONLY"
+  },
+  {
+   "name": "one same-origin relay call with a generated Hindi test clip (macOS speech synthesis, not a farmer voice)",
+   "result": "200 TRANSCRIBED_UNVERIFIED; text resolved by the assistant to a Sikar stock answer"
+  },
+  {
+   "name": "browser flows on the public domain",
+   "result": "96/96 passed (Chromium and WebKit): landing, Hindi control centre, three-minute and eight-minute paths, isolation and restore, FarmGraph, existing systems, automation, engines, roadmap, workspaces, farmer, audit export, overflow at 1440/1280/1024/768/390"
+  }
+ ],
+ "notVerified": [
+  "Physical Safari/iPad/iPhone",
+  "Physical microphone and real farmer speech",
+  "Any restricted government integration (all eight rails are synthetic fixtures, NOT_CONNECTED)"
+ ],
+ "protectedPreviewBefore": {
+  "url": "https://ric-smart-fertilizer-7z2tyu3pc-okiol.vercel.app",
+  "result": "13/13 live checks passed (tests/live-check.cjs) at build 55e107d, code e5199bc"
+ }
+}

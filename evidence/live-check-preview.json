@@ -1,9 +1,9 @@
 {
  "scope": "live-deployment (HTTP only, authenticated via vercel curl)",
- "url": "https://ric-smart-fertilizer-59henswk4-okiol.vercel.app",
- "expectedBuildCommit": "360a6d3d3030ddd37b9372150fcb3cf2f32b311d",
- "codeCommit": "a5634c4b1fdc02417e9b64979c3c5a6a27192dd1",
- "generatedAt": "2026-12-07T20:42:37.419Z",
+ "url": "https://ric-smart-fertilizer-7z2tyu3pc-okiol.vercel.app",
+ "expectedBuildCommit": "55e107d31a55386fcadd18689fce2b5bb2b1c6f1",
+ "codeCommit": "e5199bcc1bc6de9776fcc696e331ccf27de01a35",
+ "generatedAt": "2026-12-08T14:41:24.608Z",
  "total": 13,
  "passed": 13,
  "failed": 0,
@@ -54,14 +54,14 @@
    "detail": 404
   },
   {
-   "name": "deployed files are byte-identical to the repository (51/51)",
+   "name": "deployed files are byte-identical to the repository (58/58)",
    "ok": true,
    "detail": ""
   },
   {
    "name": "build.json stamps the deployed commit",
    "ok": true,
-   "detail": "{\"commit\":\"360a6d3d3030ddd37b9372150fcb3cf2f32b311d\",\"branch\":\"dev/slic-final-mvp\",\"env\":\"preview\",\"builtAt\":\"2026-12-07T20:40:41.995Z\",\"note\":\"Stamped at build time; not a signature.\"}"
+   "detail": "{\"commit\":\"55e107d31a55386fcadd18689fce2b5bb2b1c6f1\",\"branch\":\"dev/post-slic-evaluator\",\"env\":\"preview\",\"builtAt\":\"2026-12-08T14:38:40.932Z\",\"note\":\"Stamped at build time; not a signature.\"}"
   },
   {
    "name": "build.json says this is a preview, not production",
@@ -71,7 +71,7 @@
   {
    "name": "deployed test-report.json is for the code commit and has no failures",
    "ok": true,
-   "detail": "{\"c\":\"a5634c4b1fdc02417e9b64979c3c5a6a27192dd1\",\"t\":{\"total\":142,\"passed\":142,\"failed\":0}}"
+   "detail": "{\"c\":\"e5199bcc1bc6de9776fcc696e331ccf27de01a35\",\"t\":{\"total\":179,\"passed\":179,\"failed\":0}}"
   }
  ],
  "notRun": [

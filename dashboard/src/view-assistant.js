@@ -3,7 +3,7 @@
 (function (g) {
 'use strict';
 const URV = g.URV, U = URV.ui, { h } = U, A = URV.assistant, V = URV.voice, I = URV.i18n;
-const st = { open: false, log: [], busy: false, rec: null, consent: false, vlang: 'hi', speak: false, vstatus: null, vtext: '', cap: null, capAsked: false, draft: '' };
+const st = { open: false, log: [], busy: false, rec: null, consent: false, vlang: 'hi', speak: false, vstatus: null, vtext: '', cap: null, capAsked: false, draft: '', voiceOpen: false };
 let ctxRef = null, root = null;
 const SUGG = ['as.s1', 'as.s2', 'as.s3', 'as.s4', 'as.s5', 'as.s6'];
 
@@ -59,7 +59,7 @@ function paint() {
     h('p', { class: 'hint as-ctx', id: 'as-ctx' }, d ? t('as.ctx', { d: ctx.lang === 'hi' ? d.hi : d.name }) : t('as.ctx.none')), h('p', { class: 'hint' }, t('as.note')),
     h('div', { class: 'as-log', id: 'as-log', 'aria-live': 'polite' }, st.log.length ? st.log.map(m => msg(ctx, m)) : [h('p', { class: 'hint' }, t('as.suggest') + ':'), h('div', { class: 'chips' }, SUGG.map(k => h('button', { class: 'chip-b', 'data-sugg': k, onclick: () => { const inp = root.querySelector('#as-input'); inp.value = t(k); ask(ctx); } }, t(k))))]),
     h('div', { class: 'as-row' }, input, h('button', { class: 'btn', id: 'as-send', onclick: () => ask(ctx) }, t('as.send'))),
-    h('details', { class: 'as-voice', open: st.vstatus || st.rec || st.consent ? true : null }, h('summary', {}, t('vo.title')),
+    h('details', { class: 'as-voice', open: st.vstatus || st.rec || st.consent || st.voiceOpen ? true : null }, h('summary', {}, t('vo.title')),
       h('p', { class: 'hint', id: 'as-cap' }, capTxt),
       h('label', { class: 'chk as-consent' }, h('input', { type: 'checkbox', id: 'as-consent', checked: st.consent, onchange: e => { st.consent = e.target.checked; paint(); } }), ' ' + t('vo.consent')),
       h('div', { class: 'as-row' }, h('label', { for: 'as-vlang', class: 'sr' }, t('vo.lang')), U.select('as-vlang', ['hi', 'en', 'auto'].map(l => [l, t('vo.lang.' + l)]), st.vlang, v => { st.vlang = v; }, t('vo.lang')),
@@ -68,6 +68,7 @@ function paint() {
       st.vtext ? h('p', { class: 'hint' }, t('vo.unverified')) : null, h('p', { class: 'hint' }, t('vo.dialect')),
       h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'as-speak', checked: st.speak, onchange: e => { st.speak = e.target.checked; } }), ' ' + t('vo.speak')), h('p', { class: 'hint' }, t('vo.speak.note'))));
   root.replaceChildren(fab, panel);
+  document.body.classList.toggle('as-open', !!st.open);   // lets other floating controls step aside while the assistant is open
   const log = root.querySelector('#as-log'); if (log) log.scrollTop = log.scrollHeight;
   if (focus) { const i = root.querySelector('#as-input'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (e) { /* ignore */ } } }
 }
@@ -76,5 +77,5 @@ function mount(ctx) {
   if (st.rec || st.busy) { const c = root.querySelector('#as-ctx'); if (c) { const d = ctx.sel.district ? ctx.state().districts[ctx.sel.district] : null; c.textContent = d ? ctx.t('as.ctx', { d: ctx.lang === 'hi' ? d.hi : d.name }) : ctx.t('as.ctx.none'); } return; }
   paint();
 }
-URV.assistantUI = { mount, open: ctx => { ctxRef = ctx; st.open = true; checkCap(); paint(); }, ask: (ctx, q) => { ctxRef = ctx; st.open = true; paint(); const i = root.querySelector('#as-input'); i.value = q; ask(ctx); }, state: st };
+URV.assistantUI = { mount, open: (ctx, o) => { ctxRef = ctx; st.open = true; st.voiceOpen = !!(o && o.voice); checkCap(); paint(); const f = root && root.querySelector(st.voiceOpen ? '#as-consent' : '#as-input'); if (f) f.focus(); }, ask: (ctx, q) => { ctxRef = ctx; st.open = true; paint(); const i = root.querySelector('#as-input'); i.value = q; ask(ctx); }, state: st };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

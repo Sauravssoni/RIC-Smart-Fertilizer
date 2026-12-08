@@ -3,8 +3,8 @@
 'use strict';
 const V = g.URV.views = g.URV.views || {}, U = g.URV.ui, E = g.URV.engine, N = g.URV.nlu, P = g.URV.parts;
 const { h, nf, nf0, badge, panel, fmtMin } = U;
-const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
-const local = { analysis: null, answer: null, consent: false, mic: 'idle', transcriptSrc: 'typed' };
+/* Voice is not handled here: the single shared RAJ-NUTRI assistant owns consent, recording, the Oracle relay and the editable transcript. */
+const local = { analysis: null, answer: null };
 
 function understood(ctx, a) {
   const t = ctx.t, parts = [t('fa.intent.' + a.intent)]; if (a.grade) parts.push(a.grade); if (a.quantity) parts.push(t('fa.qty', { v: nf(a.quantity.value, 2).replace(/\.?0+$/, ''), u: t('unit.' + a.quantity.unit), kg: nf0(a.quantity.kg) }));
@@ -33,17 +33,13 @@ V.farmer = function (ctx) {
           h('button', { class: 'btn sec', id: 'fa-again', onclick: () => { local.analysis = null; local.answer = null; ctx.render(); } }, t('fa.another')))));
     }
   }
-  const micOk = !!SR, mic = h('button', { class: 'btn sec', id: 'fa-mic', disabled: !micOk || !local.consent, onclick: () => {
-    try { const rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = false; rec.maxAlternatives = 1; local.mic = 'listening'; ctx.render(); const to = setTimeout(() => { try { rec.stop(); } catch (e) { /* ignore */ } }, 8000);
-      rec.onresult = ev => { clearTimeout(to); input.value = ev.results[0][0].transcript; local.mic = 'idle'; local.transcriptSrc = 'voice'; submit(); }; rec.onerror = ev => { clearTimeout(to); local.mic = 'error:' + (ev.error || 'unknown'); ctx.render(); }; rec.onend = () => { if (local.mic === 'listening') { local.mic = 'idle'; ctx.render(); } }; rec.start(); } catch (e) { local.mic = 'error:' + (e.name || 'unsupported'); ctx.render(); } } }, t('fa.mic'));
   return h('div', { class: 'farmerwrap' }, h('p', { class: 'status warn' }, t('fa.synthetic')),
     panel(t('fa.case'), h('div', {}, U.field(t('graph.case'), U.select('fa-case', cases.map(x => [x.id, x.id + ' · ' + (lang === 'hi' ? x.cropHi : x.crop)]), caseId, v => ctx.select('caseId', v))), h('p', { class: 'meta' }, t('fa.case.meta', { crop: lang === 'hi' ? c.cropHi : c.crop, ha: c.areaHa }))), { id: 'facase' }),
     panel(t('fa.tasks'), h('ul', { class: 'ftasks' }, tasks.length ? tasks.map(x => h('li', { 'data-ftask': x[0] }, x[1], x[0] === 'received' ? h('button', { class: 'btn sec', 'data-do': 'farmer_ack', onclick: () => ctx.act('farmer_ack', { transitId: x[2].id }) }, t('act.farmer_ack')) : null)) : h('li', { class: 'empty' }, t('empty.ftasks'))), { id: 'fatasks' }),
     panel(t('fa.ask'), h('form', { onsubmit: e => { e.preventDefault(); submit(); } }, h('div', { class: 'row grow' }, input, h('button', { class: 'btn', type: 'submit', id: 'fa-go' }, t('fa.send'))),
       h('div', { class: 'chips' }, examples.map(x => h('button', { type: 'button', class: 'chip btnchip', onclick: () => { input.value = x; submit(); } }, x))),
-      h('fieldset', { class: 'voice' }, h('legend', {}, t('fa.voice')), h('label', { class: 'chk' }, h('input', { type: 'checkbox', id: 'fa-consent', checked: local.consent, onchange: e => { local.consent = e.target.checked; ctx.render(); } }), ' ' + t('fa.voice.consent')), mic,
-        h('p', { class: 'hint', id: 'fa-mic-status', 'data-mic': micOk ? local.mic : 'unsupported' }, !micOk ? t('fa.voice.unsupported') : local.mic === 'listening' ? t('fa.voice.listening') : local.mic.startsWith('error') ? t('fa.voice.error', { e: local.mic.slice(6) }) : t('fa.voice.unverified')),
-        h('p', { class: 'hint' }, t('fa.voice.bhashini')))), { id: 'faask' }),
+      h('fieldset', { class: 'voice' }, h('legend', {}, t('fa.voice')), h('button', { type: 'button', class: 'btn sec', id: 'fa-voice', onclick: () => g.URV.assistantUI.open(ctx, { voice: true }) }, t('fa.voice.open')),
+        h('p', { class: 'hint', id: 'fa-voice-note' }, t('fa.voice.shared')), h('p', { class: 'hint' }, t('fa.voice.bhashini')))), { id: 'faask' }),
     card.length ? h('div', { id: 'fa-result' }, card) : null);
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

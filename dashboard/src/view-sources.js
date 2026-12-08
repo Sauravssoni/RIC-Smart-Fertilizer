@@ -18,13 +18,15 @@ function pipelineView(ctx, e) {
 }
 
 const DOWN = { SALES_VELOCITY: ['Forecast demand band recomputed', 'पूर्वानुमान माँग सीमा पुनर्गणित'], BOOKINGS: ['Booked demand added to forecast', 'बुकिंग माँग पूर्वानुमान में जुड़ी'], STOCK_COUNT: ['Warehouse stock reconciled (provisional until confirmed)', 'गोदाम स्टॉक मिलान (पुष्टि तक अनंतिम)'], TRANSIT_STATUS: ['Delivery ETA / receipt readiness updated', 'आपूर्ति ईटीए / प्राप्ति तत्परता अद्यतन'], RAINFALL_FORECAST: ['District demand outlook shifted', 'जिला माँग दृष्टिकोण बदला'], CROP_SOWN_AREA: ['Farm-level demand added to FarmGraph', 'खेत-स्तर माँग फार्मग्राफ में जुड़ी'], SOIL_RECORD: ['Farm soil evidence refreshed in FarmGraph', 'फार्मग्राफ में मृदा प्रमाण ताज़ा'], LOT_RESULT: ['Lot quality review task opened', 'लॉट गुणवत्ता समीक्षा कार्य खुला'], GEO_REF: ['Geography reference updated', 'भूगोल संदर्भ अद्यतन'], SERVICE_REQUEST: ['Service-request load updated', 'सेवा अनुरोध भार अद्यतन'] };
+const DOMH = { 'stock': 'स्टॉक', 'sales': 'बिक्री', 'movement': 'आवागमन', 'bookings': 'बुकिंग', 'fulfilment': 'पूर्ति', 'soil records': 'मृदा रिकॉर्ड', 'approved rules': 'स्वीकृत नियम', 'crop sown references': 'बुवाई फसल संदर्भ', 'geography': 'भूगोल', 'admin codes': 'प्रशासनिक कोड', 'weather': 'मौसम', 'crop statistics': 'फसल आँकड़े', 'lot quality results': 'लॉट गुणवत्ता परिणाम', 'service requests': 'सेवा अनुरोध', 'identity (not connected)': 'पहचान (जुड़ा नहीं)' };
+const DOM = (d, hi) => (hi ? String(d).split(' · ').map(x => DOMH[x] || x).join(' · ') : d);
 function integrationHealth(ctx, st) {
   const t = ctx.t, hi = ctx.lang === 'hi', L = (a, b) => hi ? b : a, fr = E.freshnessTable(st);
   const rows = Object.values(A.SOURCES).map(src => {
     const mine = st.envelopes.filter(e => e.sourceId === src.id), cnt = k => mine.filter(e => e.status === k).length, last = mine[mine.length - 1];
     const stale = fr.filter(f => f.sourceId === src.id && f.status === 'STALE').length;
     const fresh = mine.length === 0 ? L('no events yet', 'अभी कोई घटना नहीं') : stale ? L('stale', 'पुराना') : L('fresh', 'ताज़ा');
-    return h('tr', { 'data-src': src.id }, h('th', { scope: 'row' }, hi ? src.hi : src.name, h('br'), h('small', { class: 'hint' }, src.domain)),
+    return h('tr', { 'data-src': src.id }, h('th', { scope: 'row' }, hi ? src.hi : src.name, h('br'), h('small', { class: 'hint' }, DOM(src.domain, hi))),
       h('td', {}, Object.entries(src.kinds).map(([k, sla]) => k + ' ≤' + sla + 'h').join(' · ')),
       h('td', {}, last ? last.kind + ' · ' + fmtMin(last.asOfMin, ctx.lang) : '—'), h('td', { class: 'num' }, cnt('ACCEPTED')), h('td', { class: 'num' }, cnt('DUPLICATE_SUPPRESSED')), h('td', { class: 'num' }, cnt('QUARANTINED')),
       h('td', {}, badge(fresh, stale ? 'warn' : mine.length ? 'ok' : '')), h('td', {}, last ? (DOWN[last.kind] || ['—', '—'])[hi ? 1 : 0] : '—'),
@@ -37,7 +39,7 @@ function integrationHealth(ctx, st) {
 V.sources = function (ctx) {
   const t = ctx.t, st = ctx.state(), fr = E.freshnessTable(st), lang = ctx.lang, f = ctx.filters.envStatus || 'ALL';
   const adapters = Object.values(A.SOURCES).map(s => { const rows = fr.filter(x => x.sourceId === s.id);
-    return h('tr', { 'data-src': s.id }, h('th', { scope: 'row' }, P.srcName(ctx, s.id)), h('td', {}, s.domain), h('td', {}, badge(t('access.' + s.access), 'warn')), h('td', {}, badge(t('conn.NOT_CONNECTED'), 'bad'), ' ', t('conn.simulated')),
+    return h('tr', { 'data-src': s.id }, h('th', { scope: 'row' }, P.srcName(ctx, s.id)), h('td', {}, DOM(s.domain, ctx.lang === 'hi')), h('td', {}, badge(t('access.' + s.access), 'warn')), h('td', {}, badge(t('conn.NOT_CONNECTED'), 'bad'), ' ', t('conn.simulated')),
       h('td', {}, rows.map(r => h('div', { class: 'kindrow' }, h('code', {}, r.kind), ' ', t('sla.h', { h: r.slaH }), ' · ', badge(t('fresh.' + r.status), r.status === 'FRESH' ? 'ok' : r.status === 'STALE' ? 'bad' : ''), r.asOfMin != null ? ' ' + fmtMin(r.asOfMin, lang) : ''))));
   });
   const pub = S.PUBLIC_AGGREGATE, pubRows = Object.entries(pub.grades).map(([k, v]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', { class: 'num' }, nf(v.requirement, 2)), h('td', { class: 'num' }, nf(v.availability, 2)), h('td', { class: 'num' }, nf(v.dbt_sales, 2)), h('td', { class: 'num' }, nf(v.closing_stock, 2))));

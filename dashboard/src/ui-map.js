@@ -7,6 +7,23 @@
 'use strict';
 const { h } = g.URV.ui, E = g.URV.engine, S = g.URV.seed;
 const LAYERS = ['districts', 'availability', 'warehouses', 'dealers', 'farms', 'soil', 'crop', 'links', 'routes', 'lots', 'quality', 'pilot'];
+/* What each layer means (EN, HI) and how its geography should be read: approximate public coordinates, fictional locations,
+ * values derived from the simulation, or a schematic line. No layer carries an official boundary, parcel or ownership. */
+const LC = { approx: ['Approximate public coordinates', 'अनुमानित सार्वजनिक निर्देशांक'], fict: ['Fictional location', 'काल्पनिक स्थान'], derived: ['Derived from the simulation', 'सिमुलेशन से निकाला गया'], sched: ['Schematic, not a road or GPS', 'योजनात्मक, सड़क या जीपीएस नहीं'], road: ['Road route from public routing, on request', 'सार्वजनिक रूटिंग से सड़क मार्ग, अनुरोध पर'] };
+const LX = {
+  districts: ['Colour shows days of stock cover against forecast demand, per district.', 'रंग पूर्वानुमानित माँग के सामने जिले में स्टॉक कवर के दिन दिखाता है।', 'approx'],
+  availability: ['Fertilizer availability: warehouse and dealer cover in days, from the simulated ledger.', 'भंडार उपलब्धता: सिमुलेटेड बही से गोदाम और विक्रेता का कवर, दिनों में।', 'derived'],
+  warehouses: ['Synthetic warehouses and the lots on hand.', 'काल्पनिक गोदाम और उनमें उपलब्ध लॉट।', 'fict'],
+  dealers: ['Synthetic dealer shelves; the optimiser does not move them.', 'काल्पनिक विक्रेता स्टॉक; ऑप्टिमाइज़र इन्हें नहीं हिलाता।', 'fict'],
+  farms: ['Fictional farm clusters. Never a parcel, an owner or a cadastral boundary.', 'काल्पनिक खेत समूह। कभी भी भूखंड, स्वामी या भू-अभिलेख सीमा नहीं।', 'fict'],
+  soil: ['Soil health: whether each farm\'s soil evidence is fresh, stale or missing.', 'मृदा स्वास्थ्य: हर खेत का मृदा साक्ष्य ताज़ा, पुराना या अनुपलब्ध है।', 'derived'],
+  crop: ['Crop condition: the crop and growing-season context of each farm.', 'फसल स्थिति: हर खेत का फसल और बुवाई-मौसम संदर्भ।', 'derived'],
+  links: ['Allocation links between donor and receiving stores.', 'दाता और प्राप्तकर्ता भंडारों के बीच आवंटन संबंध।', 'sched'],
+  routes: ['Distribution routes, drawn along roads when you ask for them.', 'वितरण मार्ग, आपके माँगने पर सड़कों के अनुसार खींचे जाते हैं।', 'road'],
+  lots: ['Shipments in transit, shown at a schematic midpoint.', 'मार्ग में खेप, योजनात्मक मध्य बिंदु पर दिखाई गई।', 'sched'],
+  quality: ['Quality review: lots that are held or flagged.', 'गुणवत्ता समीक्षा: रोके गए या चिह्नित लॉट।', 'derived'],
+  pilot: ['Proposed Jaipur pilot clusters. Planned, not deployed.', 'प्रस्तावित जयपुर पायलट क्लस्टर। योजनाबद्ध, लागू नहीं।', 'fict'],
+};
 const RAJ_BOUNDS = [[23.1, 69.5], [30.2, 78.3]], SOILC = { FRESH: '#1b7a43', STALE: '#b26a00', NO_DATA: '#b3261e' }, CROPC = { Wheat: '#8a6d1d', Mustard: '#c9a100', Barley: '#5f7a3a', Gram: '#7a4f2a', Cotton: '#6b6f99', Bajra: '#a0522d', Maize: '#d08a00' };
 let inst = null;
 
@@ -91,9 +108,11 @@ function refresh(ctx) {
     L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { icon: ic, title: tr.id, keyboard: true }).on('click', () => ctx.select('node', tr.to)).bindTooltip(t('map.lot.tip', { id: tr.id, lots: tr.lots.map(x => x.id).join(', '), q: tr.qty })).addTo(m.groups.lots);
   }
   LAYERS.forEach(k => { if (m.on[k] && !m.map.hasLayer(m.groups[k])) m.groups[k].addTo(m.map); if (!m.on[k] && m.map.hasLayer(m.groups[k])) m.map.removeLayer(m.groups[k]); });
-  const key = lang + '|' + LAYERS.map(k => +m.on[k]).join('');
+  const expl = ctx.route === 'graph' || ctx.route === 'map', key = lang + '|' + expl + '|' + LAYERS.map(k => +m.on[k]).join('');
   if (m.rendered !== key) {
-    m.rendered = key; m.layersUI.replaceChildren(h('legend', {}, t('map.layers')), ...LAYERS.map(k => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: m.on[k], 'data-layer': k, onchange: e => { m.on[k] = e.target.checked; refresh(ctx); } }), ' ' + t('map.layer.' + k))));
+    const hi = lang === 'hi';
+    m.rendered = key; m.layersUI.replaceChildren(h('legend', {}, t('map.layers')), ...LAYERS.map(k => h('label', { class: 'chk lay' }, h('input', { type: 'checkbox', checked: m.on[k], 'data-layer': k, onchange: e => { m.on[k] = e.target.checked; refresh(ctx); } }), ' ' + t('map.layer.' + k),
+      expl && LX[k] ? h('small', { class: 'lay-x', 'data-layer-x': k }, hi ? LX[k][1] : LX[k][0], ' ', h('em', { class: 'lay-c lay-' + LX[k][2] }, hi ? LC[LX[k][2]][1] : LC[LX[k][2]][0])) : null)));
     m.legend.replaceChildren(h('span', { class: 'lgi' }, h('i', { class: 'farmdot' }), t('map.legend.farm')), h('span', { class: 'lgi' }, h('i', { class: 'pilotdot' }), t('map.legend.pilot')), h('span', { class: 'lgi' }, h('i', { class: 'qcdot' }), t('map.legend.quality')), h('span', { class: 'lgi' }, h('i', { class: 'soilsw' }), t('map.legend.soil')), h('span', { class: 'lgi' }, t('map.legend.cover')),h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.ok }), t('risk.ok')), h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.watch }), t('risk.watch')), h('span', { class: 'lgi' }, h('i', { class: 'dot', style: 'background:' + RC.critical }), t('risk.critical')),
       h('span', { class: 'lgi' }, h('i', { class: 'sq' }), t('map.legend.wh')), h('span', { class: 'lgi' }, h('i', { class: 'dealerdot' }), t('map.legend.dealer')), h('span', { class: 'lgi' }, h('i', { class: 'dash' }), t('map.legend.schematic')), h('span', { class: 'lgi' }, h('i', { class: 'solid' }), t('map.legend.road')), h('span', { class: 'lgi' }, h('i', { class: 'diamond' }), t('map.legend.lot')));
     m.coord.textContent = m.picked ? t('map.coord.sel', { lat: m.picked.lat, lon: m.picked.lon }) : t('map.coord.none');
@@ -107,7 +126,7 @@ function fit(ctx) {
   else if (sel.block && st.blocks[sel.block]) pts = Object.values(st.cases).filter(c => c.blockId === sel.block).flatMap(c => c.geom);
   else if (sel.district && st.districts[sel.district]) pts = Object.values(st.cases).filter(c => c.districtId === sel.district).map(c => [c.lat, c.lon]).concat([[st.districts[sel.district].lat, st.districts[sel.district].lon]]);
   m.map.invalidateSize();
-  if (pts.length) m.map.fitBounds(L.latLngBounds(pts), { padding: [28, 28], maxZoom: sel.caseId ? 15 : 11, animate: false }); else m.map.fitBounds(RAJ_BOUNDS, { padding: [10, 10], animate: false });
+  if (pts.length) m.map.fitBounds(L.latLngBounds(pts), { padding: [28, 28], maxZoom: sel.caseId ? 15 : 11, animate: false }); else m.map.fitBounds(RAJ_BOUNDS, { padding: [30, 24], animate: false });
 }
 /** Fetch a road route for one link on explicit user request. Never automatic, never persisted. */
 async function fetchRoute(ctx, from, to) {

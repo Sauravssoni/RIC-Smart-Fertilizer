@@ -29,6 +29,7 @@ async function main() {
   for (const eng of ENGINES) {
     const browser = await launchers[eng].launch();
     async function T(name, vp, fn, opt = {}) {
+      if (arg('only') && !name.includes(arg('only'))) return;   // optional filter for quick reruns: --only "farmer view"
       const ctx = await browser.newContext({ viewport: VIEWPORTS[vp], extraHTTPHeaders: EXTRA, acceptDownloads: true, locale: opt.locale || 'en-IN' }); if (opt.blockTiles) await ctx.route('**/tile.openstreetmap.org/**', r => r.abort()); const page = await ctx.newPage(), errs = [];
       page.on('console', m => { if (m.type() === 'error' && !(opt.allowTileErrors && /Failed to load resource|ERR_/.test(m.text()))) errs.push(m.text()); }); page.on('pageerror', e => errs.push('pageerror: ' + e.message));
       const t0 = Date.now(); let ok = true, err = '';
@@ -106,20 +107,23 @@ async function main() {
       truthy(status === 'loaded' ? loaded > 0 : (status === 'unavailable' && loaded === 0), `status ${status} must match tiles (${loaded})`); await o.shot('map-' + status);
       const n0 = await p.$$eval('.leaflet-marker-icon, .leaflet-interactive', e => e.length); await p.uncheck('label:has-text("Warehouses") input'); await p.waitForTimeout(100); const n1 = await p.$$eval('.leaflet-marker-icon, .leaflet-interactive', e => e.length); truthy(n1 < n0, 'warehouse layer toggles'); await p.check('label:has-text("Warehouses") input');
       await p.check('label:has-text("Dealers") input'); await p.waitForTimeout(100); truthy((await p.$$eval('.leaflet-marker-icon, .leaflet-interactive', e => e.length)) > n1, 'dealer layer toggles');
-      const box = await (await p.$('.mapbox')).boundingBox(); await p.mouse.click(box.x + 60, box.y + 120); truthy(/Selected point|चुना बिंदु/.test(await p.textContent('#mapCoord')), 'coordinates readout'); truthy((await p.textContent('.maplegend')).includes('NOT a road route'), 'legend distinguishes schematic links');
+      await (await p.$('.mapbox')).scrollIntoViewIfNeeded(); const box = await (await p.$('.mapbox')).boundingBox(); await p.mouse.click(box.x + 60, box.y + 120); truthy(/Selected point|चुना बिंदु/.test(await p.textContent('#mapCoord')), 'coordinates readout'); truthy((await p.textContent('.maplegend')).includes('NOT a road route'), 'legend distinguishes schematic links');
       await p.click('table.tbl tr[data-node] button.link >> nth=0'); truthy(await p.$('.nodedetail'), 'node details'); truthy(/synthetic|काल्पनिक/i.test(await p.textContent('.nodedetail')), 'node flagged synthetic'); truthy(/No administrative boundaries|कोई प्रशासनिक सीमा/.test(await p.textContent('#mapfull')), 'no fake boundaries disclosed');
     });
     await T('map fallback: blocked tiles are reported as unavailable, never faked', 'desktop1280', async (p, c, o) => {
       await go(p, 'map'); await p.waitForFunction(() => document.querySelector('.map-status').dataset.status === 'unavailable', null, { timeout: 15000 }); truthy(/UNAVAILABLE|उपलब्ध नहीं/.test(await p.textContent('.map-status')), 'message'); eq(await p.$$eval('.leaflet-tile-loaded', e => e.length), 0, 'no tile shown as loaded'); truthy((await p.$$eval('.leaflet-interactive', e => e.length)) > 0, 'nodes still plotted'); await o.shot('map-offline-fallback');
     }, { allowTileErrors: true, blockTiles: true });
     await require('./browser-v2.cjs')({ T, eq, truthy, go, role, play });
+    await require('./browser-v3.cjs')({ T, eq, truthy, go, role, play });
     await T('farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice', 'mobile390', async (p, c, o) => {
       await role(p, 'farmer'); await p.waitForSelector('#fa-input'); eq(await p.evaluate(() => document.documentElement.lang), 'hi');
       await p.fill('#fa-input', 'मुझे 2 बोरी यूरिया चाहिए'); await p.click('#fa-go'); await p.waitForSelector('#fa-confirm'); truthy(/100/.test(await p.textContent('#fa-confirm')), '2 bags = 100 kg shown for confirmation'); await o.shot('farmer-confirm');
       await p.click('#fa-yes'); const a1 = await p.getAttribute('#fa-answer', 'data-kind'); eq(a1, 'ANSWER'); truthy(/सिमुलेटेड|काल्पनिक/.test(await p.textContent('#fa-answer')), 'answer says simulated'); await o.shot('farmer-answer');
       await p.click('#fa-again'); await p.fill('#fa-input', 'कितना डालूँ'); await p.click('#fa-go'); await p.waitForSelector('#fa-answer'); eq(await p.getAttribute('#fa-answer', 'data-kind'), 'ABSTAIN'); truthy(!/\d+\s*(kg|किग्रा)\s*\/\s*(ha|हे)/.test(await p.textContent('#fa-answer')), 'no dose given');
       await p.click('#fa-again'); await p.fill('#fa-input', '500 डीएपी'); await p.click('#fa-go'); truthy(/इकाई/.test(await p.textContent('#fa-confirm')), 'number without unit flagged');
-      truthy(await p.isDisabled('#fa-mic'), 'mic disabled until consent'); truthy(/असत्यापित|UNVERIFIED/.test(await p.textContent('#fa-mic-status')) || (await p.getAttribute('#fa-mic-status', 'data-mic')) === 'unsupported', 'voice status honest'); truthy(/भाषिणी|BHASHINI/.test(await p.textContent('.voice')), 'BHASHINI not-connected disclosed');
+      eq(await p.$('#fa-mic'), null, 'the old separate browser-speech microphone is gone'); eq(await p.$('#fa-consent'), null, 'no second consent box on the farmer view'); truthy(/राज-न्यूट्री|RAJ-NUTRI/.test(await p.textContent('#fa-voice-note')), 'voice is explained as the shared assistant'); truthy(/असत्यापित|unverified/i.test(await p.textContent('#fa-voice-note')), 'voice status honest'); truthy(/भाषिणी|BHASHINI/.test(await p.textContent('.voice')), 'BHASHINI not-connected disclosed');
+      await p.route('**/api/voice/capabilities', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"available":false}' })); await p.click('#fa-voice'); await p.waitForSelector('#as-panel:not([hidden])'); truthy(await p.evaluate(() => document.querySelector('.as-voice').open), 'voice section is open in the shared assistant'); truthy(!(await p.isChecked('#as-consent')), 'consent is not pre-ticked');
+      await p.click('#as-rec'); truthy(/सहमति|consent/i.test(await p.textContent('#as-vstatus')), 'recording without consent is refused with an explanation'); await o.shot('farmer-voice');
     });
     await T('audit export downloads JSON and .sha256; exported audit verifies and detects tampering', 'desktop1280', async (p, c, o) => {
       await play(p, 'demand_surge'); await go(p, 'assurance'); const d1p = p.waitForEvent('download'); await p.click('#exportAudit'); const d1 = await d1p; const jn = d1.suggestedFilename(); const files = { [jn]: fs.readFileSync(await d1.path(), 'utf8') };

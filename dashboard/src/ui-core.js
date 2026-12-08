@@ -55,8 +55,8 @@ function demandChart(ctx, d, gr) {
   const E = g.URV.engine, st = ctx.state(), t = ctx.t, W = S.WEEKS, ms = [1, 2, 3, 4].map(w => E.metrics(st, d, gr, w));
   const maxV = Math.max(...ms.map(m => Math.max(m.week.hi, m.start))) * 1.1 || 1, X0 = 54, X1 = 500, Y0 = 20, Y1 = 190;
   const x = i => X0 + (X1 - X0) * (i + 0.5) / W, y = v => Y1 - (Y1 - Y0) * Math.max(0, v) / maxV, bw = 34;
-  const el = svg('svg', { viewBox: '0 0 520 230', role: 'img', class: 'chart', 'aria-label': t('chart.demand.aria', { district: st.districts[d].name, grade: gr }) },
-    svg('title', {}, t('chart.demand.aria', { district: st.districts[d].name, grade: gr })));
+  const el = svg('svg', { viewBox: '0 0 520 230', role: 'img', class: 'chart', 'aria-label': t('chart.demand.aria', { district: ctx.lang === 'hi' ? st.districts[d].hi : st.districts[d].name, grade: gr }) },
+    svg('title', {}, t('chart.demand.aria', { district: ctx.lang === 'hi' ? st.districts[d].hi : st.districts[d].name, grade: gr })));
   for (let k = 0; k <= 4; k++) { const v = maxV * k / 4; el.appendChild(svg('line', { x1: X0, x2: X1, y1: y(v), y2: y(v), class: 'grid' })); el.appendChild(svg('text', { x: X0 - 6, y: y(v) + 4, class: 'axis', 'text-anchor': 'end' }, nf0(v))); }
   ms.forEach((m, i) => {
     el.appendChild(svg('rect', { x: x(i) - bw / 2, y: y(m.week.hi), width: bw, height: Math.max(1, y(m.week.lo) - y(m.week.hi)), class: 'band' }));

@@ -2,8 +2,8 @@
 (function (g) {
 'use strict';
 const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed;
-const ROUTES = ['command', 'graph', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
-const NAV = { all: ROUTES, state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'inbox', 'sources', 'map', 'stock'], dealer: ['work', 'inbox', 'stock', 'map'], qc: ['work', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'models', 'map'], farmer: ['farmer'] };
+const ROUTES = ['command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer'];
+const NAV = { all: ROUTES, state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock'], dealer: ['work', 'activity', 'inbox', 'stock', 'map'], qc: ['work', 'activity', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'rails', 'models', 'map'], farmer: ['farmer'] };
 const HOME = { all: 'command', state: 'work', district: 'work', dealer: 'work', qc: 'work', research: 'work', farmer: 'farmer' };
 const ls = (() => { try { g.localStorage.setItem('urvara.t', '1'); g.localStorage.removeItem('urvara.t'); return g.localStorage; } catch (e) { return null; } })();
 const ss = (() => { try { return g.sessionStorage; } catch (e) { return null; } })();
@@ -59,6 +59,8 @@ const ctx = {
   clearSel() { ui.sel.district = null; ui.sel.block = null; ui.sel.caseId = null; ui.sel.node = null; saveSel(); render(); },
   setFilter(k, v) { ui.filters[k] = v; writeHash(); render(); },
   nav(route) { if (!NAV[ui.role].includes(route)) return; ui.route = route; writeHash(); render(true); },
+  /** Open a route from a cross-link. If the previewed role cannot see it, the preview moves to the all-access role (visible in the header). */
+  goAny(route) { if (!NAV[ui.role].includes(route)) { ui.role = 'all'; ss && ss.setItem('urvara.slic.role', 'all'); } ui.route = route; writeHash(); render(true); },
   setRole(r) { if (!NAV[r]) return; const prev = ui.role, atHome = ui.route === HOME[prev]; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (atHome || !NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
   setLang(l) { ui.lang = l; ls && ls.setItem('urvara.slic.lang', l); render(); },
   downloadShaFile() { const x = ui.lastExport; if (x) U.download(x.name.replace(/\.json$/, '.sha256'), x.sha + '  ' + x.name + '\n', 'text/plain'); },
@@ -78,6 +80,7 @@ Object.defineProperty(ctx, 'role', { get: () => ui.role }); Object.definePropert
 
 function banner() {
   const t = ctx.t, items = [h('p', { class: 'synth', id: 'synthBanner' }, h('strong', {}, t('banner.synthetic')), ' ', t('banner.preview'), ' ', t('banner.notconnected'))];
+  const sb = URV.evalUI && URV.evalUI.sessionBar(ctx); if (sb) items.push(sb);
   if (store.mode === 'memory') items.push(h('p', { class: 'status warn', id: 'memBanner', role: 'alert' }, t('banner.memory', { e: store.writeError || '—' })));
   if (store.mode === 'blocked') items.push(h('div', { class: 'status bad', id: 'blockedBanner', role: 'alert' }, h('p', {}, t('banner.blocked', { n: store.incompatible.count, s: String(store.incompatible.schema) })),
     h('div', { class: 'row' }, h('button', { class: 'btn sec', onclick: () => { try { U.download('urvara-old-sandbox.json', g.localStorage.getItem(URV.store.KEY) || ''); } catch (e) { /* ignore */ } } }, t('banner.blocked.export')), h('button', { class: 'btn danger', onclick: async () => { if (await confirmDialog(t('asr.reset.confirm'), t('asr.reset.ok'), t('asr.reset.cancel'))) { store.archiveAndReset(); } } }, t('banner.blocked.reset')))));

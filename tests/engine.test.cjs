@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), crypt
 const E = require('../dashboard/src/engine.js'), SC = require('../dashboard/src/scenarios.js'), H = require('../dashboard/src/hash.js');
 const A = require('../dashboard/src/adapters.js'), N = require('../dashboard/src/nlu.js'), I = require('../dashboard/src/i18n.js'), L = require('../dashboard/src/legacy-core.js');
 require('../dashboard/src/i18n-fg.js');
-require('../dashboard/src/i18n-as.js'); require('../dashboard/src/i18n-gd.js');
+require('../dashboard/src/i18n-as.js'); require('../dashboard/src/i18n-gd.js'); require('../dashboard/src/i18n-ev.js');
 
 function sim() {
   let s = E.createState(); const events = [];
@@ -216,8 +216,16 @@ test('NLU: answers come only from state; dose questions abstain with no number; 
   flow(st, 'receive'); const rc = N.answer(E, st.getState(), N.analyze('रसीद'), Object.values(st.getState().cases).find(x => x.districtId === 'SIK').id); assert.match(rc.key, /receipt/);
 });
 test('i18n: guided demo has title, text and action labels for every step', () => {
-  const src = require('fs').readFileSync(require('path').join(__dirname, '../dashboard/src/view-guide.js'), 'utf8'), n = (src.match(/\n  \{ route:/g) || []).length; assert.equal(n, 11);
+  const whole = require('fs').readFileSync(require('path').join(__dirname, '../dashboard/src/view-guide.js'), 'utf8'), parts = whole.split('const THREE'), src = parts[0], three = parts[1].split('const steps')[0];
+  const n = (src.match(/\n  \{ route:/g) || []).length; assert.equal(n, 11);
   for (let i = 1; i <= n; i++) { assert.ok(I.D['gd.s' + i + '.t'] && I.D['gd.s' + i + '.x'], 'step ' + i); }
+  /* every stage of both paths explains what is seen, why it matters and the next action, in English and Hindi */
+  for (const [name, raw, count] of [['full', src, 11], ['three', three, 5]]) {
+    const text = raw.replace(/const LAB[^\n]*\n/, '');
+    for (const f of ['see', 'why', 'next']) { const m = [...text.matchAll(new RegExp(f + ": \\['([^']|\\\\')+', '([^']|\\\\')*[\\u0900-\\u097F]([^']|\\\\')*'\\]", 'g'))]; assert.equal(m.length, count, name + ' ' + f + ' bilingual'); }
+  }
+  assert.equal((three.match(/\n  \{ route:/g) || []).length, 5, 'three-minute path has five stages');
+  for (const hd of ['राजस्थान की वर्तमान व्यवस्था', 'फार्मग्राफ एवं कृषि बुद्धिमत्ता', 'स्वचालित मांग पूर्वानुमान', 'स्मार्ट आवंटन एवं वितरण', 'किसान सहायता एवं पारदर्शिता']) assert.ok(three.includes(hd), hd);
   const acts = [...src.matchAll(/\{ k: '(a\d)'/g)].length; assert.ok(acts >= 8);
   for (const k of ['s3.a1', 's4.a1', 's4.a2', 's6.a1', 's7.a1', 's7.a2', 's8.a1', 's9.a1', 's10.a1', 's10.a2', 's11.a1']) assert.ok(I.D['gd.' + k], k);
 });

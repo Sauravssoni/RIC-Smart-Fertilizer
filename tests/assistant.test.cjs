@@ -53,6 +53,15 @@ test('rendering: every result renders in EN and HI with no missing keys; Hindi o
   for (const q of qs) for (const lang of ['en', 'hi']) { const r = A.ask(s, q, { uiLang: lang, district: q === 'stock' ? null : 'SIK' }), o = A.render(I, r, lang, fmt), all = [o.head, ...o.lines, ...o.notes].join(' | '); assert.doesNotMatch(all, /⟦/, q + lang); assert.ok(o.head.length > 3); }
   const hi = A.render(I, A.ask(s, 'सीकर में डीएपी स्टॉक', {}), 'hi', fmt); assert.match(hi.head, /[ऀ-ॿ]/); assert.match(hi.head, /सीकर/);
 });
+test('the six evaluator questions (Hindi and English) are answered from state, in the right language, and the answer changes when the simulation changes', () => {
+  const Q = [['सीकर में डीएपी का कितना स्टॉक है?', 'STOCK', 'hi'], ['जयपुर में खाद की मांग कितनी है?', 'DEMAND', 'hi'], ['किन जिलों में उर्वरक की कमी होने की संभावना है?', 'LIST_RISK', 'hi'],
+    ['इस उर्वरक लॉट को क्यों रोका गया है?', 'LOT', 'hi'], ['मेरी खाद कब पहुंचेगी?', 'DELIVERY', 'hi'], ['Which districts require redistribution?', 'LIST_RISK', 'en']];
+  const st = mkStore(), text = (s, q, lang) => { const r = A.ask(s, q, { district: 'SIK', uiLang: lang }), o = A.render(I, r, r.lang || lang, fmt); assert.equal(r.kind, 'ANSWER', q); return { r, all: [o.head, ...o.lines, ...o.notes].join(' | ') }; };
+  const before = Q.map(([q, intent, lang]) => { const x = text(st.getState(), q, lang); assert.equal(x.r.intent, intent, q); assert.equal(x.r.lang, lang, q); assert.doesNotMatch(x.all, /⟦/, q); if (lang === 'hi') assert.match(x.all, /[ऀ-ॿ]/, q); return x.all; });
+  SC.play(st, 'demand_surge'); SC.play(st, 'bad_lot');
+  const after = Q.map(([q, , lang]) => text(st.getState(), q, lang).all);
+  for (const i of [0, 2, 3, 5]) assert.notEqual(after[i], before[i], 'answer must change with state: ' + Q[i][0]);
+});
 test('missing district asks instead of guessing; context district is used for "this district"', () => {
   const s = E.createState(); assert.equal(A.ask(s, 'what is the stock', {}).kind, 'CLARIFY');
   const r = A.ask(s, 'why is there a shortage in this district', { district: 'JOD' }); assert.equal(r.district, 'JOD');

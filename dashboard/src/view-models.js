@@ -14,6 +14,8 @@ function benchChart(ctx, b) {
     svg('polygon', { points: pts(b.high) + ' ' + pts(b.low).split(' ').reverse().join(' '), class: 'band' }), svg('polyline', { points: pts(b.baseline), class: 'bl' }), svg('polyline', { points: pts(b.pred), class: 'pr' }), svg('polyline', { points: pts(b.actual), class: 'ac' }),
     svg('text', { x: 30, y: 172, class: 'axis' }, 'W131'), svg('text', { x: 440, y: 172, class: 'axis' }, 'W156'));
 }
+const HR = { 'DemandCast OLS benchmark': 'DemandCast OLS बेंचमार्क', 'Seasonal baseline (approved extracts)': 'मौसमी आधार (स्वीकृत निष्कर्ष)', 'LightGBM quantile candidate': 'LightGBM क्वांटाइल उम्मीदवार', 'UrvaraRX approved rule set': 'UrvaraRX स्वीकृत नियम समूह', 'synthetic-v1': 'काल्पनिक-v1', 'planned': 'योजनाबद्ध', 'placeholder': 'स्थानधारक', 'proposed': 'प्रस्तावित', 'v1-deterministic': 'v1-निर्धारक' };
+const trH = (ctx, x) => (ctx.lang === 'hi' && HR[x]) || x;
 V.models = function (ctx) {
   const t = ctx.t, b = L.benchmark(), rows = L.sampleSeries(), tr = rows.slice(0, 104), te = rows.slice(130);
   const drift = [['area', 1], ['rain', 2], ['book', 3]].map(([k, i]) => [k, psi(tr.filter(r => !r.censored).map(r => r.features[i]), te.map(r => r.features[i]))]);
@@ -24,14 +26,16 @@ V.models = function (ctx) {
   setTimeout(calc, 0);
   const trialTa = h('textarea', { id: 'trial-in', rows: 7, spellcheck: 'false' }, 'B1,2400,2450\nB2,2200,2310\nB3,2500,2480\nB4,2300,2370\nB5,2600,2640\nB6,2100,2150'), trialOut = h('p', { id: 'trial-out', class: 'status', role: 'status' });
   const runTrial = () => { const r = L.analyze(trialTa.value); if (r.error) { trialOut.textContent = t('lab.invalid'); trialOut.className = 'status bad'; return; } trialOut.textContent = t('lab.result', { n: r.n, m: nf(r.mean, 1), se: nf(r.se, 1), p: r.positive }); trialOut.className = 'status'; };
+  const EN = g.URV.enginesUI;
   return h('div', { class: 'cols one' },
+    EN ? EN.panel(ctx) : null,
     panel(t('mod.bench.title'), h('div', {}, h('p', { class: 'status warn' }, t('mod.bench.warn')),
       h('div', { class: 'tiles' }, tile(t('mod.train'), b.train, t('mod.excluded', { n: b.excluded })), tile(t('mod.cal'), b.cal), tile(t('mod.test'), b.test), tile(t('mod.wape.base'), nf(b.baselineWape, 2) + '%', t('mod.synth')), tile(t('mod.wape.model'), nf(b.modelWape, 2) + '%', t('mod.synth')), tile(t('mod.cov'), nf(b.p90, 1) + '%', t('mod.cov.sub'))),
       h('figure', { class: 'figure' }, benchChart(ctx, b), h('figcaption', { class: 'legend' }, h('span', { class: 'lg actual' }, t('mod.leg.actual')), h('span', { class: 'lg pred' }, t('mod.leg.pred')), h('span', { class: 'lg base' }, t('mod.leg.base')), h('span', { class: 'lg band' }, t('mod.leg.band'))),
         h('p', { class: 'hint' }, t('mod.bench.caveat'))),
       h('h3', {}, t('mod.drift')), table([{ label: t('mod.feature') }, { label: 'PSI', num: true }], drift.map(([k, v]) => h('tr', {}, h('th', { scope: 'row' }, k), h('td', { class: 'num' }, nf(v, 3)))), { dense: true, caption: t('mod.drift') }), h('p', { class: 'hint' }, t('mod.drift.note'))), { id: 'bench' }),
     panel(t('mod.plan.title'), h('ol', { class: 'plan-list' }, plan.map(k => h('li', {}, t(k)))), { id: 'prodplan' }),
-    panel(t('mod.registry'), table([{ label: t('col.component') }, { label: t('col.version') }, { label: t('col.status') }, { label: t('col.evidence') }], reg.map(r => h('tr', {}, h('th', { scope: 'row' }, r[0]), h('td', {}, r[1]), h('td', {}, badge(t('reg.' + r[2]), r[2] === 'SYNTHETIC_TESTED' ? 'ok' : r[2] === 'DEMO_ONLY' ? 'warn' : '')), h('td', {}, r[3]))), { dense: true, caption: t('mod.registry') }), { id: 'registry' }),
+    panel(t('mod.registry'), table([{ label: t('col.component') }, { label: t('col.version') }, { label: t('col.status') }, { label: t('col.evidence') }], reg.map(r => h('tr', {}, h('th', { scope: 'row' }, trH(ctx, r[0])), h('td', {}, trH(ctx, r[1])), h('td', {}, badge(t('reg.' + r[2]), r[2] === 'SYNTHETIC_TESTED' ? 'ok' : r[2] === 'DEMO_ONLY' ? 'warn' : '')), h('td', {}, r[3]))), { dense: true, caption: t('mod.registry') }), { id: 'registry' }),
     panel(t('mod.rx.title'), h('div', {}, h('p', { class: 'status warn' }, t('mod.rx.warn')), h('div', { class: 'row' }, U.field(t('mod.rx.area'), inp('a')), U.field('N kg/ha', inp('n')), U.field('P₂O₅ kg/ha', inp('p')), U.field('K₂O kg/ha', inp('k'))), out, h('p', { class: 'hint' }, t('mod.rx.note'))), { id: 'rx' }),
     panel(t('mod.flow.title'), h('ul', {}, ['mod.flow.1', 'mod.flow.2', 'mod.flow.3', 'mod.flow.4', 'mod.flow.5'].map(k => h('li', {}, t(k)))), { id: 'flowopt' }),
     panel(t('mod.nutri.title'), h('ul', {}, ['mod.nutri.1', 'mod.nutri.2', 'mod.nutri.3'].map(k => h('li', {}, t(k)))), { id: 'nutri' }),
@@ -47,6 +51,7 @@ V.pilot = function (ctx) {
     h('div', { class: 'tiles' }, tile(t('pilot.ask'), '₹79.50 ' + t('pilot.lakh'), t('pilot.days')), tile(t('pilot.cases'), t('pilot.upto', { n: 300 }), t('pilot.consent')), tile(t('pilot.sites'), 3, t('pilot.jaipur'))),
     panel(t('pilot.clusters'), table([{ label: t('col.cluster') }, { label: t('col.cases') }, { label: t('col.status') }], clusters.map(c => h('tr', {}, h('th', { scope: 'row' }, ctx.lang === 'hi' ? c[1] : c[0]), h('td', {}, t('pilot.upto', { n: 100 })), h('td', {}, badge(t('pilot.proposed'), 'warn')))), { dense: true, caption: t('pilot.clusters') }), { id: 'clusters' }),
     panel(t('pilot.gates'), table([{ label: t('col.gate') }, { label: t('col.evidence') }, { label: t('col.status') }], gates.map(([k, key]) => h('tr', { 'data-gate': k }, h('th', { scope: 'row' }, k), h('td', {}, t(key)), h('td', {}, badge(t('pilot.notstarted'))))), { dense: true, caption: t('pilot.gates') }), { id: 'gates' }),
-    panel(t('pilot.thresholds'), h('div', {}, h('ul', {}, th.map(([k]) => h('li', {}, t(k)))), h('p', { class: 'hint' }, t('pilot.th.note'))), { id: 'thresholds' }));
+    panel(t('pilot.thresholds'), h('div', {}, h('ul', {}, th.map(([k]) => h('li', {}, t(k)))), h('p', { class: 'hint' }, t('pilot.th.note'))), { id: 'thresholds' }),
+    g.URV.enginesUI ? g.URV.enginesUI.roadmap(ctx) : null);
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

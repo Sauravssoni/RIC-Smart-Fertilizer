@@ -4,7 +4,8 @@
  *   - one fixed upstream URL, one fixed method, query values rebuilt from a whitelist (never copied from the client);
  *   - same-origin only (Origin host must equal Host); explicit consent required (query and header);
  *   - audio content types only, hard 2.5 MB cap (the Oracle's own cap), ~18 s clips are the Oracle's cap too;
- *   - best-effort per-IP and global rate limits plus one in-flight request per function instance;
+ *   - browsers must declare Sec-Fetch-Site: same-origin when they send it (cross-site and same-site callers are refused);
+ *   - best-effort per-IP and global rate limits, per minute and per hour, plus one in-flight request per function instance;
  *   - response reduced to a fixed set of fields; audio is never written to disk or logged here.
  * Limits are in memory per instance (honest limitation); the Oracle enforces its own queue and 8/min limit as well.
  * No credentials are used or stored. */
@@ -13,6 +14,7 @@
 const UPSTREAM = process.env.URVARA_ORACLE_ASR_URL || 'https://seva.syntheontech.com/api/v1/voice/transcribe';
 const MAX_BYTES = 2500000, LANGS = new Set(['hi', 'en', 'auto']), TIMEOUT_MS = 40000;
 const PER_IP = 6, GLOBAL = 24, WINDOW_MS = 60000;
+const PER_IP_HOUR = 30, GLOBAL_HOUR = 240, HOUR_MS = 3600000;   // bounds the load this site can put on the shared Oracle in any hour
 const hits = new Map(); let globalHits = [], inflight = 0;
 
 const EXT = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/m4a': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'video/webm': 'webm', 'video/mp4': 'mp4' };
@@ -20,11 +22,11 @@ const send = (res, code, body, extra) => { res.statusCode = code; res.setHeader(
 const ipOf = req => String((req.headers['x-forwarded-for'] || '').split(',')[0] || (req.socket && req.socket.remoteAddress) || 'unknown').trim();
 
 function limited(ip, now) {
-  globalHits = globalHits.filter(t => t > now - WINDOW_MS);
-  const mine = (hits.get(ip) || []).filter(t => t > now - WINDOW_MS);
-  if (globalHits.length >= GLOBAL || mine.length >= PER_IP) { hits.set(ip, mine); return true; }
-  mine.push(now); globalHits.push(now); hits.set(ip, mine);
-  if (hits.size > 500) for (const [k, v] of hits) if (!v.some(t => t > now - WINDOW_MS)) hits.delete(k);
+  globalHits = globalHits.filter(t => t > now - HOUR_MS);
+  const mineHour = (hits.get(ip) || []).filter(t => t > now - HOUR_MS), mineMin = mineHour.filter(t => t > now - WINDOW_MS), gMin = globalHits.filter(t => t > now - WINDOW_MS);
+  if (globalHits.length >= GLOBAL_HOUR || mineHour.length >= PER_IP_HOUR || gMin.length >= GLOBAL || mineMin.length >= PER_IP) { hits.set(ip, mineHour); return true; }
+  mineHour.push(now); globalHits.push(now); hits.set(ip, mineHour);
+  if (hits.size > 500) for (const [k, v] of hits) if (!v.some(t => t > now - HOUR_MS)) hits.delete(k);
   return false;
 }
 function sameOrigin(req) {
@@ -40,6 +42,7 @@ async function readBody(req) {
 async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'METHOD_NOT_ALLOWED' }, { Allow: 'POST' });
   if (!sameOrigin(req)) return send(res, 403, { error: 'SAME_ORIGIN_ONLY' });
+  const fetchSite = req.headers['sec-fetch-site']; if (fetchSite && fetchSite !== 'same-origin') return send(res, 403, { error: 'SAME_ORIGIN_ONLY' });
   const url = new URL(req.url, 'http://x'), lang = url.searchParams.get('lang') || 'auto';
   if (url.searchParams.get('consent') !== 'true' || req.headers['x-urvara-consent'] !== 'true') return send(res, 422, { error: 'CONSENT_REQUIRED' });
   if (!LANGS.has(lang)) return send(res, 422, { error: 'LANGUAGE_NOT_SUPPORTED' });
@@ -63,4 +66,4 @@ async function handler(req, res) {
   } finally { inflight--; }
 }
 module.exports = handler;
-module.exports._state = { hits, reset() { hits.clear(); globalHits = []; inflight = 0; } };
+module.exports._state = { hits, limited, reset() { hits.clear(); globalHits = []; inflight = 0; } };

@@ -56,6 +56,7 @@ V.command = function (ctx) {
     panel(t('cc.anoms.title'), P.anomalyList(ctx, 5), { id: 'anomp' }),
     panel(t('cc.fresh.title'), P.freshnessStrip(ctx), { id: 'freshp' }),
     panel(t('cc.events.title'), P.eventStream(ctx, 8), { id: 'eventp' }));
-  return h('div', {}, filterBar(ctx), tiles, h('div', { class: 'opshero' }, mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
+  const EV = g.URV.evalUI;   // landing hero + evaluator control centre; it carries the map, so the old map slot is only a fallback
+  return h('div', {}, EV ? EV.hero(ctx) : null, filterBar(ctx), tiles, h('div', { class: 'opshero' + (EV ? ' single' : '') }, EV ? null : mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

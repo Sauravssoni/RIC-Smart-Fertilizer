@@ -26,6 +26,16 @@ test('rejects missing/foreign origin, missing consent (query or header), bad lan
 test('per-IP rate limit returns 429 after 6 calls in a window; another IP is still served', async () => {
   for (let i = 0; i < 6; i++) assert.equal((await call({ ip: '9.9.9.9' })).code, 200); assert.equal((await call({ ip: '9.9.9.9' })).code, 429); assert.equal((await call({ ip: '8.8.8.8' })).code, 200);
 });
+test('browsers that declare Sec-Fetch-Site must be same-origin; cross-site, same-site and none are refused before the upstream', async () => {
+  for (const v of ['cross-site', 'same-site', 'none']) assert.equal((await call({ headers: { 'Sec-Fetch-Site': v } })).code, 403, v);
+  assert.equal(upCalls.length, 0); assert.equal((await call({ headers: { 'Sec-Fetch-Site': 'same-origin' } })).code, 200);
+});
+test('hourly caps bound the load on the shared Oracle: 30 per IP and 240 in total per hour, spread across minutes', () => {
+  const { limited, reset } = handler._state; reset(); const t0 = 1e9;
+  let n = 0; for (let i = 0; i < 40; i++) { if (!limited('7.7.7.7', t0 + i * 61000)) n++; } assert.equal(n, 30, 'one IP is held to 30 calls inside an hour even at one call a minute');
+  assert.equal(limited('7.7.7.7', t0 + 3700000 + 40 * 61000), false, 'the window slides: later calls are served again');
+  reset(); let served = 0; for (let i = 0; i < 300; i++) { if (!limited('10.0.' + Math.floor(i / 20) + '.' + (i % 20), t0 + i * 10000)) served++; } assert.equal(served, 240, 'the whole site is held to 240 calls inside an hour'); reset();
+});
 test('only one request is in flight per instance; the second gets 503 BUSY and does not reach upstream', async () => {
   upDelay = 300; const a = call({ ip: '2.2.2.2' }); await new Promise(r => setTimeout(r, 60)); const b = await call({ ip: '3.3.3.3' }); assert.equal(b.code, 503); assert.equal(b.json.error, 'BUSY'); assert.equal((await a).code, 200); assert.equal(upCalls.length, 1);
 });

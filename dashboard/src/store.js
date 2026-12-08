@@ -61,10 +61,38 @@ function create(opts = {}) {
     }
     store.events = []; store.state = E.createState(); store.incompatible = null; store.mode = storage ? 'shared' : 'memory'; write(); if (channel) { try { channel.postMessage({ t: 'reset' }); } catch (e) { /* ignore */ } } notify('reset');
   }
+  /* Evaluator isolation. stash() moves the visitor's own simulation aside (persisted under a dedicated key, so a reload or a
+   * closed tab never loses it) and starts from a clean seed; restore() puts it back. A stash that already exists is never
+   * overwritten: the log then in use is an evaluator run and is archived like any reset. */
+  const STASH = KEY + '.stash'; let memStash = null;
+  function readStash() {
+    if (!storage) return memStash; try { const o = JSON.parse(storage.getItem(STASH) || 'null'); return o && Array.isArray(o.events) && o.schema === SCHEMA && o.seedId === S.SEED_ID ? o : null; } catch (e) { return null; }
+  }
+  function stash() {
+    if (store.mode === 'blocked') return { ok: false, reason: 'BLOCKED' };
+    if (store.mode === 'shared') reload();
+    const had = readStash(); let saved = 0;
+    if (!had && store.events.length) {
+      const rec = { schema: SCHEMA, seedId: S.SEED_ID, events: store.events, at: Date.now() };
+      if (storage) { try { storage.setItem(STASH, JSON.stringify(rec)); } catch (e) { return { ok: false, reason: 'WRITE' }; } } else memStash = rec;
+      saved = store.events.length;
+    }
+    archiveAndReset(); return { ok: true, saved, kept: had ? had.events.length : 0 };
+  }
+  function restore() {
+    const rec = readStash(); if (!rec) return { ok: false, reason: 'NONE' };
+    if (storage && store.events.length) {      // the evaluator run is archived, never silently discarded
+      try { storage.setItem(KEY + '.archive.' + store.events.length + '-' + Date.now(), JSON.stringify({ schema: SCHEMA, seedId: S.SEED_ID, events: store.events })); } catch (e) { /* best effort */ }
+    }
+    store.events = rec.events.slice(); store.state = E.replay(store.events); store.incompatible = null; store.mode = storage ? 'shared' : 'memory';
+    if (storage) { try { storage.removeItem(STASH); } catch (e) { /* ignore */ } } else memStash = null;
+    write(); if (channel) { try { channel.postMessage({ t: 'reset' }); } catch (e) { /* ignore */ } } notify('restore'); return { ok: true, restored: store.events.length };
+  }
+  function stashInfo() { const r = readStash(); return r ? { count: r.events.length, at: r.at || 0 } : null; }
   load();
   if (storage && g.addEventListener) g.addEventListener('storage', e => { if (e.key === KEY) reload(); });
   if (channel) channel.onmessage = () => reload();
-  return Object.assign(store, { getState: () => store.state, getEvents: () => store.events, dispatch, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); }, reload, archiveAndReset });
+  return Object.assign(store, { getState: () => store.state, getEvents: () => store.events, dispatch, subscribe: fn => { listeners.add(fn); return () => listeners.delete(fn); }, reload, archiveAndReset, stash, restore, stashInfo });
 }
 const api = { create, KEY, SCHEMA };
 g.URV = g.URV || {}; g.URV.store = api;

@@ -20,7 +20,7 @@ function nodeValue(ctx, n) {
     case 'block': return t('fgv.block', { f: d.freshSoil, n: d.farms });
     case 'village': return d.village.replace('Synthetic village ', '');
     case 'plot': return t('fgv.plot', { ha: d.areaHa });
-    case 'crop': return t('fgv.crop', { crop: ctx.lang === 'hi' ? (ctx._farm && ctx._farm.cropHi) || d.crop : d.crop, stage: d.stage });
+    case 'crop': return t('fgv.crop', { crop: ctx.lang === 'hi' ? (ctx._farm && ctx._farm.cropHi) || d.crop : d.crop, stage: ({ vegetative: ctx.lang === 'hi' ? 'वानस्पतिक वृद्धि' : 'vegetative', sowing: ctx.lang === 'hi' ? 'बुवाई' : 'sowing' })[d.stage] || d.stage });
     case 'soil': return t('soil.' + d.status) + (d.ageDays != null ? ' · ' + d.ageDays + (ctx.lang === 'hi' ? ' दिन' : ' d') : '');
     case 'survey': return d.newSownHa ? t('fgv.survey.ok', { ha: nf0(d.newSownHa) }) : t('fgv.survey.none');
     case 'weather': return d.rainfallDevPct != null ? t('fgv.weather.ok', { dev: d.rainfallDevPct }) : t('fgv.weather.none');
@@ -85,7 +85,7 @@ function nodePanel(ctx, fgm, key) {
   const rows = Object.entries(n.data).flatMap(([k, v]) => [h('dt', {}, tx(ctx, 'fgk.' + k, k)), h('dd', {}, fmtVal(ctx, k, v))]);
   return h('div', { class: 'fg2detail', 'data-fgdetail': n.key },
     h('h3', {}, t('fg.' + n.key) + ' ', badge(t('fgstate.' + n.state), 'st-' + n.state)),
-    h('dl', {}, h('dt', {}, t('fgw.source')), h('dd', {}, n.origin), h('dt', {}, t('fgd.asof')), h('dd', {}, n.asOfMin == null ? t('fgd.none') : fmtMin(n.asOfMin, ctx.lang)), h('dt', {}, t('fgd.access')), h('dd', {}, t('access.' + n.access))),
+    h('dl', {}, h('dt', {}, t('fgw.source')), h('dd', {}, ctx.lang === 'hi' ? String(n.origin).replace('(derived)', '(व्युत्पन्न)') : n.origin), h('dt', {}, t('fgd.asof')), h('dd', {}, n.asOfMin == null ? t('fgd.none') : fmtMin(n.asOfMin, ctx.lang)), h('dt', {}, t('fgd.access')), h('dd', {}, t('access.' + n.access))),
     h('h4', {}, t('fgw.values')), h('dl', { class: 'vals' }, rows),
     h('h4', {}, t('fgw.deps')), chips(n.deps, 'dep'), h('h4', {}, t('fgw.down')), chips(n.down, 'dn'),
     h('h4', {}, t('fgw.effect')), h('p', { class: 'effect' }, t('fg.' + n.key + '.down')));
@@ -119,6 +119,17 @@ function toolbar(ctx, st, fgm) {
     h('div', { class: 'field fg-searchf' }, h('label', { for: 'fg-search' }, t('fgw.search')), input, list),
     h('button', { class: 'btn sec', id: 'fg-fit', onclick: () => { g.URV.map.fit(ctx); } }, t('map.fit'))));
 }
+/* "What does FarmGraph do?" - the purpose in one sentence, the fourteen evidence links it joins, and the honest geography statement. */
+const CHAIN = [['Geography', 'भूगोल'], ['Agricultural holdings', 'कृषि जोत'], ['Crop and season', 'फसल एवं मौसम'], ['Soil evidence', 'मृदा साक्ष्य'], ['Weather', 'मौसम'], ['Nutrient requirement', 'पोषक आवश्यकता'], ['Fertilizer demand', 'उर्वरक मांग'],
+  ['Dealer availability', 'विक्रेता उपलब्धता'], ['Warehouse inventory', 'गोदाम स्टॉक'], ['Quality evidence', 'गुणवत्ता साक्ष्य'], ['Transportation', 'परिवहन'], ['Allocation', 'आवंटन'], ['Farmer receipt', 'किसान प्राप्ति'], ['Future crop outcomes', 'भविष्य के फसल परिणाम']];
+function explain(ctx) {
+  const hi = ctx.lang === 'hi', PV = g.URV.prov, last = CHAIN.length - 1;
+  return h('section', { class: 'panel fg-explain', id: 'fg-explain', 'aria-labelledby': 'fg-explain-h' },
+    h('h2', { id: 'fg-explain-h' }, h('span', { lang: 'hi' }, 'फार्मग्राफ क्या करता है?'), ' ', h('small', { lang: 'en' }, 'What does FarmGraph do?')),
+    h('p', {}, hi ? 'खंडित कृषि और आपूर्ति-शृंखला साक्ष्य को जोड़ता है, ताकि निर्णय किसी खेत, फसल, जिले और वितरण नेटवर्क के पूरे संदर्भ से लिए जा सकें।' : 'Connects fragmented agricultural and supply-chain evidence so decisions can be made using the complete context of a farm, crop, district and distribution network.'),
+    h('ol', { class: 'fg-chain', 'aria-label': hi ? 'फार्मग्राफ की कड़ियाँ' : 'The links FarmGraph joins' }, CHAIN.map((c, i) => h('li', { class: i === last ? 'future' : '' }, hi ? c[1] : c[0], i === last ? h('span', {}, ' ', PV.chip(ctx, 'PLANNED')) : null))),
+    h('p', { class: 'hint' }, PV.chip(ctx, 'SYNTH'), PV.chip(ctx, 'IMPL'), ' ', hi ? 'भूगोल सार्वजनिक संदर्भ पर आधारित अनुमानित निर्देशांक है; खेत, गोदाम और रिकॉर्ड काल्पनिक हैं। कोई आधिकारिक जिला या भू-अभिलेख सीमा, या खेत का स्वामित्व नहीं दर्शाया गया है।' : 'Geography uses approximate public coordinates; farms, warehouses and records are fictional. No official district or cadastral boundary and no farm ownership is shown.'));
+}
 V.graph = function (ctx) {
   const t = ctx.t, st = ctx.state(), gr = ctx.filters.grade, fgm = FG.build(st, { district: ctx.sel.district, block: ctx.sel.block, caseId: ctx.sel.caseId }, gr);
   ctx._farm = st.cases[fgm.caseId];
@@ -130,7 +141,7 @@ V.graph = function (ctx) {
   const drawer = h('aside', { class: 'fg-drawer' + (local.drawer ? ' open' : ''), id: 'fg-drawer', 'aria-label': t('fgw.context') }, h('div', { class: 'row fg-drawerhd' }, h('strong', {}, t('fgw.context')), h('button', { class: 'btn sec fg-close', onclick: () => { local.drawer = false; ctx.render(); } }, t('fgw.drawer.close'))), nodePanel(ctx, fgm, selKey));
   const farms = Object.values(st.cases).filter(c => c.blockId === fgm.block), hi = ctx.lang === 'hi';
   return h('div', { class: 'fgws', 'data-district': fgm.district, 'data-block': fgm.block, 'data-farm': fgm.caseId },
-    toolbar(ctx, st, fgm), kpis(ctx, fgm),
+    explain(ctx), toolbar(ctx, st, fgm), kpis(ctx, fgm),
     h('div', { class: 'fg-top' }, h('section', { class: 'panel fg-mappanel', id: 'fgmap', 'aria-label': t('map.title') }, h('div', { class: 'mapslot full', id: 'mapslot-fg' }), h('p', { class: 'hint' }, t('map.basemap.note'))),
       h('div', { class: 'fg-side' }, panel(t('fgw.insights'), insightsPanel(ctx, fgm), { id: 'fginsp' }),
         panel(t('fgw.farmlist'), h('ul', { class: 'farmlist' }, farms.map(c => h('li', { class: c.id === fgm.caseId ? 'sel' : '' }, h('button', { class: 'link', 'data-farm-pick': c.id, onclick: () => ctx.selectMany({ caseId: c.id }) }, c.id + ' · ' + (hi ? c.cropHi : c.crop)), ' ', badge(t('soil.' + g.URV.engine.soilStatus(st, c)), 'soil-' + g.URV.engine.soilStatus(st, c))))), { id: 'fgfarms' }))),

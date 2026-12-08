@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "commit": "31370af482afd99a8ea50a42e477129fa8759646",
+ "commit": "50777b23425bf0c918ffc7a294d23729440bb95f",
  "branch": "dev/product-experience",
  "dirtyFilesOutsideEvidence": [],
- "generatedAt": "2026-12-08T16:07:15.877Z",
+ "generatedAt": "2026-12-08T19:22:44.433Z",
  "node": "v22.23.2",
  "playwright": "1.56.1",
  "suites": [
@@ -88,8 +88,8 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 62,
-   "passed": 62,
+   "total": 70,
+   "passed": 70,
    "failed": 0,
    "failures": []
   },
@@ -105,15 +105,15 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 62,
-   "passed": 62,
+   "total": 70,
+   "passed": 70,
    "failed": 0,
    "failures": []
   }
  ],
  "totals": {
-  "total": 207,
-  "passed": 207,
+  "total": 223,
+  "passed": 223,
   "failed": 0
  },
  "scopeNote": "All suites above are SOURCE-HARNESS tests against a local static server. Live-deployment checks are in evidence/live-check-*.json. Physical-device checks were not run.",

@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "commit": "e5199bcc1bc6de9776fcc696e331ccf27de01a35",
- "branch": "dev/post-slic-evaluator",
+ "commit": "31370af482afd99a8ea50a42e477129fa8759646",
+ "branch": "dev/product-experience",
  "dirtyFilesOutsideEvidence": [],
- "generatedAt": "2026-12-08T14:37:46.017Z",
+ "generatedAt": "2026-12-08T16:07:15.877Z",
  "node": "v22.23.2",
  "playwright": "1.56.1",
  "suites": [
@@ -88,8 +88,8 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 48,
-   "passed": 48,
+   "total": 62,
+   "passed": 62,
    "failed": 0,
    "failures": []
   },
@@ -105,15 +105,15 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 48,
-   "passed": 48,
+   "total": 62,
+   "passed": 62,
    "failed": 0,
    "failures": []
   }
  ],
  "totals": {
-  "total": 179,
-  "passed": 179,
+  "total": 207,
+  "passed": 207,
   "failed": 0
  },
  "scopeNote": "All suites above are SOURCE-HARNESS tests against a local static server. Live-deployment checks are in evidence/live-check-*.json. Physical-device checks were not run.",

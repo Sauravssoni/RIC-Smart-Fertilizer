@@ -1,12 +1,9 @@
 {
  "schema": 1,
- "commit": "a5634c4b1fdc02417e9b64979c3c5a6a27192dd1",
- "branch": "dev/slic-final-mvp",
- "dirtyFilesOutsideEvidence": [
-  "?? dist/",
-  "?? handover/"
- ],
- "generatedAt": "2026-12-07T20:40:24.814Z",
+ "commit": "e5199bcc1bc6de9776fcc696e331ccf27de01a35",
+ "branch": "dev/post-slic-evaluator",
+ "dirtyFilesOutsideEvidence": [],
+ "generatedAt": "2026-12-08T14:37:46.017Z",
  "node": "v22.23.2",
  "playwright": "1.56.1",
  "suites": [
@@ -55,8 +52,8 @@
    "scope": "source-harness",
    "runner": "node:test",
    "file": "tests/assistant.test.cjs",
-   "total": 8,
-   "passed": 8,
+   "total": 9,
+   "passed": 9,
    "failed": 0,
    "failures": []
   },
@@ -65,8 +62,8 @@
    "scope": "source-harness",
    "runner": "node:test",
    "file": "tests/voice-relay.test.cjs",
-   "total": 5,
-   "passed": 5,
+   "total": 7,
+   "passed": 7,
    "failed": 0,
    "failures": []
   },
@@ -91,8 +88,8 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 31,
-   "passed": 31,
+   "total": 48,
+   "passed": 48,
    "failed": 0,
    "failures": []
   },
@@ -108,15 +105,15 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 31,
-   "passed": 31,
+   "total": 48,
+   "passed": 48,
    "failed": 0,
    "failures": []
   }
  ],
  "totals": {
-  "total": 142,
-  "passed": 142,
+  "total": 179,
+  "passed": 179,
   "failed": 0
  },
  "scopeNote": "All suites above are SOURCE-HARNESS tests against a local static server. Live-deployment checks are in evidence/live-check-*.json. Physical-device checks were not run.",

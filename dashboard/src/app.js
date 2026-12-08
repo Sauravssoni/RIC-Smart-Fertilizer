@@ -106,14 +106,14 @@ function modeSwitch() {
 }
 function stageBar() {
   const t = ctx.t, story = ui.route === 'story';
-  return h('header', { class: 'stagebar', role: 'banner' }, h('a', { class: 'brand', href: '#/home', onclick: e => { e.preventDefault(); ctx.goAny('home'); }, 'aria-label': 'RAJ-URVARA AI' }, h('img', { src: 'assets/syntheon-logo-ui.svg', alt: 'Syntheon', class: 'logo', width: 44, height: 44 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, LL('by Syntheon Tech', 'सिंथियॉन टेक'))))
+  return h('header', { class: 'stagebar', role: 'banner' }, h('a', { class: 'brand', href: '#/home', onclick: e => { e.preventDefault(); ctx.goAny('home'); }, 'aria-label': 'RAJ-URVARA AI' }, h('img', { src: 'assets/syntheon-mark-small.svg', alt: 'Syntheon', class: 'logo', width: 44, height: 44 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, LL('by Syntheon Tech', 'सिंथियॉन टेक'))))
     , modeSwitch()
     , story || ui.route === 'home' ? null : h('span', { class: 'stage-sim', id: 'stageSim', title: t('banner.synthetic') + ' ' + t('banner.preview') + ' ' + t('banner.notconnected') }, LL('Synthetic simulation', 'काल्पनिक सिमुलेशन'))
     , h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['hi', 'en'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी'))));
 }
 function header() {
   const t = ctx.t, st = store.getState();
-  return h('header', { class: 'top', role: 'banner' }, h('div', { class: 'brand' }, h('img', { src: 'assets/syntheon-logo-ui.svg', alt: 'Syntheon', class: 'logo', width: 40, height: 40 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, t('app.tag')))),
+  return h('header', { class: 'top', role: 'banner' }, h('div', { class: 'brand' }, h('img', { src: 'assets/syntheon-mark-small.svg', alt: 'Syntheon', class: 'logo', width: 40, height: 40 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, t('app.tag')))),
     modeSwitch(), h('div', { class: 'tools' }, h('label', { for: 'roleSel', class: 'sr' }, t('role.label')), U.select('roleSel', Object.keys(NAV).map(r => [r, t('role.' + r)]), ui.role, v => ctx.setRole(v), t('role.label')),
       h('span', { class: 'chip preview', title: t('role.previewNote') }, t('role.preview')),
       h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['en', 'hi'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी'))),

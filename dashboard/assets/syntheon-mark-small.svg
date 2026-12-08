@@ -1,0 +1,12 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Syntheon">
+  <!-- Small-size cut of syntheon-logo-ui.svg: same geometry (outer ring, inner ring, four spokes, seed-of-life centre) with heavier strokes so it stays legible at 32-56 px on the navy bar. -->
+  <g transform="translate(512,512)" stroke="#ffffff" fill="none" stroke-linecap="round">
+    <circle r="468" stroke-width="56" />
+    <circle r="240" stroke-width="42" />
+    <path d="M0,-240V-440M0,240V440M-240,0H-440M240,0H440" stroke-width="42" />
+    <g stroke-width="30">
+      <circle r="80" /><circle cx="80" r="80" /><circle cx="-80" r="80" /><circle cy="80" r="80" /><circle cy="-80" r="80" />
+    </g>
+    <g fill="#ffffff" stroke="none"><circle cy="-240" r="50" /><circle cy="240" r="50" /><circle cx="-240" r="50" /><circle cx="240" r="50" /></g>
+  </g>
+</svg>

@@ -30,3 +30,16 @@ Internal note, not shipped. Design rationale is in `PRODUCT_EXPERIENCE.md`; the 
 - The brand mark is the existing outline logo; at small sizes it reads as a pale disc.
 - The unreachable three-stage code path in `view-guide.js` and the Activity view's separate layout (it does not yet use `flowUI`) are known tidy-ups.
 - Nothing connects to a government system; all data is synthetic; budget, duration and pilot figures are unchanged (₹79.50 lakh, 90 days, Jaipur-first).
+
+## Final quality pass (after `b8878ba`)
+
+Surgical changes only; engine, store, adapters, relay and the deployment allowlist are unchanged.
+
+- **Brand mark.** Root cause: `app.css` draws every `.logo` on a near-white disc; the mark is white, so on the stage bar it vanished. Fixed by making the logo background transparent on the stage bar (as the operations header already did) and adding a heavier small-size cut, `assets/syntheon-mark-small.svg` (same geometry, thicker strokes). The original asset is kept.
+- **Confirmations.** Scripted-action confirmations in the journey are announced to assistive technology but not drawn on screen, so they can never cover the controls.
+- **Exact states.** The journey no longer simulates a farmer collecting the fertiliser: the engine has no dealer-shelf event for the transfer. It shows district-warehouse receipt and stock (engine figures), the dealer-reported stock for the district (unchanged), and the farmer's view using the farmer screen's own wording ("ask your dealer"). Rungs and scene title say "district warehouse".
+- **Hindi.** Plainer administrative wording (भेजने वाला ज़िला instead of दाता, योजना इंजन instead of अनुकूलक, स्थानांतरण throughout, "दुकानों में खाद खत्म होने से पहले", समीक्षा instead of पड़ाव). Tests now also reject the old jargon.
+- **Next steps.** The last scene ends with FarmGraph (digital twin), operational intelligence (Operations Centre) and technical evidence, each one tap.
+- **Share metadata.** Added canonical, locale, image type/alt, site name and Twitter title/description/image; description is short and bilingual. Image is a 1200×630 PNG, 92 KB.
+- **Tests.** Existing assertions are unchanged except two in the journey test that encoded the old behaviour (action count 5 → 4, and the farmer-acknowledgement action is now asserted absent). Added checks cover: exact receipt/dealer/farmer states, toasts never overlapping the controls, the three next steps, logo contrast, share metadata, and Hindi jargon.
+- **Still open.** The separate 11-stage detailed walkthrough still has a farmer step whose engine action is labelled "I collected it"; it is a farmer self-report in that view and is unchanged.

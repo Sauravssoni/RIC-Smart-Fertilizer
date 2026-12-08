@@ -38,11 +38,11 @@ function actPlan(ctx, until) {
   }
 }
 function actDeliver(ctx) {
-  actPlan(ctx, ['RECEIVED']); const s = ctx.state(), p = livePlan(s); if (!p) return;
-  const t = s.transit.filter(x => x.planId === p.id && x.state === 'RECEIVED').pop();
-  if (t && !acked(s)) ctx.actAs('farmer', 'farmer_ack', { transitId: t.id });
+  /* Dispatch and warehouse receipt only. The engine has no dealer-shelf or farmer-collection event for this transfer, so none is simulated or claimed. */
+  actPlan(ctx, ['RECEIVED']);
 }
-const acked = s => s.audit.some(a => a.action === 'farmer_ack' && a.outcome === 'ACCEPTED');
+const delivered = s => { const p = livePlan(s); return !!p && p.status === 'RECEIVED'; };
+const dealerT = s => Object.values(s.nodes).filter(n => n.type === 'dealer' && n.districtId === D).reduce((a, n) => a + ((s.dealerStock[n.id] || {})[GR] || 0), 0);
 const approved = p => !!p && ['APPROVED', 'IN_TRANSIT', 'RECEIVED'].includes(p.status);
 /** Make sure the engine is in the state a scene describes, so jumping ahead never shows invented numbers. */
 function ensure(ctx, i) { if (i >= 2) actInject(ctx); if (i >= 4) { const p = livePlan(ctx.state()); if (p && !approved(p)) actPlan(ctx, ['APPROVED']); } }
@@ -125,34 +125,42 @@ function numbers(ctx) {
     t('nm-cover', L(ctx, ['Days of stock left', 'स्टॉक कितने दिन चलेगा']), U.nf(b.cover, 1), U.nf(a.cover, 1), a.risk), t('nm-risk', L(ctx, ['Status', 'स्थिति']), (b.risk === 'ok' ? L(ctx, ['Enough', 'पर्याप्त']) : b.risk), a.risk === 'ok' ? L(ctx, ['Enough', 'पर्याप्त']) : a.risk === 'watch' ? L(ctx, ['Watch', 'निगरानी']) : L(ctx, ['Critical', 'गंभीर']), a.risk));
 }
 function transfer(ctx) {
-  const s = ctx.state(), p = livePlan(s), hi = ctx.lang === 'hi'; if (!p) return h('p', { class: 'status warn', id: 'st-noplan' }, L(ctx, ['The optimiser found no transfer to recommend.', 'अनुकूलक को कोई स्थानांतरण सुझाने की ज़रूरत नहीं मिली।']));
+  const s = ctx.state(), p = livePlan(s), hi = ctx.lang === 'hi'; if (!p) return h('p', { class: 'status warn', id: 'st-noplan' }, L(ctx, ['The optimiser found no transfer to recommend.', 'योजना इंजन को कोई स्थानांतरण सुझाने की ज़रूरत नहीं मिली।']));
   const legs = p.legs || [], dest = whName(s, 'WH-' + D, hi), unserved = p.unserved || 0, need = p.need != null ? p.need : p.qty + unserved;
   const ladder = [['auto', ['Automatic recommendation', 'स्वचालित सुझाव'], true, true], ['dist', ['District recommends', 'ज़िला अनुशंसा करता है'], false, ['RECOMMENDED', 'APPROVED', 'IN_TRANSIT', 'RECEIVED'].includes(p.status)], ['state', ['State approves', 'राज्य अनुमोदन देता है'], false, approved(p)]];
   return h('div', { class: 'tf', id: 'st-transfer', 'data-plan': p.id, 'data-status': p.status },
     h('div', { class: 'tf-route' }, legs.map(l => h('div', { class: 'tf-leg' }, h('strong', {}, whName(s, l.from, hi)), h('span', { class: 'tf-q' }, '→ ' + U.nf(l.q, 0) + ' t →'), h('strong', {}, dest)))),
     h('dl', { class: 'tf-d' },
-      h('div', {}, h('dt', {}, L(ctx, ['Shortfall to cover', 'पूरी करनी कमी'])), h('dd', {}, U.nf(need, 0) + ' t')),
-      h('div', {}, h('dt', {}, L(ctx, ['Recommended', 'सुझाया गया'])), h('dd', {}, U.nf(p.qty, 0) + ' t')),
-      h('div', {}, h('dt', {}, L(ctx, ['Still unmet', 'अभी भी अधूरी'])), h('dd', {}, U.nf(unserved, 0) + ' t')),
-      legs.slice(0, 1).map(l => [h('div', {}, h('dt', {}, L(ctx, ['Donor keeps a reserve of', 'दाता के पास सुरक्षित भंडार'])), h('dd', {}, E.CONST.RESERVE_DAYS + ' ' + L(ctx, ['days', 'दिन']))), h('div', {}, h('dt', {}, L(ctx, ['Donor stock after transfer lasts', 'हस्तांतरण के बाद दाता का स्टॉक चलेगा'])), h('dd', { id: 'tf-donor-after' }, U.nf(l.after, 1) + ' ' + L(ctx, ['days', 'दिन'])))])),
-    h('ol', { class: 'tf-lad', 'aria-label': L(ctx, ['Who decides', 'निर्णय कौन लेता है']) }, ladder.map(([k, t, auto, done]) => h('li', { class: (done ? 'done ' : 'todo ') + (auto ? 'auto' : 'human'), 'data-rung': k }, h('span', {}, L(ctx, t)), h('small', {}, auto ? L(ctx, ['computed by the engine', 'इंजन द्वारा गणना']) : done ? L(ctx, ['simulated decision recorded', 'अनुकरणित निर्णय दर्ज']) : L(ctx, ['needs a person', 'व्यक्ति का निर्णय चाहिए']))))));
+      h('div', {}, h('dt', {}, L(ctx, ['Shortfall to cover', 'जितनी कमी पूरी करनी है'])), h('dd', {}, U.nf(need, 0) + ' t')),
+      h('div', {}, h('dt', {}, L(ctx, ['Recommended', 'सुझाई गई मात्रा'])), h('dd', {}, U.nf(p.qty, 0) + ' t')),
+      h('div', {}, h('dt', {}, L(ctx, ['Still unmet', 'फिर भी बची कमी'])), h('dd', {}, U.nf(unserved, 0) + ' t')),
+      legs.slice(0, 1).map(l => [h('div', {}, h('dt', {}, L(ctx, ['Donor keeps a reserve of', 'भेजने वाले ज़िले का सुरक्षित भंडार'])), h('dd', {}, E.CONST.RESERVE_DAYS + ' ' + L(ctx, ['days', 'दिन']))), h('div', {}, h('dt', {}, L(ctx, ['Donor stock after transfer lasts', 'भेजने के बाद उस ज़िले का स्टॉक चलेगा'])), h('dd', { id: 'tf-donor-after' }, U.nf(l.after, 1) + ' ' + L(ctx, ['days', 'दिन'])))])),
+    h('ol', { class: 'tf-lad', 'aria-label': L(ctx, ['Who decides', 'निर्णय कौन लेता है']) }, ladder.map(([k, t, auto, done]) => h('li', { class: (done ? 'done ' : 'todo ') + (auto ? 'auto' : 'human'), 'data-rung': k }, h('span', {}, L(ctx, t)), h('small', {}, auto ? L(ctx, ['computed by the engine', 'इंजन द्वारा गणना']) : done ? L(ctx, ['simulated decision recorded', 'अनुकरित निर्णय दर्ज']) : L(ctx, ['needs a person', 'अधिकारी का निर्णय चाहिए']))))));
 }
 function delivery(ctx) {
   const s = ctx.state(), p = livePlan(s), hi = ctx.lang === 'hi'; if (!p) return null;
-  const m = E.metrics(s, D, GR, 1), b = S.before, trs = s.transit.filter(t => t.planId === p.id), got = p.status === 'RECEIVED', ack = acked(s);
-  const rungs = [[['Authorised', 'अनुमोदित'], approved(p)], [['Dispatched', 'भेजा गया'], trs.length > 0], [['Received', 'प्राप्त'], got], [['Farmer informed', 'किसान को सूचना'], ack]];
+  const m = E.metrics(s, D, GR, 1), b = S.before, trs = s.transit.filter(t => t.planId === p.id), got = p.status === 'RECEIVED', rcv = trs.filter(t => t.state === 'RECEIVED'), qty = rcv.reduce((a, t) => a + t.qty, 0), last = rcv[rcv.length - 1];
+  const rungs = [[['Authorised', 'अनुमोदित'], approved(p)], [['Dispatched', 'भेजा गया'], trs.length > 0], [['Received at the district warehouse', 'ज़िला गोदाम में प्राप्त'], got], [['Farmer’s view updated (simulated)', 'किसान के दृश्य में अद्यतन (अनुकरित)'], got]];
   const rows = s.audit.filter(a => a.type === 'ACTION').slice(-4);
   return h('div', { class: 'dl', id: 'st-delivery', 'data-plan-status': p.status },
     h('ol', { class: 'dl-steps' }, rungs.map(([t, d], i) => h('li', { class: d ? 'done' : 'todo', 'data-dl': i }, L(ctx, t)))),
-    got && b ? h('div', { class: 'nms', id: 'st-stock' }, h('div', { class: 'nm' }, h('small', {}, L(ctx, ['Stock at destination', 'गंतव्य पर स्टॉक'])), h('span', {}, h('s', {}, U.nf(b.stock, 0) + ' t'), ' → ', h('b', {}, U.nf(m.stock, 0) + ' t'))), h('div', { class: 'nm ' + m.risk }, h('small', {}, L(ctx, ['Days of stock left', 'स्टॉक कितने दिन चलेगा'])), h('span', {}, h('s', {}, U.nf(S.after ? S.after.cover : b.cover, 1)), ' → ', h('b', {}, U.nf(m.cover, 1))))) : null,
-    ack ? h('p', { class: 'dl-farmer', id: 'st-farmer' }, h('b', {}, L(ctx, ['Farmer notice (simulated, not sent): ', 'किसान सूचना (अनुकरित, भेजी नहीं गई): '])), L(ctx, ['Your DAP has reached the dealer in ' + nm(s, D, false) + '. You can collect it.', 'आपकी डीएपी खाद ' + nm(s, D, true) + ' के विक्रेता तक पहुँच गई है। आप उसे ले सकते हैं।'])) : null,
+    got && b ? h('div', { class: 'nms', id: 'st-stock' }, h('div', { class: 'nm' }, h('small', {}, L(ctx, ['District warehouse stock', 'ज़िला गोदाम का स्टॉक'])), h('span', {}, h('s', {}, U.nf(b.stock, 0) + ' t'), ' → ', h('b', {}, U.nf(m.stock, 0) + ' t'))), h('div', { class: 'nm ' + m.risk }, h('small', {}, L(ctx, ['Days of stock left', 'स्टॉक कितने दिन चलेगा'])), h('span', {}, h('s', {}, U.nf(S.after ? S.after.cover : b.cover, 1)), ' → ', h('b', {}, U.nf(m.cover, 1))))) : null,
+    got && last ? h('p', { class: 'dl-farmer', id: 'st-farmer' }, h('b', {}, L(ctx, ['Farmer’s view (simulated, not sent): ', 'किसान का दृश्य (अनुकरित, भेजा नहीं गया): '])), ctx.t('ftask.received', { q: U.nf(qty, 0), at: U.fmtMin(last.receivedMin, ctx.lang) })) : null,
+    got ? h('p', { class: 'dl-dealer', id: 'st-dealer' }, h('b', {}, L(ctx, ['Dealer stock, as reported: ', 'विक्रेताओं के पास स्टॉक (रिपोर्ट के अनुसार): '])), U.nf(dealerT(s), 1) + ' t. ', L(ctx, ['A warehouse receipt does not by itself put stock on dealers’ shelves. That needs a separate distribution step, which this tour does not simulate.', 'गोदाम में प्राप्ति से स्टॉक अपने आप विक्रेताओं तक नहीं पहुँचता। उसके लिए अलग वितरण-चरण चाहिए, जिसे यह यात्रा नहीं दिखाती।'])) : null,
     h('ul', { class: 'dl-audit', id: 'st-audit', 'aria-label': L(ctx, ['Audit record', 'लेखा-जोखा']) }, rows.map(a => h('li', {}, h('code', {}, '#' + a.n), ' ', ctx.t('act.' + a.action), ' · ', ctx.t('role.' + a.actor.role), ' · ', ctx.t('outcome.' + a.outcome), a.actor.scripted ? ' · ' + L(ctx, ['simulated', 'अनुकरित']) : ''))));
 }
+const NEXT = [
+  ['fg', 'twin', ['FarmGraph: from one farm to a district', 'FarmGraph: एक खेत से ज़िले तक'], ['Open the digital twin and pick a farm', 'डिजिटल ट्विन खोलें और कोई खेत चुनें']],
+  ['ops', 'command', ['Operational intelligence', 'संचालन की जानकारी'], ['Operations Centre: stock, forecasts and tasks', 'संचालन केंद्र: स्टॉक, पूर्वानुमान और कार्य']],
+  ['ev', 'rails', ['Technical evidence', 'तकनीकी साक्ष्य'], ['Existing systems, models, tests and the pilot plan', 'मौजूदा प्रणालियाँ, मॉडल, परीक्षण और पायलट योजना']],
+];
 function close(ctx) {
   const info = ctx.store.stashInfo && ctx.store.stashInfo();
   return h('div', { class: 'st-close', id: 'st-close' }, h('p', { class: 'st-ask' }, h('strong', {}, '₹79.50 ' + L(ctx, ['lakh', 'लाख'])), ' · ', L(ctx, ['90 days', '90 दिन']), ' · ', L(ctx, ['Jaipur-first controlled pilot', 'जयपुर से शुरू होने वाला नियंत्रित पायलट'])),
-    h('p', { class: 'hint' }, L(ctx, ['Everything above ran on synthetic data. Day 15, 35, 65 and 90 gates decide whether to continue.', 'ऊपर सब कुछ काल्पनिक डेटा पर चला। 15, 35, 65 और 90वें दिन के पड़ाव तय करते हैं कि आगे बढ़ना है या नहीं।'])),
-    h('div', { class: 'row' }, h('button', { class: 'btn', id: 'st-ops', onclick: () => leave(ctx, 'command') }, L(ctx, ['Open the operations dashboard', 'संचालन डैशबोर्ड खोलें'])), h('button', { class: 'btn sec', id: 'st-replay', onclick: () => replay(ctx) }, L(ctx, ['Replay from the start', 'शुरू से फिर देखें'])), info ? h('button', { class: 'btn sec', id: 'st-restore', onclick: () => restore(ctx) }, L(ctx, ['Restore my simulation', 'मेरा सिमुलेशन लौटाएँ'])) : null));
+    h('p', { class: 'hint' }, L(ctx, ['Everything above ran on synthetic data. Day 15, 35, 65 and 90 gates decide whether to continue.', 'ऊपर सब कुछ काल्पनिक डेटा पर चला। 15, 35, 65 और 90वें दिन की समीक्षा तय करती है कि आगे बढ़ना है या नहीं।'])),
+    h('p', { class: 'st-next-h' }, h('strong', {}, L(ctx, ['Where to go next', 'आगे कहाँ जाएँ']))),
+    h('ul', { class: 'st-next', id: 'st-next-steps' }, NEXT.map(([id, route, t, d]) => h('li', {}, h('button', { class: 'btn' + (id === 'ops' ? '' : ' sec'), id: 'st-' + id, 'data-next': route, onclick: () => leave(ctx, route) }, h('strong', {}, L(ctx, t)), h('small', {}, L(ctx, d)))))),
+    h('div', { class: 'row' }, h('button', { class: 'btn link', id: 'st-replay', onclick: () => replay(ctx) }, L(ctx, ['Replay from the start', 'शुरू से फिर देखें'])), info ? h('button', { class: 'btn link', id: 'st-restore', onclick: () => restore(ctx) }, L(ctx, ['Restore my simulation', 'मेरा सिमुलेशन लौटाएँ'])) : null));
 }
 
 /* ---------- scenes ---------- */
@@ -160,12 +168,12 @@ const SCENES = [
   { id: 'existing', t: ['The systems that already exist', 'जो प्रणालियाँ पहले से मौजूद हैं'], line: ['Sales, farms, soil, weather and quality are already recorded in government systems. Those stay authoritative. URVARA adds one layer on top: it joins their evidence, forecasts ahead, and keeps people accountable.', 'बिक्री, खेत, मिट्टी, मौसम और गुणवत्ता का रिकॉर्ड पहले से सरकारी प्रणालियों में है, और वही अधिकृत रहता है। URVARA ऊपर एक परत जोड़ती है: साक्ष्य को जोड़ना, आगे का अनुमान लगाना और लोगों की जवाबदेही बनाए रखना।'], drill: ['rails', ['Inspect the eight systems', 'आठों प्रणालियाँ देखें']], vis: ctx => ecosystem(ctx) },
   { id: 'farmgraph', t: ['From Rajasthan to one farm', 'राजस्थान से एक खेत तक'], line: ['FarmGraph ties each farm’s crop, soil, weather and nutrient need to supply, so a district forecast is built from the ground up.', 'FarmGraph हर खेत की फसल, मिट्टी, मौसम और पोषक तत्वों की ज़रूरत को आपूर्ति से जोड़ता है, ताकि ज़िले का पूर्वानुमान खेतों से ऊपर की ओर बने।'], drill: ['twin', ['Explore the farm digital twin', 'खेत का डिजिटल ट्विन देखें']],
     vis: (ctx, r) => h('div', { class: 'st-two' }, zoomMap(ctx, r), farmItems(ctx, r)) },
-  { id: 'intel', t: ['A real event, traced step by step', 'एक वास्तविक घटना, कदम-दर-कदम'], line: ['A synthetic sales report says DAP sales in Sikar jumped 40%. Watch the engine recompute the forecast and find the shortage before shelves empty.', 'एक काल्पनिक बिक्री रिपोर्ट बताती है कि सीकर में डीएपी की बिक्री 40% बढ़ गई। देखिए, इंजन कैसे पूर्वानुमान फिर से निकालता है और अलमारियाँ खाली होने से पहले कमी पकड़ लेता है।'], drill: ['activity', ['Open the full automation timeline', 'पूरी स्वचालन समयरेखा खोलें']],
+  { id: 'intel', t: ['A real event, traced step by step', 'एक वास्तविक घटना, कदम-दर-कदम'], line: ['A synthetic sales report says DAP sales in Sikar jumped 40%. Watch the engine recompute the forecast and find the shortage before shelves empty.', 'एक काल्पनिक बिक्री रिपोर्ट बताती है कि सीकर में डीएपी की बिक्री 40% बढ़ गई। देखिए, इंजन कैसे पूर्वानुमान फिर से निकालता है और दुकानों में खाद खत्म होने से पहले कमी पकड़ लेता है।'], drill: ['activity', ['Open the full automation timeline', 'पूरी स्वचालन समयरेखा खोलें']],
     vis: (ctx, r) => { const s = ctx.state(), rec = envRec(s); return h('div', { class: 'st-col' }, numbers(ctx), FL.render(ctx, s, rec, { before: S.before, after: S.after }, { reveal: r, animate: true, id: 'st-flow' })); } },
-  { id: 'distribute', t: ['Where the stock can come from', 'स्टॉक कहाँ से आ सकता है'], line: ['The optimiser proposes moving stock from a district that can spare it, without cutting that district’s protected reserve. It only recommends: people decide.', 'अनुकूलक ऐसे ज़िले से स्टॉक भेजने का सुझाव देता है जो उसे दे सकता है, और उस ज़िले का सुरक्षित भंडार नहीं घटाता। वह केवल सुझाव देता है; निर्णय लोग लेते हैं।'], drill: ['inbox', ['Open the officer’s task list', 'अधिकारी की कार्य-सूची खोलें']],
+  { id: 'distribute', t: ['Where the stock can come from', 'स्टॉक कहाँ से आ सकता है'], line: ['The optimiser proposes moving stock from a district that can spare it, without cutting that district’s protected reserve. It only recommends: people decide.', 'योजना इंजन ऐसे ज़िले से स्टॉक भेजने का सुझाव देता है जो उसे दे सकता है, और उस ज़िले का सुरक्षित भंडार नहीं घटाता। वह केवल सुझाव देता है; निर्णय अधिकारी लेते हैं।'], drill: ['inbox', ['Open the officer’s task list', 'अधिकारी की कार्य-सूची खोलें']],
     vis: ctx => transfer(ctx), act: { id: 'st-approve', label: ['Simulate district and state approval', 'ज़िला और राज्य की स्वीकृति अनुकरित करें'], run: ctx => { actPlan(ctx, ['APPROVED']); ctx.render(); }, done: s => approved(livePlan(s)) } },
-  { id: 'deliver', t: ['Delivered, and every step on record', 'पहुँच गया, और हर कदम दर्ज'], line: ['The approved transfer is dispatched, received and acknowledged. Stock, the farmer’s notice and the audit record all change together.', 'अनुमोदित स्थानांतरण भेजा गया, प्राप्त हुआ और स्वीकार किया गया। स्टॉक, किसान की सूचना और लेखा-जोखा एक साथ बदलते हैं।'], drill: ['assurance', ['Open the audit and assurance view', 'लेखा-जोखा और आश्वासन देखें']],
-    vis: ctx => h('div', { class: 'st-col' }, delivery(ctx), acked(ctx.state()) ? close(ctx) : null), act: { id: 'st-deliver', label: ['Simulate dispatch and receipt', 'भेजना और प्राप्ति अनुकरित करें'], run: ctx => { actDeliver(ctx); ctx.render(); }, done: s => acked(s) } },
+  { id: 'deliver', t: ['Reached the district warehouse, every step on record', 'ज़िला गोदाम तक पहुँचा, हर कदम दर्ज'], line: ['The approved transfer is dispatched and received at the district warehouse. Warehouse stock, the farmer’s view and the audit record change together. Availability at dealers is a separate step.', 'अनुमोदित स्थानांतरण भेजा गया और ज़िला गोदाम में प्राप्त हुआ। गोदाम का स्टॉक, किसान का दृश्य और लेखा-जोखा एक साथ बदलते हैं। विक्रेता के पास उपलब्धता अलग चरण है।'], drill: ['assurance', ['Open the audit and assurance view', 'लेखा-जोखा और आश्वासन देखें']],
+    vis: ctx => h('div', { class: 'st-col' }, delivery(ctx), delivered(ctx.state()) ? close(ctx) : null), act: { id: 'st-deliver', label: ['Simulate dispatch and warehouse receipt', 'भेजना और गोदाम में प्राप्ति अनुकरित करें'], run: ctx => { actDeliver(ctx); ctx.render(); }, done: s => delivered(s) } },
 ];
 
 function controls(ctx) {

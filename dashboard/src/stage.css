@@ -7,7 +7,7 @@ body[data-mode=eval]{background:var(--paper)}
 .modeb{color:#e8f0f7;text-decoration:none;padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600;white-space:nowrap;min-height:32px;display:inline-flex;align-items:center}
 .modeb[aria-current=page]{background:#fff;color:var(--navy)}.modeb:hover:not([aria-current]){background:rgba(255,255,255,.16)}
 .stagebar{background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:3px solid var(--saf)}
-.stagebar .brand{color:#fff;text-decoration:none}.stagebar .logo{width:34px;height:34px}.stagebar .brand strong{font-size:1rem}.stagebar .brand small{font-size:.72rem;color:#c9d9e8}
+.stagebar .brand{color:#fff;text-decoration:none}.stagebar .brand strong{font-size:1rem}.stagebar .brand small{font-size:.72rem;color:#c9d9e8}
 .stage-sim{background:#ffe9b8;color:#3d2600;border:1px solid #d9a441;border-radius:999px;padding:2px 10px;font-size:.74rem;font-weight:700}
 .stagebar .seg{display:inline-flex}.stagebar .seg-b{min-height:32px;padding:2px 12px}
 .stagefoot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:14px 16px 24px;border-top:1px solid var(--rule);margin-top:24px}
@@ -88,7 +88,7 @@ main.stage{max-width:1180px;margin:0 auto;padding:0 16px}
 .tf-lad,.dl-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .tf-lad li,.dl-steps li{flex:1 1 140px;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;display:flex;flex-direction:column;background:#fff}
 .tf-lad li.done,.dl-steps li.done{border-color:var(--teal);background:var(--teal-bg)}.tf-lad li.human.todo{border-style:dashed;border-color:var(--saf)}.tf-lad small{font-size:.74rem;color:var(--mut)}
-.dl-steps li.todo{color:var(--mut)}.dl-farmer{background:var(--paper);border-left:3px solid var(--saf);padding:8px 12px;margin:0}.dl-audit{margin:0;padding-left:18px;font-size:.84rem}
+.dl-steps li.todo{color:var(--mut)}.dl-farmer,.dl-dealer{background:var(--paper);border-left:3px solid var(--saf);padding:8px 12px;margin:0}.dl-dealer{border-left-color:var(--navy)}.dl-audit{margin:0;padding-left:18px;font-size:.84rem}
 .st-close{background:var(--paper);border:2px solid var(--saf);border-radius:12px;padding:14px}.st-ask{font-size:1.15rem;margin:0}.st-close .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .st-ctl{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(251,248,241,.97);border-top:1px solid var(--rule);backdrop-filter:blur(4px)}
 .st-act{background:var(--saf-d);border-color:var(--saf-d)}.st-act.done{background:var(--teal);border-color:var(--teal);opacity:1}
@@ -143,3 +143,11 @@ main[tabindex="-1"]:focus{outline:none}
 .top .modesw{max-width:100%;flex-wrap:wrap}
 @media(max-width:560px){.top .modesw{width:100%;display:flex}.top .modeb{flex:1 1 0;justify-content:center;white-space:normal;text-align:center;padding:6px 4px;font-size:.78rem}}
 .cn-t.sm{font-size:9.5px;fill:#4a5b68;font-weight:500}
+/* Journey: confirmations are announced to assistive technology but never drawn over the scene or its controls (the scene itself shows each result). */
+body[data-route=story] .toast{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Journey: where to go next */
+.st-next-h{margin:12px 0 6px}.st-next{list-style:none;margin:0 0 4px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st-next .btn{width:100%;height:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:10px 12px}.st-next .btn small{font-weight:400;font-size:.8rem;color:inherit;opacity:.92}
+@media(max-width:700px){.st-next{grid-template-columns:1fr}}
+/* Brand mark: heavier small-size cut so it stays legible on the navy bar */
+/* app.css gives .logo a near-white disc; the mark is white-on-navy, so on the stage bar that made it vanish. Same fix the operations header already had. */
+.stagebar .logo,.top .logo{width:42px;height:42px;background:transparent;border-radius:0;padding:0}

@@ -6,7 +6,7 @@ const FRESH = { fresh: true };
 const events = p => p.evaluate(() => URV_APP.store.getEvents().length);
 const overflow = p => p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
 const inView = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), ih: innerHeight, w: Math.round(r.width) }; }, sel);
-const BANNED_HI = [/allocation/i, /donor/i, /reserve/i, /optimi[sz]er/i, /envelope/i, /validation/i, /forecast/i, /evidence graph/i];
+const BANNED_HI = [/allocation/i, /donor/i, /reserve/i, /optimi[sz]er/i, /envelope/i, /validation/i, /forecast/i, /evidence graph/i, /दाता/, /अनुकूलक/, /हस्तांतरण/, /अलमारी/];
 /** the numbers the engine itself holds for Sikar DAP, formatted exactly as the page formats them */
 const engineNow = p => p.evaluate(() => { const s = URV_APP.store.getState(), m = URV.engine.metrics(s, 'SIK', 'DAP', 1), nf = URV.ui.nf; return { p50: nf(m.f.mid, 0), cover: nf(m.cover, 1), stock: nf(m.stock, 0), risk: m.risk }; });
 const freshBase = p => p.evaluate(() => { const s = URV.engine.createState(), m = URV.engine.metrics(s, 'SIK', 'DAP', 1), nf = URV.ui.nf; return { p50: nf(m.f.mid, 0), cover: nf(m.cover, 1), stock: nf(m.stock, 0) }; });
@@ -61,8 +61,8 @@ module.exports = async function ({ T, eq, truthy, go, VIEWPORTS }) {
     await toScene(p, 5); await p.click('#st-deliver'); await p.waitForSelector('#st-close'); eq((await livePlan(p)).status, 'RECEIVED', 'received through the real actions');
     const fin = await engineNow(p); truthy((await txt('#st-stock')).includes(base.stock) && (await txt('#st-stock')).includes(fin.stock), 'stock before/after equal engine values ' + base.stock + ' → ' + fin.stock); truthy(fin.stock !== base.stock, 'stock really changed');
     truthy(await p.isVisible('#st-farmer'), 'farmer notice shown'); truthy((await txt('#st-farmer')).includes('not sent'), 'the notice is labelled simulated and not sent');
-    const aud = await p.evaluate(() => { const a = URV_APP.store.getState().audit.filter(x => x.type === 'ACTION'); return { n: a.length, scripted: a.filter(x => x.actor.scripted).length, human: a.filter(x => !x.actor.scripted).length }; });
-    truthy(aud.n >= 5, 'actions recorded: ' + aud.n); eq(aud.human, 0, 'every simulated approval is labelled scripted'); truthy(/simulated/i.test(await txt('#st-audit')), 'the audit list says simulated');
+    const aud = await p.evaluate(() => { const a = URV_APP.store.getState().audit.filter(x => x.type === 'ACTION'); return { n: a.length, scripted: a.filter(x => x.actor.scripted).length, human: a.filter(x => !x.actor.scripted).length, farmerAck: a.filter(x => x.action === 'farmer_ack').length }; });
+    truthy(aud.n >= 4, 'actions recorded: ' + aud.n); eq(aud.farmerAck, 0, 'no farmer collection is simulated: the engine holds no dealer-shelf event for this transfer'); eq(aud.human, 0, 'every simulated approval is labelled scripted'); truthy(/simulated/i.test(await txt('#st-audit')), 'the audit list says simulated');
     const close = await txt('#st-close'); truthy(close.includes('₹79.50') && close.includes('90') && /Jaipur/.test(close), 'ends with ₹79.50 lakh, 90 days, Jaipur-first'); truthy(!/undefined|⟦|NaN/.test(await txt('main')), 'no placeholder text anywhere'); await o.shot('story5-done');
   }, FRESH);
 
@@ -94,6 +94,8 @@ module.exports = async function ({ T, eq, truthy, go, VIEWPORTS }) {
       if (n === 4) truthy(t.all.includes('सुरक्षित भंडार'), 'protected reserve explained in Hindi');
       if (n === 5) await p.click('#st-deliver');
     }
+    await p.waitForSelector('#st-close'); const done = await p.textContent('.st-main');
+    for (const re of BANNED_HI) truthy(!re.test(done), 'completed journey shows ' + re); truthy(done.includes('गोदाम') && done.includes('अपने विक्रेता से पूछें'), 'receipt is placed at the warehouse and the farmer is told to ask the dealer, in Hindi');
     await o.shot('story-hi');
   }, FRESH);
 
@@ -135,4 +137,58 @@ module.exports = async function ({ T, eq, truthy, go, VIEWPORTS }) {
       }
     }, FRESH);
   }
+
+  await T('exact states: warehouse receipt, dealer stock and the farmer’s view each reflect their own engine state, and nothing implies dealer availability', 'desktop1280', async (p, c, o) => {
+    const dealers = () => p.evaluate(() => { const s = URV_APP.store.getState(); return Math.round(Object.values(s.nodes).filter(n => n.type === 'dealer' && n.districtId === 'SIK').reduce((a, n) => a + s.dealerStock[n.id].DAP, 0) * 10) / 10; });
+    await p.click('#lang-en'); await p.click('#hm-start'); await p.waitForSelector('main.view-story .st'); await p.click('#st-pause'); await toScene(p, 5);
+    eq(await p.$('#st-farmer'), null, 'before the transfer is received there is no farmer view'); eq(await p.$('#st-dealer'), null, 'and no dealer statement');
+    const d0 = await dealers(), w0 = await engineNow(p); await p.click('#st-deliver'); await p.waitForSelector('#st-close');
+    const plan = await livePlan(p), w1 = await engineNow(p), d1 = await dealers();
+    eq(plan.status, 'RECEIVED', 'the engine records the transfer as received'); truthy(w1.stock !== w0.stock, 'warehouse stock rose in the engine: ' + w0.stock + ' → ' + w1.stock);
+    eq(d1, d0, 'dealer-reported stock is untouched by the warehouse receipt (' + d0 + ' t)'); truthy((await p.textContent('#st-dealer')).includes(String(d1)), 'the page shows the engine’s own dealer figure ' + d1);
+    const dl = await p.textContent('#st-dealer'); truthy(/does not by itself put stock on dealers/i.test(dl), 'and says a warehouse receipt is not dealer availability');
+    const rung = await p.$$eval('.dl-steps li', e => e.map(x => x.textContent)); truthy(/district warehouse/i.test(rung[2]), 'the receipt rung says district warehouse: ' + rung[2]); truthy(/simulated/i.test(rung[3]), 'the farmer rung is labelled simulated: ' + rung[3]);
+    const fm = await p.textContent('#st-farmer'); truthy(/not sent/i.test(fm) && /Ask your dealer/i.test(fm), 'the farmer view tells them to ask the dealer: ' + fm); truthy(!/collect|reached the dealer|available at/i.test(fm), 'and never says it can be collected');
+    const aud = await p.evaluate(() => URV_APP.store.getState().audit.filter(x => x.type === 'ACTION').map(x => x.action).join()); truthy(!/farmer_ack/.test(aud), 'no collection event: ' + aud);
+    await o.shot('story5-exact');
+  }, FRESH);
+
+  for (const vp of ['mobile390', 'desktop1280']) {
+    await T('journey confirmations never cover the controls (' + vp + ')', vp, async (p, c, o) => {
+      await p.click('#hm-start'); await p.waitForSelector('main.view-story .st'); await p.click('#st-pause'); await toScene(p, 4); await p.click('#st-approve');
+      const hit = () => p.evaluate(() => { const t = document.getElementById('toast'), c = document.querySelector('.st-ctl'); const a = t.getBoundingClientRect(), b = c.getBoundingClientRect(); const vis = t.classList.contains('show') && a.width > 4 && a.height > 4; return { vis, announced: t.textContent.length > 0, overlap: vis && !(a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right) }; });
+      let r = await hit(); truthy(r.announced, 'the action is still announced to assistive technology'); eq(r.overlap, false, 'no visible confirmation over the controls');
+      await toScene(p, 5); await p.click('#st-deliver'); await p.waitForSelector('#st-close'); r = await hit(); eq(r.overlap, false, 'none after delivery either');
+      for (const sel of ['#st-prev', '#st-pause', '#st-next']) { const b = await p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === top || e.contains(top); }, sel); truthy(b, sel + ' is the topmost element at its centre'); }
+    }, FRESH);
+  }
+
+  const NEXT_DEST = [['#st-fg', '#/twin', '#mapslot-tw', 'the digital twin (FarmGraph)'], ['#st-ev', '#/rails', '#rail-hub', 'technical evidence'], ['#st-ops', '#/command', 'main.view-command', 'operational intelligence']];
+  for (const [btn, hash, sel, what] of NEXT_DEST) {
+    await T('completed journey: the next step into ' + what + ' is clear and works from a phone', 'mobile390', async (p, c, o) => {
+      await p.click('#hm-start'); await p.waitForSelector('main.view-story .st'); await p.click('#st-pause'); await toScene(p, 5); await p.click('#st-deliver'); await p.waitForSelector('#st-next-steps');
+      if (btn === '#st-fg') {
+        eq(await p.$$eval('#st-next-steps [data-next]', e => e.map(x => x.dataset.next).join()), 'twin,command,rails', 'three destinations: digital twin, operations, technical evidence');
+        const t = await p.textContent('#st-next-steps'); truthy(t.includes('FarmGraph') && t.includes('संचालन की जानकारी') && t.includes('तकनीकी साक्ष्य'), 'each is named in Hindi (FarmGraph kept as the product name)');
+        const r = await inView(p, '#st-next-steps'); truthy(r && r.w >= 300, 'the next steps are full width on a phone'); const m = await overflow(p); truthy(m.sw <= m.iw + 1, 'no horizontal overflow'); await o.shot('story5-next-steps');
+      }
+      await p.click(btn); await p.waitForSelector(sel, { timeout: 8000 }); eq(await p.evaluate(() => location.hash.split('?')[0]), hash, btn + ' opens ' + hash);
+      eq(await p.evaluate(() => Object.values(URV_APP.store.getState().plans).filter(q => q.status === 'RECEIVED').length), 1, 'the journey’s own simulated state is what you now explore');
+    }, FRESH);
+  }
+
+  await T('brand mark is legible at header sizes: heavier strokes, both headers use it', 'desktop1280', async (p, c, o) => {
+    const cov = async (sel) => p.evaluate(async s => { const im = document.querySelector(s); await im.decode().catch(() => {}); const w = Math.round(im.getBoundingClientRect().width), cv = document.createElement('canvas'); cv.width = cv.height = w; const x = cv.getContext('2d'); x.drawImage(im, 0, 0, w, w); const d = x.getImageData(0, 0, w, w).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 160) n++; return { w, src: im.getAttribute('src'), ink: n / (w * w), ok: im.naturalWidth > 0, bg: getComputedStyle(im).backgroundColor }; }, sel);
+    const a = await cov('.stagebar .logo'); truthy(a.ok && /syntheon-mark-small\.svg$/.test(a.src), 'home bar uses the small-size cut'); truthy(a.w >= 40, 'at least 40 px: ' + a.w); truthy(a.ink >= 0.2, 'solid ink coverage at display size ' + a.ink.toFixed(2)); eq(a.bg, 'rgba(0, 0, 0, 0)', 'the white mark sits on the navy bar, not on a pale disc (which made it vanish)');
+    await go(p, 'command'); const b = await cov('.top .logo'); truthy(b.ok && /syntheon-mark-small\.svg$/.test(b.src) && b.w >= 40 && b.ink >= 0.2 && b.bg === 'rgba(0, 0, 0, 0)', 'operations header too: ' + JSON.stringify(b));
+  }, FRESH);
+
+  await T('share metadata is complete and the preview image is fit for WhatsApp (absolute URL, 1200×630 PNG under 300 KB, Hindi title, bilingual short description)', 'mobile390', async (p, c, o) => {
+    const m = await p.evaluate(() => { const q = k => document.querySelector(k)?.content || document.querySelector(k)?.href || ''; return { t: q('meta[property="og:title"]'), d: q('meta[property="og:description"]'), u: q('meta[property="og:url"]'), i: q('meta[property="og:image"]'), it: q('meta[property="og:image:type"]'), iw: q('meta[property="og:image:width"]'), ih: q('meta[property="og:image:height"]'), ia: q('meta[property="og:image:alt"]'), loc: q('meta[property="og:locale"]'), tw: q('meta[name="twitter:image"]'), tc: q('meta[name="twitter:card"]'), can: q('link[rel=canonical]') }; });
+    truthy(/^https:\/\/urvara\.syntheontech\.com\/dashboard\/$/.test(m.u) && m.can === m.u, 'og:url and canonical are the public dashboard URL'); truthy(/^https:\/\/urvara\.syntheontech\.com\/dashboard\/assets\/og-card\.png$/.test(m.i) && m.tw === m.i, 'absolute og:image, same for twitter');
+    truthy(m.t.includes('खाद की कमी होने से पहले समाधान'), 'Hindi title'); truthy(m.d.length <= 200 && /[ऀ-ॿ]/.test(m.d) && /synthetic/i.test(m.d) && /fertilizer/.test(m.d), 'short bilingual description that says synthetic (' + m.d.length + ' chars)');
+    eq(m.it, 'image/png', 'declared image type'); eq(m.iw + 'x' + m.ih, '1200x630', 'declared size'); truthy(m.ia.length > 20, 'image alt text'); eq(m.loc, 'hi_IN', 'locale'); eq(m.tc, 'summary_large_image', 'twitter card');
+    const img = await p.evaluate(async u => { const r = await fetch(new URL(new URL(u).pathname, location.origin)), b = new Uint8Array(await r.arrayBuffer()); const dv = new DataView(b.buffer); return { st: r.status, ct: r.headers.get('content-type'), n: b.length, sig: Array.from(b.slice(0, 4)).join(), w: dv.getUint32(16), h: dv.getUint32(20) }; }, m.i);
+    eq(img.st, 200, 'the image is served'); eq(img.ct, 'image/png', 'as PNG'); truthy(img.n < 300 * 1024, 'under 300 KB: ' + img.n); eq(img.sig, '137,80,78,71', 'real PNG'); eq(img.w + 'x' + img.h, '1200x630', 'actual pixel size');
+  }, FRESH);
 };

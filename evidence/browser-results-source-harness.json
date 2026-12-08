@@ -5,8 +5,8 @@
   "chromium",
   "webkit"
  ],
- "total": 140,
- "passed": 140,
+ "total": 148,
+ "passed": 148,
  "failed": 0,
  "results": [
   {
@@ -14,63 +14,63 @@
    "viewport": "desktop1440",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 927
+   "ms": 724
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 642
+   "ms": 646
   },
   {
    "engine": "chromium",
    "viewport": "tablet1024",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 547
+   "ms": 598
   },
   {
    "engine": "chromium",
    "viewport": "tablet768",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 644
+   "ms": 547
   },
   {
    "engine": "chromium",
    "viewport": "mobile390",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 488
+   "ms": 476
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "command centre renders KPIs, risk table, map, freshness, event stream, linked drilldown",
    "ok": true,
-   "ms": 500
+   "ms": 3159
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "complete source-to-receipt flow with explicit role actions, then witness download and SHA verification",
    "ok": true,
-   "ms": 1616
+   "ms": 2020
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "wrong role: actions are rejected and logged, with no state change",
    "ok": true,
-   "ms": 600
+   "ms": 654
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "quality hold, route hold, stale authorization and offline queue are enforced in the UI",
    "ok": true,
-   "ms": 823
+   "ms": 1107
   },
   {
    "engine": "chromium",
@@ -84,910 +84,966 @@
    "viewport": "desktop1280",
    "name": "scenario replay: stale_soil",
    "ok": true,
-   "ms": 582
+   "ms": 540
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "scenario replay: bad_lot",
    "ok": true,
-   "ms": 517
+   "ms": 524
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "scenario replay: low_reserve",
    "ok": true,
-   "ms": 529
+   "ms": 530
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "scenario replay: duplicate_receipt",
    "ok": true,
-   "ms": 537
+   "ms": 605
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "refresh keeps shared state; a second tab sees the same state; incompatible stored data is never overwritten",
    "ok": true,
-   "ms": 1295
+   "ms": 1390
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "role switch lives in sessionStorage and routes follow role; EN and Hindi complete on every view",
    "ok": true,
-   "ms": 1225
+   "ms": 1581
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "map: genuine OSM context, layer toggles, coordinates, node details, legend, schematic vs road routes",
    "ok": true,
-   "ms": 682
+   "ms": 1563
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "map fallback: blocked tiles are reported as unavailable, never faked",
    "ok": true,
-   "ms": 268
+   "ms": 263
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "FarmGraph workspace: geography to farm, 19 evidence nodes with source/time/access/deps/downstream, layers, search",
    "ok": true,
-   "ms": 1315
+   "ms": 1336
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "role workspaces are distinct and take permissions from the engine",
-   "ok": true,
-   "ms": 1019
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "guided 8-minute demo runs end to end; scripted actions are labelled; reset restores state",
-   "ok": true,
-   "ms": 3547
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "RAJ-NUTRI assistant: answers come from state and change with it; dose abstains; voice needs consent",
-   "ok": true,
-   "ms": 1387
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1440",
-   "name": "workspaces, FarmGraph and guide panel fit the viewport",
-   "ok": true,
-   "ms": 968
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "workspaces, FarmGraph and guide panel fit the viewport",
-   "ok": true,
-   "ms": 946
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet1024",
-   "name": "workspaces, FarmGraph and guide panel fit the viewport",
-   "ok": true,
-   "ms": 926
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet768",
-   "name": "workspaces, FarmGraph and guide panel fit the viewport",
-   "ok": true,
-   "ms": 917
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "workspaces, FarmGraph and guide panel fit the viewport",
-   "ok": true,
-   "ms": 935
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "fresh session: a walkthrough stashes nothing; an initialized session survives a reload in the middle of a walkthrough",
-   "ok": true,
-   "ms": 787
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "existing-systems workspace: eight rails, seven explanations each, a real validated envelope, nothing claimed live, preview changes no state",
-   "ok": true,
-   "ms": 844
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "automation made visible: automatic and human lanes, a ten-step chain from a real event, scripted approvals labelled as simulation",
-   "ok": true,
-   "ms": 759
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1440",
-   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
-   "ok": true,
-   "ms": 455
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
-   "ok": true,
-   "ms": 447
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet1024",
-   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
-   "ok": true,
-   "ms": 436
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet768",
-   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
-   "ok": true,
-   "ms": 447
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
-   "ok": true,
-   "ms": 436
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "engines explained and computed live: four engines with a five-way status, DemandCast contributors respond to simulation state, roadmap and responsibilities, in English and Hindi",
-   "ok": true,
-   "ms": 920
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1440",
-   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
-   "ok": true,
-   "ms": 2366
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
-   "ok": true,
-   "ms": 2374
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet1024",
-   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
-   "ok": true,
-   "ms": 2338
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet768",
-   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
-   "ok": true,
-   "ms": 2347
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
-   "ok": true,
-   "ms": 2321
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "first ten seconds (mobile390): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
-   "ok": true,
-   "ms": 208
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet768",
-   "name": "first ten seconds (tablet768): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
-   "ok": true,
-   "ms": 266
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1440",
-   "name": "first ten seconds (desktop1440): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
-   "ok": true,
-   "ms": 246
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "home is ready to be shared: preview metadata and a preview image exist, and a direct journey link opens an explicit start (nothing runs by itself)",
-   "ok": true,
-   "ms": 129
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "one click starts the 90-second journey: no configuration, no overlay, clear progress and controls",
-   "ok": true,
-   "ms": 258
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "journey runs the real engine: a real source event, true before/after numbers, scripted approvals labelled, delivery through authorisation, dispatch and receipt",
-   "ok": true,
-   "ms": 1384
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "journey controls: autoplay advances by itself, pause holds, previous/next/skip work and jumping ahead still uses real engine state",
-   "ok": true,
-   "ms": 15866
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "isolation and recovery: the visitor’s session is saved, drilldown keeps the place, a reload resumes, replay starts clean and restore brings everything back",
-   "ok": true,
-   "ms": 1732
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "Hindi journey: every scene is Devanagari-led, free of English technical terms, with plain-language explanations",
-   "ok": true,
-   "ms": 1070
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "three experiences: evaluator, operations and technical evidence; navigation is grouped and nothing is lost",
-   "ok": true,
-   "ms": 574
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "FarmGraph digital twin: calm overview first, five layer categories, selection updates a four-question panel, technical graph stays reachable",
-   "ok": true,
-   "ms": 1071
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "existing systems as an ecosystem: URVARA hub among eight rails, a four-step chain per rail, adapter inspection and a representative event, nothing claimed live",
-   "ok": true,
-   "ms": 618
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1440",
-   "name": "product views fit the viewport and are labelled (desktop1440): home, journey, twin, existing systems",
-   "ok": true,
-   "ms": 1209
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "product views fit the viewport and are labelled (desktop1280): home, journey, twin, existing systems",
-   "ok": true,
-   "ms": 1234
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet1024",
-   "name": "product views fit the viewport and are labelled (tablet1024): home, journey, twin, existing systems",
-   "ok": true,
-   "ms": 1126
-  },
-  {
-   "engine": "chromium",
-   "viewport": "tablet768",
-   "name": "product views fit the viewport and are labelled (tablet768): home, journey, twin, existing systems",
-   "ok": true,
-   "ms": 1156
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "product views fit the viewport and are labelled (mobile390): home, journey, twin, existing systems",
-   "ok": true,
-   "ms": 1067
-  },
-  {
-   "engine": "chromium",
-   "viewport": "desktop1280",
-   "name": "exact states: warehouse receipt, dealer stock and the farmer’s view each reflect their own engine state, and nothing implies dealer availability",
-   "ok": true,
-   "ms": 1045
-  },
-  {
-   "engine": "chromium",
-   "viewport": "mobile390",
-   "name": "journey confirmations never cover the controls (mobile390)",
    "ok": true,
    "ms": 1020
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
+   "name": "guided 8-minute demo runs end to end; scripted actions are labelled; reset restores state",
+   "ok": true,
+   "ms": 3680
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "RAJ-NUTRI assistant: answers come from state and change with it; dose abstains; voice needs consent",
+   "ok": true,
+   "ms": 1398
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1440",
+   "name": "workspaces, FarmGraph and guide panel fit the viewport",
+   "ok": true,
+   "ms": 1300
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "workspaces, FarmGraph and guide panel fit the viewport",
+   "ok": true,
+   "ms": 1073
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet1024",
+   "name": "workspaces, FarmGraph and guide panel fit the viewport",
+   "ok": true,
+   "ms": 917
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet768",
+   "name": "workspaces, FarmGraph and guide panel fit the viewport",
+   "ok": true,
+   "ms": 925
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "workspaces, FarmGraph and guide panel fit the viewport",
+   "ok": true,
+   "ms": 900
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "fresh session: a walkthrough stashes nothing; an initialized session survives a reload in the middle of a walkthrough",
+   "ok": true,
+   "ms": 825
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "existing-systems workspace: eight rails, seven explanations each, a real validated envelope, nothing claimed live, preview changes no state",
+   "ok": true,
+   "ms": 849
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "automation made visible: automatic and human lanes, a ten-step chain from a real event, scripted approvals labelled as simulation",
+   "ok": true,
+   "ms": 784
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1440",
+   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
+   "ok": true,
+   "ms": 499
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
+   "ok": true,
+   "ms": 506
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet1024",
+   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
+   "ok": true,
+   "ms": 444
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet768",
+   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
+   "ok": true,
+   "ms": 494
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
+   "ok": true,
+   "ms": 434
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "engines explained and computed live: four engines with a five-way status, DemandCast contributors respond to simulation state, roadmap and responsibilities, in English and Hindi",
+   "ok": true,
+   "ms": 916
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1440",
+   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
+   "ok": true,
+   "ms": 2370
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
+   "ok": true,
+   "ms": 6538
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet1024",
+   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
+   "ok": true,
+   "ms": 2333
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet768",
+   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
+   "ok": true,
+   "ms": 2315
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
+   "ok": true,
+   "ms": 2301
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "first ten seconds (mobile390): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
+   "ok": true,
+   "ms": 236
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet768",
+   "name": "first ten seconds (tablet768): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
+   "ok": true,
+   "ms": 278
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1440",
+   "name": "first ten seconds (desktop1440): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
+   "ok": true,
+   "ms": 275
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "home is ready to be shared: preview metadata and a preview image exist, and a direct journey link opens an explicit start (nothing runs by itself)",
+   "ok": true,
+   "ms": 154
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "one click starts the 90-second journey: no configuration, no overlay, clear progress and controls",
+   "ok": true,
+   "ms": 261
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "journey runs the real engine: a real source event, true before/after numbers, scripted approvals labelled, delivery through authorisation, dispatch and receipt",
+   "ok": true,
+   "ms": 1399
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "journey controls: autoplay advances by itself, pause holds, previous/next/skip work and jumping ahead still uses real engine state",
+   "ok": true,
+   "ms": 15912
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "isolation and recovery: the visitor’s session is saved, drilldown keeps the place, a reload resumes, replay starts clean and restore brings everything back",
+   "ok": true,
+   "ms": 2262
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "Hindi journey: every scene is Devanagari-led, free of English technical terms, with plain-language explanations",
+   "ok": true,
+   "ms": 1114
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "three experiences: evaluator, operations and technical evidence; navigation is grouped and nothing is lost",
+   "ok": true,
+   "ms": 504
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "FarmGraph digital twin: calm overview first, five layer categories, selection updates a four-question panel, technical graph stays reachable",
+   "ok": true,
+   "ms": 1323
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "existing systems as an ecosystem: URVARA hub among eight rails, a four-step chain per rail, adapter inspection and a representative event, nothing claimed live",
+   "ok": true,
+   "ms": 1561
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1440",
+   "name": "product views fit the viewport and are labelled (desktop1440): home, journey, twin, existing systems",
+   "ok": true,
+   "ms": 1197
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "product views fit the viewport and are labelled (desktop1280): home, journey, twin, existing systems",
+   "ok": true,
+   "ms": 1220
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet1024",
+   "name": "product views fit the viewport and are labelled (tablet1024): home, journey, twin, existing systems",
+   "ok": true,
+   "ms": 1135
+  },
+  {
+   "engine": "chromium",
+   "viewport": "tablet768",
+   "name": "product views fit the viewport and are labelled (tablet768): home, journey, twin, existing systems",
+   "ok": true,
+   "ms": 1247
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "product views fit the viewport and are labelled (mobile390): home, journey, twin, existing systems",
+   "ok": true,
+   "ms": 1113
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
+   "name": "exact states: warehouse receipt, dealer stock and the farmer’s view each reflect their own engine state, and nothing implies dealer availability",
+   "ok": true,
+   "ms": 1060
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "journey confirmations never cover the controls (mobile390)",
+   "ok": true,
+   "ms": 1081
+  },
+  {
+   "engine": "chromium",
+   "viewport": "desktop1280",
    "name": "journey confirmations never cover the controls (desktop1280)",
    "ok": true,
-   "ms": 1068
+   "ms": 1054
   },
   {
    "engine": "chromium",
    "viewport": "mobile390",
    "name": "completed journey: the next step into the digital twin (FarmGraph) is clear and works from a phone",
    "ok": true,
-   "ms": 1133
+   "ms": 1131
   },
   {
    "engine": "chromium",
    "viewport": "mobile390",
    "name": "completed journey: the next step into technical evidence is clear and works from a phone",
    "ok": true,
-   "ms": 1126
+   "ms": 1096
   },
   {
    "engine": "chromium",
    "viewport": "mobile390",
    "name": "completed journey: the next step into operational intelligence is clear and works from a phone",
    "ok": true,
-   "ms": 1093
+   "ms": 1113
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "brand mark is legible at header sizes: heavier strokes, both headers use it",
    "ok": true,
-   "ms": 180
+   "ms": 189
   },
   {
    "engine": "chromium",
    "viewport": "mobile390",
    "name": "share metadata is complete and the preview image is fit for WhatsApp (absolute URL, 1200×630 PNG under 300 KB, Hindi title, bilingual short description)",
    "ok": true,
-   "ms": 123
+   "ms": 126
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "narrow phone (360 px, Hindi): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2392
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "narrow phone (360 px, English): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2276
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "narrow phone (390 px, Hindi): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2584
+  },
+  {
+   "engine": "chromium",
+   "viewport": "mobile390",
+   "name": "narrow phone (390 px, English): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2401
   },
   {
    "engine": "chromium",
    "viewport": "mobile390",
    "name": "farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice",
    "ok": true,
-   "ms": 2115
+   "ms": 2275
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "audit export downloads JSON and .sha256; exported audit verifies and detects tampering",
    "ok": true,
-   "ms": 679
+   "ms": 703
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "assurance: 18 preserved checks and engine invariants run in the browser",
    "ok": true,
-   "ms": 295
+   "ms": 311
   },
   {
    "engine": "chromium",
    "viewport": "desktop1280",
    "name": "governance honesty: synthetic banner, no government branding claims, budget and pilot figures unchanged",
    "ok": true,
-   "ms": 213
+   "ms": 199
   },
   {
    "engine": "webkit",
    "viewport": "desktop1440",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 1131
+   "ms": 2064
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 669
+   "ms": 594
   },
   {
    "engine": "webkit",
    "viewport": "tablet1024",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 553
+   "ms": 556
   },
   {
    "engine": "webkit",
    "viewport": "tablet768",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 626
+   "ms": 610
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "layout: every view fits the viewport, has a title, landmarks and no console errors",
    "ok": true,
-   "ms": 535
+   "ms": 508
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "command centre renders KPIs, risk table, map, freshness, event stream, linked drilldown",
    "ok": true,
-   "ms": 548
+   "ms": 643
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "complete source-to-receipt flow with explicit role actions, then witness download and SHA verification",
    "ok": true,
-   "ms": 1569
+   "ms": 1746
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "wrong role: actions are rejected and logged, with no state change",
    "ok": true,
-   "ms": 687
+   "ms": 718
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "quality hold, route hold, stale authorization and offline queue are enforced in the UI",
    "ok": true,
-   "ms": 994
+   "ms": 1119
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "scenario replay: late_truck",
    "ok": true,
-   "ms": 631
+   "ms": 649
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "scenario replay: stale_soil",
    "ok": true,
-   "ms": 740
+   "ms": 692
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "scenario replay: bad_lot",
    "ok": true,
-   "ms": 576
+   "ms": 625
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "scenario replay: low_reserve",
    "ok": true,
-   "ms": 662
+   "ms": 630
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "scenario replay: duplicate_receipt",
    "ok": true,
-   "ms": 607
+   "ms": 628
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "refresh keeps shared state; a second tab sees the same state; incompatible stored data is never overwritten",
    "ok": true,
-   "ms": 1624
+   "ms": 1582
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "role switch lives in sessionStorage and routes follow role; EN and Hindi complete on every view",
    "ok": true,
-   "ms": 1298
+   "ms": 1479
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "map: genuine OSM context, layer toggles, coordinates, node details, legend, schematic vs road routes",
    "ok": true,
-   "ms": 715
+   "ms": 813
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "map fallback: blocked tiles are reported as unavailable, never faked",
    "ok": true,
-   "ms": 294
+   "ms": 310
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "FarmGraph workspace: geography to farm, 19 evidence nodes with source/time/access/deps/downstream, layers, search",
    "ok": true,
-   "ms": 1620
+   "ms": 1674
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "role workspaces are distinct and take permissions from the engine",
    "ok": true,
-   "ms": 911
+   "ms": 935
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "guided 8-minute demo runs end to end; scripted actions are labelled; reset restores state",
    "ok": true,
-   "ms": 4027
+   "ms": 4145
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "RAJ-NUTRI assistant: answers come from state and change with it; dose abstains; voice needs consent",
    "ok": true,
-   "ms": 1371
+   "ms": 1397
   },
   {
    "engine": "webkit",
    "viewport": "desktop1440",
    "name": "workspaces, FarmGraph and guide panel fit the viewport",
    "ok": true,
-   "ms": 997
+   "ms": 1062
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "workspaces, FarmGraph and guide panel fit the viewport",
    "ok": true,
-   "ms": 1030
+   "ms": 1022
   },
   {
    "engine": "webkit",
    "viewport": "tablet1024",
    "name": "workspaces, FarmGraph and guide panel fit the viewport",
    "ok": true,
-   "ms": 1028
+   "ms": 999
   },
   {
    "engine": "webkit",
    "viewport": "tablet768",
    "name": "workspaces, FarmGraph and guide panel fit the viewport",
    "ok": true,
-   "ms": 1000
+   "ms": 992
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "workspaces, FarmGraph and guide panel fit the viewport",
    "ok": true,
-   "ms": 995
+   "ms": 1039
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "fresh session: a walkthrough stashes nothing; an initialized session survives a reload in the middle of a walkthrough",
    "ok": true,
-   "ms": 1237
+   "ms": 1210
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "existing-systems workspace: eight rails, seven explanations each, a real validated envelope, nothing claimed live, preview changes no state",
    "ok": true,
-   "ms": 900
+   "ms": 948
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "automation made visible: automatic and human lanes, a ten-step chain from a real event, scripted approvals labelled as simulation",
    "ok": true,
-   "ms": 876
+   "ms": 973
   },
   {
    "engine": "webkit",
    "viewport": "desktop1440",
    "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
    "ok": true,
-   "ms": 543
+   "ms": 684
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
    "ok": true,
-   "ms": 531
+   "ms": 559
   },
   {
    "engine": "webkit",
    "viewport": "tablet1024",
    "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
    "ok": true,
-   "ms": 585
+   "ms": 581
   },
   {
    "engine": "webkit",
    "viewport": "tablet768",
    "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
    "ok": true,
-   "ms": 580
+   "ms": 763
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "landing, existing systems and activity fit the viewport (no horizontal overflow), also in Hindi",
    "ok": true,
-   "ms": 503
+   "ms": 546
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "engines explained and computed live: four engines with a five-way status, DemandCast contributors respond to simulation state, roadmap and responsibilities, in English and Hindi",
    "ok": true,
-   "ms": 1040
+   "ms": 1030
   },
   {
    "engine": "webkit",
    "viewport": "desktop1440",
    "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
    "ok": true,
-   "ms": 2868
+   "ms": 2825
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
    "ok": true,
-   "ms": 2829
+   "ms": 2781
   },
   {
    "engine": "webkit",
    "viewport": "tablet1024",
    "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
    "ok": true,
-   "ms": 2735
+   "ms": 2815
   },
   {
    "engine": "webkit",
    "viewport": "tablet768",
    "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
    "ok": true,
-   "ms": 2674
+   "ms": 2767
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "models, pilot, FarmGraph and map fit the viewport, also in Hindi",
    "ok": true,
-   "ms": 2636
+   "ms": 2698
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "first ten seconds (mobile390): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
    "ok": true,
-   "ms": 317
+   "ms": 262
   },
   {
    "engine": "webkit",
    "viewport": "tablet768",
    "name": "first ten seconds (tablet768): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
    "ok": true,
-   "ms": 264
+   "ms": 270
   },
   {
    "engine": "webkit",
    "viewport": "desktop1440",
    "name": "first ten seconds (desktop1440): problem, proposition and both actions are visible without scrolling; nothing technical is shown first",
    "ok": true,
-   "ms": 267
+   "ms": 288
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "home is ready to be shared: preview metadata and a preview image exist, and a direct journey link opens an explicit start (nothing runs by itself)",
    "ok": true,
-   "ms": 192
+   "ms": 193
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "one click starts the 90-second journey: no configuration, no overlay, clear progress and controls",
    "ok": true,
-   "ms": 299
+   "ms": 345
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "journey runs the real engine: a real source event, true before/after numbers, scripted approvals labelled, delivery through authorisation, dispatch and receipt",
    "ok": true,
-   "ms": 1329
+   "ms": 1376
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "journey controls: autoplay advances by itself, pause holds, previous/next/skip work and jumping ahead still uses real engine state",
    "ok": true,
-   "ms": 16091
+   "ms": 16123
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "isolation and recovery: the visitor’s session is saved, drilldown keeps the place, a reload resumes, replay starts clean and restore brings everything back",
    "ok": true,
-   "ms": 2143
+   "ms": 1861
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "Hindi journey: every scene is Devanagari-led, free of English technical terms, with plain-language explanations",
    "ok": true,
-   "ms": 1078
+   "ms": 1158
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "three experiences: evaluator, operations and technical evidence; navigation is grouped and nothing is lost",
    "ok": true,
-   "ms": 619
+   "ms": 599
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "FarmGraph digital twin: calm overview first, five layer categories, selection updates a four-question panel, technical graph stays reachable",
    "ok": true,
-   "ms": 1224
+   "ms": 1242
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "existing systems as an ecosystem: URVARA hub among eight rails, a four-step chain per rail, adapter inspection and a representative event, nothing claimed live",
    "ok": true,
-   "ms": 593
+   "ms": 611
   },
   {
    "engine": "webkit",
    "viewport": "desktop1440",
    "name": "product views fit the viewport and are labelled (desktop1440): home, journey, twin, existing systems",
    "ok": true,
-   "ms": 1252
+   "ms": 1302
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "product views fit the viewport and are labelled (desktop1280): home, journey, twin, existing systems",
    "ok": true,
-   "ms": 1318
+   "ms": 1306
   },
   {
    "engine": "webkit",
    "viewport": "tablet1024",
    "name": "product views fit the viewport and are labelled (tablet1024): home, journey, twin, existing systems",
    "ok": true,
-   "ms": 1244
+   "ms": 1217
   },
   {
    "engine": "webkit",
    "viewport": "tablet768",
    "name": "product views fit the viewport and are labelled (tablet768): home, journey, twin, existing systems",
    "ok": true,
-   "ms": 1240
+   "ms": 1288
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "product views fit the viewport and are labelled (mobile390): home, journey, twin, existing systems",
    "ok": true,
-   "ms": 1204
+   "ms": 1211
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "exact states: warehouse receipt, dealer stock and the farmer’s view each reflect their own engine state, and nothing implies dealer availability",
    "ok": true,
-   "ms": 1042
+   "ms": 1035
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "journey confirmations never cover the controls (mobile390)",
    "ok": true,
-   "ms": 1172
+   "ms": 1161
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "journey confirmations never cover the controls (desktop1280)",
    "ok": true,
-   "ms": 1126
+   "ms": 1179
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "completed journey: the next step into the digital twin (FarmGraph) is clear and works from a phone",
    "ok": true,
-   "ms": 1228
+   "ms": 1259
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "completed journey: the next step into technical evidence is clear and works from a phone",
    "ok": true,
-   "ms": 1185
+   "ms": 1243
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "completed journey: the next step into operational intelligence is clear and works from a phone",
    "ok": true,
-   "ms": 1185
+   "ms": 1284
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "brand mark is legible at header sizes: heavier strokes, both headers use it",
    "ok": true,
-   "ms": 307
+   "ms": 403
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "share metadata is complete and the preview image is fit for WhatsApp (absolute URL, 1200×630 PNG under 300 KB, Hindi title, bilingual short description)",
    "ok": true,
-   "ms": 178
+   "ms": 186
+  },
+  {
+   "engine": "webkit",
+   "viewport": "mobile390",
+   "name": "narrow phone (360 px, Hindi): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2648
+  },
+  {
+   "engine": "webkit",
+   "viewport": "mobile390",
+   "name": "narrow phone (360 px, English): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2378
+  },
+  {
+   "engine": "webkit",
+   "viewport": "mobile390",
+   "name": "narrow phone (390 px, Hindi): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2581
+  },
+  {
+   "engine": "webkit",
+   "viewport": "mobile390",
+   "name": "narrow phone (390 px, English): no horizontal overflow on the home, every journey scene, twin, rails and operations, and the journey controls stay on screen",
+   "ok": true,
+   "ms": 2368
   },
   {
    "engine": "webkit",
    "viewport": "mobile390",
    "name": "farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice",
    "ok": true,
-   "ms": 818
+   "ms": 1054
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "audit export downloads JSON and .sha256; exported audit verifies and detects tampering",
    "ok": true,
-   "ms": 793
+   "ms": 836
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "assurance: 18 preserved checks and engine invariants run in the browser",
    "ok": true,
-   "ms": 381
+   "ms": 338
   },
   {
    "engine": "webkit",
    "viewport": "desktop1280",
    "name": "governance honesty: synthetic banner, no government branding claims, budget and pilot figures unchanged",
    "ok": true,
-   "ms": 265
+   "ms": 281
   }
  ],
  "notRun": [

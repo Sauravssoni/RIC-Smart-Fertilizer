@@ -1,9 +1,9 @@
 {
  "scope": "live-deployment (HTTP only, authenticated via vercel curl)",
- "url": "https://ric-smart-fertilizer-kmhrxoage-okiol.vercel.app",
- "expectedBuildCommit": "0fe612993b7f39e80e17ce2301b298e39f414124",
- "codeCommit": "50777b23425bf0c918ffc7a294d23729440bb95f",
- "generatedAt": "2026-12-08T19:26:07.114Z",
+ "url": "https://ric-smart-fertilizer-cmxjf77p9-okiol.vercel.app",
+ "expectedBuildCommit": "8de2543a6226959d0023d2246491511c21ef47dd",
+ "codeCommit": "0c45498909e3b921f1b2401fe6b60012cbc84dd8",
+ "generatedAt": "2026-12-08T19:43:18.858Z",
  "total": 13,
  "passed": 13,
  "failed": 0,
@@ -61,7 +61,7 @@
   {
    "name": "build.json stamps the deployed commit",
    "ok": true,
-   "detail": "{\"commit\":\"0fe612993b7f39e80e17ce2301b298e39f414124\",\"branch\":\"dev/product-experience\",\"env\":\"preview\",\"builtAt\":\"2026-12-08T19:23:26.297Z\",\"note\":\"Stamped at build time; not a signature.\"}"
+   "detail": "{\"commit\":\"8de2543a6226959d0023d2246491511c21ef47dd\",\"branch\":\"dev/product-experience\",\"env\":\"preview\",\"builtAt\":\"2026-12-08T19:40:42.878Z\",\"note\":\"Stamped at build time; not a signature.\"}"
   },
   {
    "name": "build.json says this is a preview, not production",
@@ -71,7 +71,7 @@
   {
    "name": "deployed test-report.json is for the code commit and has no failures",
    "ok": true,
-   "detail": "{\"c\":\"50777b23425bf0c918ffc7a294d23729440bb95f\",\"t\":{\"total\":223,\"passed\":223,\"failed\":0}}"
+   "detail": "{\"c\":\"0c45498909e3b921f1b2401fe6b60012cbc84dd8\",\"t\":{\"total\":231,\"passed\":231,\"failed\":0}}"
   }
  ],
  "notRun": [

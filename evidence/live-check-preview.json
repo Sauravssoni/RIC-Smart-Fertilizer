@@ -1,9 +1,9 @@
 {
  "scope": "live-deployment (HTTP only, authenticated via vercel curl)",
- "url": "https://ric-smart-fertilizer-dr8zqly2x-okiol.vercel.app",
- "expectedBuildCommit": "19bec9a858fcb72eca5ff8d1fb6de60c7dcdade7",
- "codeCommit": "32c4ce7569103b7e05dadbf027455773260d4c95",
- "generatedAt": "2026-12-09T08:15:33.099Z",
+ "url": "https://ric-smart-fertilizer-qtct60vh1-okiol.vercel.app",
+ "expectedBuildCommit": "d42f751ffd325d82113c559d7f3f4c2eeaa7dec5",
+ "codeCommit": "23f10ab563bff598ba9a21b1fdf8dd8c64f6ff1a",
+ "generatedAt": "2026-12-09T08:26:25.391Z",
  "total": 13,
  "passed": 13,
  "failed": 0,
@@ -26,7 +26,7 @@
   {
    "name": "security headers on /dashboard/ (nosniff, referrer-policy)",
    "ok": true,
-   "detail": "http/2 200 \r\naccept-ranges: bytes\r\naccess-control-allow-origin: *\r\nage: 513\r\ncache-control: public, max-age=0, must-revalidate\r\ncontent-disposition: inline; filename=\"dashboard\"\r\ncontent-type: text/ht"
+   "detail": "http/2 200 \r\naccept-ranges: bytes\r\naccess-control-allow-origin: *\r\nage: 0\r\ncache-control: public, max-age=0, must-revalidate\r\ncontent-disposition: inline; filename=\"dashboard\"\r\ncontent-type: text/html"
   },
   {
    "name": "rollback copy /dashboard/legacy/ 200",
@@ -61,7 +61,7 @@
   {
    "name": "build.json stamps the deployed commit",
    "ok": true,
-   "detail": "{\"commit\":\"19bec9a858fcb72eca5ff8d1fb6de60c7dcdade7\",\"branch\":\"dev/operational-platform\",\"env\":\"preview\",\"builtAt\":\"2026-12-09T08:04:10.062Z\",\"note\":\"Stamped at build time; not a signature.\"}"
+   "detail": "{\"commit\":\"d42f751ffd325d82113c559d7f3f4c2eeaa7dec5\",\"branch\":\"dev/operational-platform\",\"env\":\"preview\",\"builtAt\":\"2026-12-09T08:23:27.886Z\",\"note\":\"Stamped at build time; not a signature.\"}"
   },
   {
    "name": "build.json says this is a preview, not production",
@@ -71,7 +71,7 @@
   {
    "name": "deployed test-report.json is for the code commit and has no failures",
    "ok": true,
-   "detail": "{\"c\":\"32c4ce7569103b7e05dadbf027455773260d4c95\",\"t\":{\"total\":286,\"passed\":286,\"failed\":0}}"
+   "detail": "{\"c\":\"23f10ab563bff598ba9a21b1fdf8dd8c64f6ff1a\",\"t\":{\"total\":288,\"passed\":288,\"failed\":0}}"
   }
  ],
  "notRun": [

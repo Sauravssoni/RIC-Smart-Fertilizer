@@ -1,0 +1,81 @@
+{
+ "scope": "live-deployment (HTTP only, authenticated via vercel curl)",
+ "url": "https://ric-smart-fertilizer-qtct60vh1-okiol.vercel.app",
+ "expectedBuildCommit": "d42f751ffd325d82113c559d7f3f4c2eeaa7dec5",
+ "codeCommit": "23f10ab563bff598ba9a21b1fdf8dd8c64f6ff1a",
+ "generatedAt": "2026-12-09T08:26:25.391Z",
+ "total": 13,
+ "passed": 13,
+ "failed": 0,
+ "results": [
+  {
+   "name": "protection still on: unauthenticated / and /dashboard/ are not served (302/401/403)",
+   "ok": true,
+   "detail": "302 302"
+  },
+  {
+   "name": "GET / (authenticated) 200",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "GET /dashboard/ 200 and is the new app shell",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "security headers on /dashboard/ (nosniff, referrer-policy)",
+   "ok": true,
+   "detail": "http/2 200 \r\naccept-ranges: bytes\r\naccess-control-allow-origin: *\r\nage: 0\r\ncache-control: public, max-age=0, must-revalidate\r\ncontent-disposition: inline; filename=\"dashboard\"\r\ncontent-type: text/html"
+  },
+  {
+   "name": "rollback copy /dashboard/legacy/ 200",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "older page /dashboard/jury still served",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "older page /dashboard/slic still served",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "older page /dashboard/pilot-research still served",
+   "ok": true,
+   "detail": 200
+  },
+  {
+   "name": "unknown path is 404",
+   "ok": true,
+   "detail": 404
+  },
+  {
+   "name": "deployed files are byte-identical to the repository (76/76)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "build.json stamps the deployed commit",
+   "ok": true,
+   "detail": "{\"commit\":\"d42f751ffd325d82113c559d7f3f4c2eeaa7dec5\",\"branch\":\"dev/operational-platform\",\"env\":\"preview\",\"builtAt\":\"2026-12-09T08:23:27.886Z\",\"note\":\"Stamped at build time; not a signature.\"}"
+  },
+  {
+   "name": "build.json says this is a preview, not production",
+   "ok": true,
+   "detail": "preview"
+  },
+  {
+   "name": "deployed test-report.json is for the code commit and has no failures",
+   "ok": true,
+   "detail": "{\"c\":\"23f10ab563bff598ba9a21b1fdf8dd8c64f6ff1a\",\"t\":{\"total\":288,\"passed\":288,\"failed\":0}}"
+  }
+ ],
+ "notRun": [
+  "Browser flows against the protected preview (would need a protection-bypass secret; none was created)",
+  "Physical Safari / microphone"
+ ]
+}

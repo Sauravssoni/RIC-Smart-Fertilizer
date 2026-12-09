@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "commit": "0c45498909e3b921f1b2401fe6b60012cbc84dd8",
- "branch": "dev/product-experience",
+ "commit": "32c4ce7569103b7e05dadbf027455773260d4c95",
+ "branch": "dev/operational-platform",
  "dirtyFilesOutsideEvidence": [],
- "generatedAt": "2026-12-08T19:40:02.939Z",
+ "generatedAt": "2026-12-09T08:02:55.529Z",
  "node": "v22.23.2",
  "playwright": "1.56.1",
  "suites": [
@@ -68,6 +68,46 @@
    "failures": []
   },
   {
+   "name": "Last-mile distribution chain (conservation, holds, partial fulfilment)",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/lastmile.test.cjs",
+   "total": 14,
+   "passed": 14,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Live operational replay script",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/live.test.cjs",
+   "total": 6,
+   "passed": 6,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Application shell data layer (notifications, inbox, search, preferences)",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/shell.test.cjs",
+   "total": 6,
+   "passed": 6,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "RajSSO sandbox data layer (personas, session, honesty)",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/sso.test.cjs",
+   "total": 9,
+   "passed": 9,
+   "failed": 0,
+   "failures": []
+  },
+  {
    "name": "Existing release gates (Python)",
    "scope": "source-harness",
    "runner": "pytest",
@@ -88,8 +128,8 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 74,
-   "passed": 74,
+   "total": 84,
+   "passed": 84,
    "failed": 0,
    "failures": []
   },
@@ -105,15 +145,15 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 74,
-   "passed": 74,
+   "total": 84,
+   "passed": 84,
    "failed": 0,
    "failures": []
   }
  ],
  "totals": {
-  "total": 231,
-  "passed": 231,
+  "total": 286,
+  "passed": 286,
   "failed": 0
  },
  "scopeNote": "All suites above are SOURCE-HARNESS tests against a local static server. Live-deployment checks are in evidence/live-check-*.json. Physical-device checks were not run.",

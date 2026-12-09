@@ -85,3 +85,12 @@ Test hygiene fixed in this increment: duplicate element ids (the delivery table 
 - Quality holds do not reach goods already on a dealer shelf.
 - District "cover days" counts warehouse stock only, so authorising stock for a dealer lowers it.
 - All records are fictional. No government credential, approval, partner claim or model accuracy is implied.
+
+## Verification record (source harness)
+
+Run by `node tests/run-all.cjs` on a clean tree; `evidence/test-report.json` carries the exact commit.
+
+- Node and Python suites: 5 legacy-logic, 34 engine, 12 allocation, 7 FarmGraph, 9 assistant, 7 voice relay, 14 last-mile, 6 live replay, 6 shell, 9 RajSSO, 9 release gates.
+- Browser: 84 checks on Chromium and 84 on WebKit (desktop 1440/1280, tablet 1024/768, touch phone 390), including ten new journeys in `tests/browser-v5.cjs`. English and Hindi are both exercised.
+- Screenshots: `handover/operational-platform-screenshots/` (sandbox, evaluator workspace, dealer last-mile view, live replay mid-run and at start, phone in English and Hindi) and `evidence/screenshots/`.
+- Scope: this is the source harness. The deployed-preview and public-domain checks are separate files (`evidence/live-check-*.json`) and are recorded only after they are run.

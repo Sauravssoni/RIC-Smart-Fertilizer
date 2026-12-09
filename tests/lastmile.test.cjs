@@ -143,6 +143,6 @@ test('i18n: every last-mile action, reason, status and task has English and Hind
   add('reason.', ['ALLOC_UNKNOWN', 'DTRANSIT_UNKNOWN', 'BOOKING_UNKNOWN', 'OVER_ALLOCATION', 'NO_STOCK', 'BAD_QTY', 'OUT_OF_DISTRICT', 'DUPLICATE_BOOKING', 'INSUFFICIENT_SHELF', 'BELOW_BOOKINGS', 'LOT_HOLD', 'ROUTE_HOLD', 'NOTE_REQUIRED', 'BAD_STATE', 'NOT_IN_TRANSIT', 'ENTITY_UNKNOWN']);
   add('alloc.status.', ['AUTHORISED', 'PARTIAL', 'DISPATCHED', 'CLOSED_SHORT', 'CANCELLED']); add('dt.status.', ['IN_TRANSIT', 'RECEIVED', 'PARTIAL_RECEIVED', 'REJECTED']); add('bk.status.', ['BOOKED', 'COLLECTED', 'CANCELLED']);
   assert.deepEqual(need, []); assert.equal(I.parity().ok, true);
-  const src = require('fs').readFileSync(require.resolve('../dashboard/src/engine.js'), 'utf8'), codes = new Set([...src.matchAll(/\bno\((?:held \? )?'([A-Z_]+)'(?: : '([A-Z_]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(Boolean));
+  const src = require('fs').readFileSync(require.resolve('../dashboard/src/engine.js'), 'utf8'), codes = new Set([...src.matchAll(/\bno\((?:held \? )?'([A-Z_]+)'(?: : '([A-Z_]+)')?/g)].flatMap(m => [m[1], m[2]]).filter(c => c && !c.endsWith('_')));
   const miss = [...codes].filter(c => !I.D['reason.' + c]); assert.deepEqual(miss, []);
 });

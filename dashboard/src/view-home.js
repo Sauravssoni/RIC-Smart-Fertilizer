@@ -61,6 +61,7 @@ V.home = function (ctx) {
           h('button', { class: 'btn hm-primary', id: 'hm-start', onclick: () => URV.story.start(ctx) }, label(ctx, 'See the working system in 90 seconds', '90 सेकंड में कार्यशील प्रणाली देखें')),
           h('button', { class: 'btn hm-second', id: 'hm-ops', onclick: () => ctx.goAny('command') }, label(ctx, 'Open the full operations dashboard', 'पूर्ण संचालन डैशबोर्ड खोलें')))),
       h('div', { class: 'hm-vis' }, constellation(ctx))),
+    h('section',{class:'acx-entry'},h('button',{class:'btn sec',id:'hm-access',onclick:()=>ctx.goAny('access')},L(ctx,['Explore fictional RajSSO role workspaces','राज एसएसओ की काल्पनिक भूमिका चुनें']))),
     h('section', { class: 'hm-how', 'aria-label': L(ctx, ['How the pieces connect', 'हिस्से कैसे जुड़ते हैं']) },
       h('ol', { class: 'hm-flow' }, STEPS.map((s, i) => h('li', {}, h('span', { class: 'hm-n' }, i + 1), h('strong', {}, L(ctx, s[0])), h('small', {}, L(ctx, s[1])))))),
     h('section', { class: 'hm-explore', 'aria-label': L(ctx, ['Explore further', 'आगे देखें']) },

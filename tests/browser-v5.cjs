@@ -77,6 +77,15 @@ module.exports = async function ({ T, eq, truthy, go, role, play, VIEWPORTS }) {
     }
   });
 
+  await T('a view that fails to render shows a clear error with a retry and a way out, the shell stays usable, and retry recovers without losing state', 'desktop1280', async (p, c, o) => {
+    await play(p, 'demand_surge'); const n0 = (await S(p)).n; await go(p, 'command');
+    await p.evaluate(() => { window.__cmd = URV.views.command; URV.views.command = () => { throw new Error('synthetic render failure'); }; URV_APP.ctx.render ? URV_APP.ctx.render() : URV_APP.store.dispatch({ type: 'CLOCK', minutes: 1, role: 'all' }); });
+    await p.waitForSelector('#view-error'); truthy(/synthetic render failure/.test(await p.textContent('#view-error')), 'the error is stated, not hidden'); eq(await p.getAttribute('#view-error', 'role'), 'alert');
+    truthy(await p.isVisible('#op-search') && await p.isVisible('#hb-tasks'), 'the header and navigation remain usable'); await o.shot('view-error');
+    await p.evaluate(() => { URV.views.command = window.__cmd; }); await p.click('#view-retry'); await p.waitForSelector('#view-error', { state: 'detached' }); truthy(await p.isVisible('#mapslot-cc'), 'retry renders the view again');
+    truthy((await S(p)).n >= n0, 'the shared simulation was never touched by the failure');
+  }, { allowConsole: /synthetic render failure/ });
+
   await T('live replay: nothing starts until clicked, every step is a real engine event, approvals are marked scripted, and Exit restores the visitor’s own scenario', 'desktop1280', async (p, c, o) => {
     await play(p, 'normal'); const mine = await p.evaluate(() => JSON.stringify(URV_APP.store.getEvents())); const n0 = (await S(p)).n;
     await go(p, 'live'); await p.waitForSelector('#live-start'); eq((await S(p)).n, n0, 'opening the page starts nothing'); eq(await p.$('#live-play'), null, 'no controls before start');

@@ -157,7 +157,7 @@ function restoreUI(c, keepScroll) {
 function render(navigated) {
   const cap = captureUI(), root = document.getElementById('app'), view = URV.views[ui.route];
   document.documentElement.lang = langNow(); ctx.filters = ui.filters; ctx.sel = ui.sel;
-  let body; try { body = view ? view(ctx) : h('p', {}, '?'); } catch (e) { console.error(e); body = h('p', { class: 'status bad', role: 'alert' }, ctx.t('error.view') + ' ' + e.message); }
+  let body; try { body = view ? view(ctx) : h('p', {}, '?'); } catch (e) { console.error(e); body = h('div', { class: 'status bad', role: 'alert', id: 'view-error' }, h('p', {}, ctx.t('error.view') + ' ' + e.message), h('p', { class: 'hint' }, LL('Nothing was lost: your simulation is unchanged.', 'कुछ खोया नहीं: आपका सिमुलेशन जस का तस है।')), h('div', { class: 'row' }, h('button', { class: 'btn', id: 'view-retry', type: 'button', onclick: () => render() }, LL('Try again', 'फिर कोशिश करें')), h('a', { class: 'btn sec', id: 'view-home', href: '#/command' }, LL('Back to the command centre', 'कमान केंद्र पर लौटें')))); }
   document.body.dataset.mode = modeOf(ui.route); document.body.dataset.route = ui.route;
   document.body.classList.toggle('text-large', prefs.textSize === 'large'); document.body.classList.toggle('dens-compact', prefs.density === 'compact');
   if (FULL.includes(ui.route)) { const sb = URV.evalUI && URV.evalUI.sessionBar(ctx); root.replaceChildren(stageBar(), ...(sb ? [sb] : []), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route + ' stage' }, body), h('footer', { class: 'stagefoot', role: 'contentinfo' }, modeSwitch(), h('span', { class: 'hint' }, ctx.t('foot.notice')))); }

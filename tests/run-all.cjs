@@ -20,6 +20,10 @@ ok = nodeSuite('Conflict-aware allocation and scenarios', 'tests/allocation.test
 ok = nodeSuite('FarmGraph model, search and insights', 'tests/farmgraph.test.cjs') && ok;
 ok = nodeSuite('RAJ-NUTRI assistant grounding (Hindi, English, Hinglish, ASR drift)', 'tests/assistant.test.cjs') && ok;
 ok = nodeSuite('Voice relay constraints (mocked upstream)', 'tests/voice-relay.test.cjs') && ok;
+ok = nodeSuite('Last-mile distribution chain (conservation, holds, partial fulfilment)', 'tests/lastmile.test.cjs') && ok;
+ok = nodeSuite('Live operational replay script', 'tests/live.test.cjs') && ok;
+ok = nodeSuite('Application shell data layer (notifications, inbox, search, preferences)', 'tests/shell.test.cjs') && ok;
+ok = nodeSuite('RajSSO sandbox data layer (personas, session, honesty)', 'tests/sso.test.cjs') && ok;
 const py = sh('python3', ['-m', 'pytest', 'tests/test_release_gates.py', '-q', '-p', 'no:cacheprovider']), m = /(\d+) passed/.exec(py.stdout || ''), f = /(\d+) failed/.exec(py.stdout || '');
 suites.push({ name: 'Existing release gates (Python)', scope: 'source-harness', runner: 'pytest', file: 'tests/test_release_gates.py', total: (m ? +m[1] : 0) + (f ? +f[1] : 0), passed: m ? +m[1] : 0, failed: f ? +f[1] : 0 }); ok = py.status === 0 && ok;
 const stamp = sh('node', ['scripts/stamp-build.cjs']); if (stamp.status !== 0) ok = false;

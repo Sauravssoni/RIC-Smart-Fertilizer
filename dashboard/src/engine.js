@@ -29,9 +29,19 @@ const issuable = (s, w, gr) => {
 const plansArr = s => Object.values(s.plans);
 const inboundTo = (s, w, gr, ex) => sum(s.transit.filter(t => t.state === 'IN_TRANSIT' && t.to === w && t.grade === gr), t => t.qty)
   + sum(plansArr(s).filter(p => p.status === 'APPROVED' && p.dest === w && p.grade === gr && p.id !== ex), p => p.qty);
-const reservedFrom = (s, w, gr, ex) => sum(plansArr(s).filter(p => p.status === 'APPROVED' && p.grade === gr && p.id !== ex), p => sum(p.legs.filter(l => l.from === w), l => l.q));
+const planReserved = (s, w, gr, ex) => sum(plansArr(s).filter(p => p.status === 'APPROVED' && p.grade === gr && p.id !== ex), p => sum(p.legs.filter(l => l.from === w), l => l.q));
+/** Stock already authorised to local dealers but not yet dispatched is committed: transfer plans must not spend it. */
+const reservedFrom = (s, w, gr, ex) => planReserved(s, w, gr, ex) + allocPending(s, w, gr);
 const lotExists = (s, id) => Object.values(s.stock).some(w => Object.values(w).some(ls => ls.some(l => l.id === id))) || s.transit.some(t => t.lots.some(l => l.id === id));
 const lotGrade = id => id.split('-')[1];
+/* ---------- last mile: shelf, bookings, quantity in the dealer channel ---------- */
+const BAG_T = 0.05, MAX_BAGS = 10, DEALER_TRANSIT_MIN = 6 * 60, r3 = x => Math.round(x * 1000) / 1000;
+const allocsArr = s => (s.lm ? Object.values(s.lm.allocs) : []);
+function allocPending(s, w, gr) { return r3(sum(allocsArr(s).filter(a => a.wh === w && a.grade === gr && (a.status === 'AUTHORISED' || a.status === 'PARTIAL')), a => a.qty - a.dispatched)); }
+const shelfOf = (s, n, gr) => (s.lm && s.lm.shelf[n] && s.lm.shelf[n][gr]) || 0;
+const bookedOpen = (s, n, gr) => r3(sum(Object.values(s.lm ? s.lm.bookings : {}).filter(b => b.dealerId === n && b.grade === gr && b.status === 'BOOKED'), b => b.qtyT));
+const shelfFree = (s, n, gr) => r3(shelfOf(s, n, gr) - bookedOpen(s, n, gr));
+const channelQty = (s, gr) => (s.lm ? r3(sum(s.lm.dtransit.filter(d => d.state === 'IN_TRANSIT' && d.grade === gr), d => d.qty) + sum(Object.values(s.lm.shelf), x => x[gr] || 0) + (s.lm.collected[gr] || 0)) : 0);
 
 /* ---------- demand, nutrient, risk (derived) ---------- */
 const sig = (s, d, gr) => (s.signals[d] && s.signals[d][gr]) || { items: [], farmHa: 0 };
@@ -102,8 +112,8 @@ const fingerprint = (s, p) => H.sha256(H.canonical(p.legs.map(l => ({ f: l.from,
 function conservation(s) {
   const out = { ok: true, grades: {} };
   for (const gr of S.GRADES) {
-    const on = sum(Object.values(s.stock), w => sum(w[gr] || [], l => l.qty)), tr = sum(s.transit.filter(t => t.state === 'IN_TRANSIT' && t.grade === gr), t => t.qty), exp = s.ledger[gr].opening + s.ledger[gr].adjustments;
-    const ok = Math.abs(on + tr - exp) < 1e-6; out.grades[gr] = { onHand: r(on), inTransit: r(tr), expected: r(exp), ok }; if (!ok) out.ok = false;
+    const on = sum(Object.values(s.stock), w => sum(w[gr] || [], l => l.qty)), tr = sum(s.transit.filter(t => t.state === 'IN_TRANSIT' && t.grade === gr), t => t.qty), ch = channelQty(s, gr), exp = s.ledger[gr].opening + s.ledger[gr].adjustments;
+    const ok = Math.abs(on + tr + ch - exp) < 1e-6; out.grades[gr] = { onHand: r(on), inTransit: r(tr), dealerChannel: ch, expected: r(exp), ok }; if (!ok) out.ok = false;
   }
   return out;
 }
@@ -289,10 +299,59 @@ function doDispatch(s, planId) {
     const trId = `TR-${p.id}-${i + 1}`, lots = lotsAt(s, l.from, p.grade);
     for (const a of l.lots) { const x = lots.find(z => z.id === a.lotId); x.qty -= a.q; } s.stock[l.from][p.grade] = lots.filter(x => x.qty > 0);
     s.transit.push({ id: trId, planId: p.id, grade: p.grade, from: l.from, to: p.dest, qty: l.q, lots: l.lots.map(a => ({ id: a.lotId, qty: a.q })), dispatchedMin: s.simMin, etaMin: s.simMin + TRANSIT_MIN, route: { status: 'NORMAL' }, state: 'IN_TRANSIT' });
-    openTask(s, { type: 'RECEIPT', ownerRole: 'dealer', refId: trId, districtId: p.districtId, grade: p.grade });
+    openTask(s, { type: 'RECEIPT', ownerRole: 'warehouse', refId: trId, districtId: p.districtId, grade: p.grade });
   });
   closeTasks(s, 'DISPATCH', p.id); setStatus(s, p, 'IN_TRANSIT', 'dealer', null); autoPlan(s);
   return ok({ planId: p.id });
+}
+/* ---------- last mile: warehouse stock -> authorised dealer -> dealer dispatch -> dealer receipt -> shelf -> farmer booking -> collection ----------
+ * Every quantity moves through the same ledger as the warehouse transfers, so conservation() covers the whole chain. A warehouse
+ * receipt (doReceive) never touches dealer shelves: shelf stock appears only when a dealer receipt is recorded here. */
+const nonEmpty = v => v != null && String(v).trim().length >= 3;
+function doAllocateDealer(s, p) {
+  const dn = s.nodes[p.dealerId]; if (!dn || dn.type !== 'dealer') return no('ENTITY_UNKNOWN'); if (!S.GRADES.includes(p.grade)) return no('ENTITY_UNKNOWN');
+  const q = Number(p.qty); if (!(q > 0) || !Number.isFinite(q) || q > 1000) return no('BAD_QTY');
+  const w = whOf(dn.districtId), free = r3(issuable(s, w, p.grade) - reservedFrom(s, w, p.grade)); if (q > free + 1e-9) return no('OVER_ALLOCATION', { freeT: Math.max(0, free) });
+  s.lm.allocSeq++; const id = 'ALC-' + pad(s.lm.allocSeq);
+  s.lm.allocs[id] = { id, dealerId: p.dealerId, districtId: dn.districtId, wh: w, grade: p.grade, qty: r3(q), dispatched: 0, n: 0, status: 'AUTHORISED', createdMin: s.simMin, note: nonEmpty(p.note) ? String(p.note).slice(0, 280) : null };
+  openTask(s, { type: 'DEALER_DISPATCH', ownerRole: 'warehouse', refId: id, districtId: dn.districtId, grade: p.grade }); return ok({ allocId: id, dealerId: p.dealerId, qtyT: r3(q) });
+}
+function doDispatchDealer(s, p) {
+  const a = s.lm.allocs[p.allocId]; if (!a) return no('ALLOC_UNKNOWN'); if (a.status !== 'AUTHORISED' && a.status !== 'PARTIAL') return no('BAD_STATE');
+  const rem = r3(a.qty - a.dispatched), want = p.qty == null ? rem : Number(p.qty); if (!(want > 0) || !Number.isFinite(want) || want > rem + 1e-9) return no('BAD_QTY');
+  const approved = plansArr(s).filter(x => x.status === 'APPROVED' && x.grade === a.grade), held = lotsAt(s, a.wh, a.grade).some(l => !lotOk(s, l.id));
+  const avail = Math.max(0, r3(issuable(s, a.wh, a.grade) - planReserved(s, a.wh, a.grade))), q = r3(Math.min(want, avail));
+  if (s.routeHolds[corridor(a.wh, a.dealerId)]) return no('ROUTE_HOLD'); if (!(q > 0)) return no(held ? 'LOT_HOLD' : 'NO_STOCK');
+  const lots = allocate(s, a.wh, a.grade, q, claimsOf(approved).lot), got = r3(sum(lots, x => x.q)); if (!(got > 0)) return no(held ? 'LOT_HOLD' : 'NO_STOCK');
+  const wl = lotsAt(s, a.wh, a.grade); for (const x of lots) { const l = wl.find(z => z.id === x.lotId); l.qty = r3(l.qty - x.q); } s.stock[a.wh][a.grade] = wl.filter(l => l.qty > 1e-9);
+  a.n++; a.dispatched = r3(a.dispatched + got); a.status = a.dispatched >= a.qty - 1e-9 ? 'DISPATCHED' : 'PARTIAL'; if (a.status === 'DISPATCHED') closeTasks(s, 'DEALER_DISPATCH', a.id);
+  const id = 'DLV-' + a.id + '-' + a.n; s.lm.dtransit.push({ id, allocId: a.id, grade: a.grade, from: a.wh, to: a.dealerId, qty: got, lots: lots.map(x => ({ id: x.lotId, qty: x.q })), dispatchedMin: s.simMin, etaMin: s.simMin + DEALER_TRANSIT_MIN, state: 'IN_TRANSIT', acceptedQty: 0, rejectedQty: 0 });
+  openTask(s, { type: 'DEALER_RECEIPT', ownerRole: 'dealer', refId: id, districtId: a.districtId, grade: a.grade }); autoPlan(s);
+  return ok({ allocId: a.id, dtId: id, qtyT: got, shortT: r3(want - got) });
+}
+function doReceiveDealer(s, p) {
+  const d = s.lm.dtransit.find(x => x.id === p.dtId); if (!d) return no('DTRANSIT_UNKNOWN'); if (d.state !== 'IN_TRANSIT') return no('NOT_IN_TRANSIT');
+  const acc = p.acceptQty == null ? d.qty : Number(p.acceptQty); if (!Number.isFinite(acc) || acc < 0 || acc > d.qty + 1e-9) return no('BAD_QTY');
+  const rej = r3(d.qty - acc); if (rej > 0 && !nonEmpty(p.note)) return no('NOTE_REQUIRED');
+  if (acc > 0 && d.lots.some(l => !lotOk(s, l.id))) return no('LOT_HOLD'); if (acc > 0 && s.routeHolds[corridor(d.from, d.to)]) return no('ROUTE_HOLD');
+  let left = r3(acc); const back = d.lots.map(l => { const t = Math.min(left, l.qty); left = r3(left - t); return { id: l.id, qty: r3(l.qty - t) }; }).filter(l => l.qty > 1e-9);
+  const wl = lotsAt(s, d.from, d.grade); for (const l of back) { const x = wl.find(z => z.id === l.id); if (x) x.qty = r3(x.qty + l.qty); else wl.push({ id: l.id, qty: l.qty }); }
+  d.state = rej === 0 ? 'RECEIVED' : acc === 0 ? 'REJECTED' : 'PARTIAL_RECEIVED'; d.acceptedQty = r3(acc); d.rejectedQty = rej; d.receivedMin = s.simMin; d.rejectNote = rej > 0 ? String(p.note).slice(0, 280) : null;
+  if (acc > 0) { s.lm.shelf[d.to] = s.lm.shelf[d.to] || {}; s.lm.shelf[d.to][d.grade] = r3(shelfOf(s, d.to, d.grade) + acc); }
+  closeTasks(s, 'DEALER_RECEIPT', d.id); autoPlan(s); return ok({ dtId: d.id, acceptedT: d.acceptedQty, rejectedT: rej });
+}
+function doBook(s, p) {
+  const dn = s.nodes[p.dealerId], c = s.cases[p.farmerRef]; if (!dn || dn.type !== 'dealer' || !c || !S.GRADES.includes(p.grade)) return no('ENTITY_UNKNOWN');
+  if (c.districtId !== dn.districtId) return no('OUT_OF_DISTRICT'); const bags = Number(p.bags); if (!Number.isInteger(bags) || bags < 1 || bags > MAX_BAGS) return no('BAD_QTY');
+  if (Object.values(s.lm.bookings).some(b => b.farmerRef === p.farmerRef && b.grade === p.grade && b.status === 'BOOKED')) return no('DUPLICATE_BOOKING');
+  const q = r3(bags * BAG_T), free = shelfFree(s, p.dealerId, p.grade); if (q > free + 1e-9) return no('INSUFFICIENT_SHELF', { availableT: Math.max(0, free), availableBags: Math.max(0, Math.floor(free / BAG_T + 1e-9)) });
+  s.lm.bookSeq++; const id = 'BKG-' + pad(s.lm.bookSeq); s.lm.bookings[id] = { id, farmerRef: p.farmerRef, dealerId: p.dealerId, districtId: dn.districtId, grade: p.grade, bags, qtyT: q, status: 'BOOKED', atMin: s.simMin };
+  return ok({ bookingId: id, qtyT: q });
+}
+function doCollect(s, p) {
+  const b = s.lm.bookings[p.bookingId]; if (!b) return no('BOOKING_UNKNOWN'); if (b.status !== 'BOOKED') return no('BAD_STATE');
+  if (shelfOf(s, b.dealerId, b.grade) + 1e-9 < b.qtyT) return no('INSUFFICIENT_SHELF');
+  s.lm.shelf[b.dealerId][b.grade] = r3(shelfOf(s, b.dealerId, b.grade) - b.qtyT); s.lm.collected[b.grade] = r3((s.lm.collected[b.grade] || 0) + b.qtyT); b.status = 'COLLECTED'; b.collectedMin = s.simMin; return ok({ bookingId: b.id, qtyT: b.qtyT });
 }
 const planDo = (fn) => (s, p, role) => { const pl = s.plans[p.planId]; return pl ? fn(s, pl, p, role) : no('PLAN_UNKNOWN'); };
 const ACTIONS = {
@@ -308,7 +367,7 @@ const ACTIONS = {
     const probe = Object.assign({}, pl, { status: 'APPROVED', approval: { validUntilMin: s.simMin + TTL_MIN, fp: null } }); probe.approval.fp = fingerprint(s, probe);
     const R = canDispatch(s, probe); if (R.length) return no(R[0], R);
     pl.approval = { by: 'state', atMin: s.simMin, validUntilMin: s.simMin + TTL_MIN, fp: probe.approval.fp }; setStatus(s, pl, 'APPROVED', 'state', null);
-    closeTasks(s, 'TRANSFER_APPROVE', pl.id); openTask(s, { type: 'DISPATCH', ownerRole: 'dealer', refId: pl.id, districtId: pl.districtId, grade: pl.grade }); return ok({ planId: pl.id }); }) },
+    closeTasks(s, 'TRANSFER_APPROVE', pl.id); openTask(s, { type: 'DISPATCH', ownerRole: 'warehouse', refId: pl.id, districtId: pl.districtId, grade: pl.grade }); return ok({ planId: pl.id }); }) },
   reject_plan: { roles: ['state'], key: p => 'reject:' + p.planId, run: planDo((s, pl, p) => {
     if (!['PROPOSED', 'RECOMMENDED', 'APPROVED'].includes(pl.status)) return no('BAD_STATE'); if (!p.note || String(p.note).trim().length < 3) return no('NOTE_REQUIRED');
     setStatus(s, pl, 'REJECTED', 'state', String(p.note).slice(0, 280)); ['TRANSFER_RECOMMEND', 'TRANSFER_APPROVE', 'DISPATCH', 'PARTIAL_PLAN'].forEach(t => closeTasks(s, t, pl.id)); return ok({ planId: pl.id }); }) },
@@ -317,8 +376,8 @@ const ACTIONS = {
     setStatus(s, pl, 'SUPERSEDED', 'state', 'REVALIDATE'); closeTasks(s, 'DISPATCH', pl.id, 'SUPERSEDED');
     if (cand) { const np = newPlan(s, cand, pl.id); openTask(s, { type: 'TRANSFER_RECOMMEND', ownerRole: 'district', refId: np.id, districtId: pl.districtId, grade: pl.grade }); if (np.partial) openTask(s, { type: 'PARTIAL_PLAN', ownerRole: 'state', refId: np.id, districtId: pl.districtId, grade: pl.grade }); return ok({ planId: np.id }); }
     return ok({ planId: null }); }) },
-  dispatch: { roles: ['dealer'], queueable: true, key: p => 'dispatch:' + p.planId, run: (s, p) => doDispatch(s, p.planId) },
-  receive: { roles: ['dealer'], queueable: true, key: p => 'receive:' + p.transitId, run: (s, p) => doReceive(s, p.transitId) },
+  dispatch: { roles: ['dealer', 'warehouse'], queueable: true, key: p => 'dispatch:' + p.planId, run: (s, p) => doDispatch(s, p.planId) },
+  receive: { roles: ['dealer', 'warehouse'], queueable: true, key: p => 'receive:' + p.transitId, run: (s, p) => doReceive(s, p.transitId) },
   reconcile_count: { roles: ['dealer'], queueable: true, key: null, run: (s, p) => {
     const q = s.provisional[p.nodeId] && s.provisional[p.nodeId][p.grade]; if (q == null) return no('NOTHING_TO_RECONCILE');
     const book = onHand(s, p.nodeId, p.grade); postAdjust(s, p.nodeId, p.grade, q); s.ledger[p.grade].adjustments = r(s.ledger[p.grade].adjustments + (q - book));
@@ -341,15 +400,29 @@ const ACTIONS = {
   clear_route: { roles: ['qc'], key: null, run: (s, p) => {
     const k = corridor(p.from, p.to); if (!s.routeHolds[k]) return no('NOTHING_TO_CLEAR'); if (!p.note || String(p.note).trim().length < 3) return no('REVIEW_EVIDENCE_REQUIRED');
     delete s.routeHolds[k]; s.transit.filter(t => t.from === p.from && t.to === p.to).forEach(t => { if (t.route.status === 'HELD') t.route.status = 'NORMAL'; closeTasks(s, 'ROUTE_REVIEW', t.id); }); return ok({ corridor: k }); } },
-  ack_anomaly: { roles: ['district', 'state', 'qc', 'dealer'], key: null, run: (s, p) => { const a = s.anomalies.find(x => x.id === p.anomId); if (!a || a.status !== 'OPEN') return no('NOTHING_TO_ACK'); a.status = 'ACK'; a.ackMin = s.simMin; return ok({ anomId: a.id }); } },
+  ack_anomaly: { roles: ['district', 'state', 'qc', 'dealer', 'warehouse'], key: null, run: (s, p) => { const a = s.anomalies.find(x => x.id === p.anomId); if (!a || a.status !== 'OPEN') return no('NOTHING_TO_ACK'); a.status = 'ACK'; a.ackMin = s.simMin; return ok({ anomId: a.id }); } },
   request_refresh: { roles: ['district'], key: null, run: (s, p) => {
     const c = s.cases[p.caseId]; if (!c) return no('ENTITY_UNKNOWN'); if (soilStatus(s, c) === 'FRESH') return no('ALREADY_FRESH');
     s.refreshSeq = (s.refreshSeq || 0) + 1;
     const env = A.makeEnvelope({ id: 'ENV-REFRESH-' + pad(s.refreshSeq), sourceId: 'SHC_STCR', kind: 'SOIL_RECORD', payload: { caseId: c.id, sampleId: 'SHC-SYN-' + c.districtId + '-R' + s.refreshSeq }, asOfMin: s.simMin - 12 * 1440, replay: 'simulated-refresh' });
     const rec = ingest(s, env); return rec.status === 'ACCEPTED' ? ok({ caseId: c.id, envId: env.id }) : no('REFRESH_' + rec.status); } },
+  allocate_dealer: { roles: ['district'], key: null, run: (s, p) => doAllocateDealer(s, p) },
+  dispatch_dealer: { roles: ['warehouse'], key: null, run: (s, p) => doDispatchDealer(s, p) },
+  close_allocation: { roles: ['district', 'warehouse'], key: p => 'closealloc:' + p.allocId, run: (s, p) => {
+    const a = s.lm.allocs[p.allocId]; if (!a) return no('ALLOC_UNKNOWN'); if (a.status !== 'AUTHORISED' && a.status !== 'PARTIAL') return no('BAD_STATE');
+    a.status = a.dispatched > 0 ? 'CLOSED_SHORT' : 'CANCELLED'; a.releasedT = r3(a.qty - a.dispatched); closeTasks(s, 'DEALER_DISPATCH', a.id); autoPlan(s); return ok({ allocId: a.id, releasedT: a.releasedT }); } },
+  receive_dealer: { roles: ['dealer'], key: p => 'dreceive:' + p.dtId, run: (s, p) => doReceiveDealer(s, p) },
+  reconcile_shelf: { roles: ['dealer'], key: null, run: (s, p) => {
+    const dn = s.nodes[p.dealerId]; if (!dn || dn.type !== 'dealer' || !S.GRADES.includes(p.grade)) return no('ENTITY_UNKNOWN'); const q = Number(p.countedT);
+    if (!Number.isFinite(q) || q < 0) return no('BAD_QTY'); if (q + 1e-9 < bookedOpen(s, p.dealerId, p.grade)) return no('BELOW_BOOKINGS');
+    const book = shelfOf(s, p.dealerId, p.grade), diff = r3(q - book); s.lm.shelf[p.dealerId] = s.lm.shelf[p.dealerId] || {}; s.lm.shelf[p.dealerId][p.grade] = r3(q);
+    s.ledger[p.grade].adjustments = r3(s.ledger[p.grade].adjustments + diff); return ok({ dealerId: p.dealerId, deltaT: diff }); } },
+  book: { roles: ['farmer'], key: null, run: (s, p) => doBook(s, p) },
+  collect: { roles: ['farmer'], key: p => 'collect:' + p.bookingId, run: (s, p) => doCollect(s, p) },
+  cancel_booking: { roles: ['farmer'], key: p => 'cancelbk:' + p.bookingId, run: (s, p) => { const b = s.lm.bookings[p.bookingId]; if (!b) return no('BOOKING_UNKNOWN'); if (b.status !== 'BOOKED') return no('BAD_STATE'); b.status = 'CANCELLED'; b.cancelledMin = s.simMin; return ok({ bookingId: b.id }); } },
   farmer_ack: { roles: ['farmer'], key: p => 'farmer_ack:' + (p.transitId || p.planId), run: (s, p) => ok({ ref: p.transitId || p.planId }) },
 };
-const ROLES = ['all', 'state', 'district', 'dealer', 'qc', 'farmer'];
+const ROLES = ['all', 'state', 'district', 'warehouse', 'dealer', 'qc', 'farmer'];
 
 function pushAudit(s, row) { row.n = s.audit.length + 1; row.atMin = s.simMin; s.audit.push(row); return row; }
 function handleAction(s, ev) {
@@ -372,8 +445,9 @@ function handleAction(s, ev) {
 /* ---------- reducer ---------- */
 function createState() {
   const s = S.buildSeedState(); s.offline = { dealer: false }; s.offlineQueue = { dealer: [] };
+  s.lm = { allocSeq: 0, allocs: {}, dtransit: [], shelf: {}, bookSeq: 0, bookings: {}, collected: Object.fromEntries(S.GRADES.map(g => [g, 0])) };
   s.plans['PLN-SEED-1'] = { id: 'PLN-SEED-1', version: 1, seed: true, districtId: 'AJM', grade: 'DAP', dest: 'WH-AJM', status: 'IN_TRANSIT', need: 60, qty: 60, unserved: 0, partial: false, legs: [{ from: 'WH-KOT', q: 60, rate: 0, after: 0, lots: [{ lotId: 'LOT-DAP-KOT-T1', q: 60 }] }], f: null, rateHi: 0, createdMin: -720, history: [{ status: 'IN_TRANSIT', atMin: -360, by: 'SEED_FIXTURE', note: 'synthetic historical approval' }], approval: { by: 'seed fixture', atMin: -400, validUntilMin: -300, fp: null }, recommendation: null, sig: 'seed' };
-  openTask(s, { type: 'RECEIPT', ownerRole: 'dealer', refId: 'TR-SEED-1', districtId: 'AJM', grade: 'DAP' });
+  openTask(s, { type: 'RECEIPT', ownerRole: 'warehouse', refId: 'TR-SEED-1', districtId: 'AJM', grade: 'DAP' });
   return s;
 }
 function reduce(prev, ev) {
@@ -462,7 +536,7 @@ function verifyWitness(w) {
 
 const api = {
   CONST, ROLES, ACTIONS, createState, reduce, replay, can, clone, conservation, canDispatch, canReceive, buildPlan, needFor, dem, metrics, weekQ, riskOf, soilStatus, nutrient, farmT, issuable, onHand, lotOk, lotsAt,
-  inboundTo, whOf, distOf, corridor, freshnessTable, districtRows, farmGraph, buildWitness, verifyWitness, autoPlan, fingerprint, sigOf, lotExists,
+  inboundTo, whOf, distOf, shelfOf, shelfFree, bookedOpen, allocPending, channelQty, BAG_T, MAX_BAGS, corridor, freshnessTable, districtRows, farmGraph, buildWitness, verifyWitness, autoPlan, fingerprint, sigOf, lotExists,
 };
 g.URV = g.URV || {}; g.URV.engine = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -152,8 +152,8 @@ The only third-party loads are OpenStreetMap tiles (map and twin views) and, on 
 
 Run by `node tests/run-all.cjs` on a clean tree; `evidence/test-report.json` carries the exact commit.
 
-- Node and Python suites: 5 legacy-logic, 34 engine, 12 allocation, 7 FarmGraph, 9 assistant, 7 voice relay, 14 last-mile, 6 live replay, 6 shell, 9 RajSSO, 11 officer seats, 9 release gates.
-- Browser: 93 checks on Chromium and 93 on WebKit (desktop 1440/1280, tablet 1024/768, touch phone 390), including eleven journeys in `tests/browser-v5.cjs` and eight officer-seat journeys in `tests/browser-v6.cjs`. English and Hindi are both exercised.
+- Node and Python suites: 5 legacy-logic, 34 engine, 12 allocation, 7 FarmGraph, 9 assistant, 7 voice relay, 14 last-mile, 6 live replay, 6 shell, 9 RajSSO, 16 officer seats, 8 shelf-hold, 1 registration guard, 9 release gates (143 in total).
+- Browser: 96 checks on Chromium and 96 on WebKit (192 in total; consolidated report 335/335 at `9cf0531`) (desktop 1440/1280, tablet 1024/768, touch phone 390), including eleven journeys in `tests/browser-v5.cjs` and eleven officer-seat, depot-count, shelf-hold and network-cover journeys in `tests/browser-v6.cjs`. English and Hindi are both exercised.
 - Screenshots: `handover/operational-platform-screenshots/` (sandbox, evaluator workspace, dealer last-mile view, live replay mid-run and at start, view-error state, phone in English and Hindi) and `evidence/screenshots/`.
 - Scope: this is the source harness. The deployed-preview and public-domain checks are separate files (`evidence/live-check-*.json`) and are recorded only after they are run.
 

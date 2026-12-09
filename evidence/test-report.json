@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "commit": "255d32f886a1953721e33a2713cb419df27fa8eb",
+ "commit": "9cf0531721511f2dee38ab547b1168efe0923093",
  "branch": "dev/operational-platform",
  "dirtyFilesOutsideEvidence": [],
- "generatedAt": "2026-12-09T12:03:54.993Z",
+ "generatedAt": "2026-12-09T13:45:06.593Z",
  "node": "v22.23.2",
  "playwright": "1.56.1",
  "suites": [
@@ -108,6 +108,36 @@
    "failures": []
   },
   {
+   "name": "Officer seats: jurisdiction audit of every action, task scope, briefings, honesty",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/officers.test.cjs",
+   "total": 16,
+   "passed": 16,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Dealer-shelf quality-hold propagation, rule stamp and history replay, network cover",
+   "scope": "source-harness",
+   "runner": "node:test",
+   "file": "tests/shelf-hold.test.cjs",
+   "total": 8,
+   "passed": 8,
+   "failed": 0,
+   "failures": []
+  },
+  {
+   "name": "Every tests/*.test.cjs file is registered in this run",
+   "scope": "source-harness",
+   "runner": "run-all",
+   "file": "tests/run-all.cjs",
+   "total": 1,
+   "passed": 1,
+   "failed": 0,
+   "failures": []
+  },
+  {
    "name": "Existing release gates (Python)",
    "scope": "source-harness",
    "runner": "pytest",
@@ -128,8 +158,8 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 93,
-   "passed": 93,
+   "total": 96,
+   "passed": 96,
    "failed": 0,
    "failures": []
   },
@@ -145,15 +175,15 @@
     "tablet768",
     "mobile390"
    ],
-   "total": 93,
-   "passed": 93,
+   "total": 96,
+   "passed": 96,
    "failed": 0,
    "failures": []
   }
  ],
  "totals": {
-  "total": 304,
-  "passed": 304,
+  "total": 335,
+  "passed": 335,
   "failed": 0
  },
  "scopeNote": "All suites above are SOURCE-HARNESS tests against a local static server. Live-deployment checks are in evidence/live-check-*.json. Physical-device checks were not run.",

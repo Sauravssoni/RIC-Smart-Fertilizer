@@ -77,6 +77,44 @@ The legacy dealer permission is retained, so old logs still replay. The `--only`
 
 Test hygiene fixed in this increment: duplicate element ids (the delivery table and the task card shared ids; the sandbox status line and the "State" persona button both used `sso-state`) and a stale typed value that overrode the new suggested remainder after a partial dispatch.
 
+## Officer seats: the RajSSO access refinement
+
+The sandbox is now a dedicated gateway (`#/access`, `view-access.js`, `gateway.css`) with its own layout: no operations sidebar, no evaluator chrome, a plain statement that this is a **Syntheon simulation of a proposed RajSSO integration** and not the State's sign-on. Anonymous access is unchanged: the primary call to action is "Look around without signing in", nothing is stored until a seat is chosen, and no field of any kind exists on the page.
+
+Eight **fictional officer seats** (`officers.js`, `URV.officers`), one per persona, each with a bilingual name, designation, unit, a `SYN-SEAT-nn` reference, an assigned jurisdiction, the application it opens, what it may do and what it may not:
+
+| Seat | Application | Jurisdiction |
+| --- | --- | --- |
+| State | State Operations Desk | Rajasthan, all twelve synthetic districts |
+| District | District Operations Desk | Sikar only |
+| Warehouse | Warehouse Console | Sikar depot WH-SIK |
+| Dealer | Dealer Counter | Own shop DL-SIK-1 |
+| Quality control | Quality Control Desk | State-wide lots and corridors |
+| Agronomist | Agronomy Workbench | State-wide, read only |
+| Farmer | Kisan Seva (opens in Hindi) | Own holding CASE-SIK-001 |
+| Evaluator | Evaluator overview | Everything, read only |
+
+**Work mode.** Once a seat enters, the interface is that officer's daily application: it opens directly on the seat's home, shows an officer header with live briefing figures recomputed from shared state, uses a short role-specific navigation, and drops the evaluator mode switch, workspace dropdown and guided tours. The district is locked to the seat's jurisdiction; tasks, the search index and the dealer and farm lists are limited to it. The identity card says "Signed in (simulated)" and offers "Switch officer", which returns to the gateway. The evaluator seat keeps the evaluator experience.
+
+**Jurisdiction is enforced in the interface layer, not the engine.** `ctx.act` consults `officers.scopeCheck` before dispatching; an out-of-jurisdiction action is refused with a plain message, writes nothing, and returns nothing. The engine's permission table still decides what a *role* may do and stays the backstop. The scripted replay path (`actAs`) is deliberately unscoped. The dealer seat hides the legacy dispatch and receive permissions from its display (`hideCan`); the engine keeps them so logs recorded by earlier builds replay.
+
+**Shared state and switching.** Choosing a seat writes nothing to the event log. Seats share one simulation: the district authorises, the warehouse dispatches, the dealer receives, the farmer books, each from its own application, and exiting keeps the state.
+
+### Changed assertions (access refinement)
+
+No assertion was weakened; each moved because the control it named no longer exists in work mode.
+
+1. `#roleSel` checks after entering a persona now read `URV_APP.ctx.role`, and the sandbox test additionally asserts `#roleSel` is absent. A signed-in officer has no workspace dropdown by design.
+2. In the touch-phone test the `access` route checks `#sso-back` instead of `#op-search`, since the gateway has no search.
+3. The sidebar identity check is `/simulated/i` (the card now reads "Signed in (simulated)").
+
+New checks: `tests/officers.test.cjs` (11 Node tests) and `tests/browser-v6.cjs` (gateway content and honesty, anonymous access, direct entry for all seats, jurisdiction refusal, seat switching across four seats, Hindi, phone).
+
+### Limits of this refinement
+
+- A seat is a demonstration of role routing and jurisdiction, **not authentication**. Jurisdiction is applied in the browser, so a determined user of the page can bypass it; there is no server-side access control, and none is claimed.
+- Officer names, units and references are fictional; no real person, office, rank, emblem or credential appears.
+
 ## Limits stated plainly
 
 - No physical Safari, iPhone, WhatsApp or microphone testing. WebKit under Playwright is the engine, not the device.
@@ -90,8 +128,8 @@ Test hygiene fixed in this increment: duplicate element ids (the delivery table 
 
 Run by `node tests/run-all.cjs` on a clean tree; `evidence/test-report.json` carries the exact commit.
 
-- Node and Python suites: 5 legacy-logic, 34 engine, 12 allocation, 7 FarmGraph, 9 assistant, 7 voice relay, 14 last-mile, 6 live replay, 6 shell, 9 RajSSO, 9 release gates.
-- Browser: 85 checks on Chromium and 85 on WebKit (desktop 1440/1280, tablet 1024/768, touch phone 390), including eleven new journeys in `tests/browser-v5.cjs`. English and Hindi are both exercised.
+- Node and Python suites: 5 legacy-logic, 34 engine, 12 allocation, 7 FarmGraph, 9 assistant, 7 voice relay, 14 last-mile, 6 live replay, 6 shell, 9 RajSSO, 11 officer seats, 9 release gates.
+- Browser: 93 checks on Chromium and 93 on WebKit (desktop 1440/1280, tablet 1024/768, touch phone 390), including eleven journeys in `tests/browser-v5.cjs` and eight officer-seat journeys in `tests/browser-v6.cjs`. English and Hindi are both exercised.
 - Screenshots: `handover/operational-platform-screenshots/` (sandbox, evaluator workspace, dealer last-mile view, live replay mid-run and at start, view-error state, phone in English and Hindi) and `evidence/screenshots/`.
 - Scope: this is the source harness. The deployed-preview and public-domain checks are separate files (`evidence/live-check-*.json`) and are recorded only after they are run.
 

@@ -46,7 +46,7 @@ function notifPanel(ctx, prefs, saveSeen) {
 }
 /* ---------- task inbox ---------- */
 function tasksPanel(ctx) {
-  const st = ctx.state(), tasks = D.taskInbox(st, ctx.role), t = ctx.t;
+  const st = ctx.state(), tasks = D.taskInbox(st, ctx.role).filter(ctx.inScope), t = ctx.t;
   return h('div', { class: 'pop-in' }, h('div', { class: 'pop-h' }, h('strong', {}, L(ctx, 'Task inbox', 'कार्य इनबॉक्स')), h('small', {}, ctx.role === 'all' ? L(ctx, 'Evaluator: all open tasks, view only', 'मूल्यांकनकर्ता: सभी खुले कार्य, केवल देखना') : t('role.' + ctx.role))),
     h('ul', { class: 'nts', id: 'tk-list' }, tasks.length ? tasks.slice(0, 7).map(x => h('li', { class: 'nt', 'data-task': x.id }, h('button', { class: 'nt-b', type: 'button', onclick: () => go(ctx, x.route, x.districtId ? { district: x.districtId } : null) }, h('span', { class: 'dot info' }), h('span', { class: 'nt-t' }, h('strong', {}, t('task.' + x.type)), h('small', {}, [x.districtId ? P.distName(ctx, x.districtId) : null, x.grade, x.id].filter(Boolean).join(' · '))), h('time', {}, U.fmtMin(x.createdMin, ctx.lang))))) : h('li', { class: 'empty' }, t('empty.tasks'))),
     h('button', { class: 'btn sec', id: 'tk-all', type: 'button', onclick: () => go(ctx, 'inbox') }, L(ctx, 'Open the full inbox', 'पूरा इनबॉक्स खोलें')));
@@ -63,12 +63,18 @@ function freshFace(ctx) {
 }
 
 /* ---------- operational search ---------- */
+/** Search results for the current seat: a bound officer finds only records inside the assigned jurisdiction. */
+function findFor(ctx, q, n) {
+  const off = ctx.officer, rows = D.search(ctx.state(), q, off ? 60 : n); if (!off) return rows;
+  const j = off.juris, ok = r => { const d = r.sel && r.sel.district; if (j.district && d && d !== j.district) return false; if (j.dealer && r.type === 'dealer' && r.id !== j.dealer) return false; if (j.farm && r.type === 'farm' && r.id !== j.farm) return false; return true; };
+  return rows.filter(ok).slice(0, n);
+}
 function searchBox(ctx) {
-  const results = D.search(ctx.state(), ui.q, 8), open = ui.open === 'search' && ui.q.trim().length >= 2, pick = r => { ui.q = ''; ui.hi = 0; go(ctx, r.route, r.sel); };
+  const results = findFor(ctx, ui.q, 8), open = ui.open === 'search' && ui.q.trim().length >= 2, pick = r => { ui.q = ''; ui.hi = 0; go(ctx, r.route, r.sel); };
   const input = h('input', { id: 'op-search', type: 'search', autocomplete: 'off', role: 'combobox', 'aria-expanded': String(open), 'aria-controls': 'op-results', 'aria-autocomplete': 'list', 'aria-label': L(ctx, 'Search districts, farms, lots, plans, dealers', 'जिला, खेत, लॉट, योजना, विक्रेता खोजें'), placeholder: L(ctx, 'Search district, farm, lot, plan…  ( / )', 'जिला, खेत, लॉट, योजना खोजें…  ( / )'), value: ui.q,
     oninput: e => { ui.q = e.target.value; ui.hi = 0; ui.open = 'search'; ctx.render(); },
     onfocus: () => { if (ui.q.trim().length >= 2 && ui.open !== 'search') { ui.open = 'search'; ctx.render(); } },
-    onkeydown: e => { const r = D.search(ctx.state(), ui.q, 8);
+    onkeydown: e => { const r = findFor(ctx, ui.q, 8);
       if (e.key === 'ArrowDown' && r.length) { e.preventDefault(); ui.hi = (ui.hi + 1) % r.length; ctx.render(); } else if (e.key === 'ArrowUp' && r.length) { e.preventDefault(); ui.hi = (ui.hi + r.length - 1) % r.length; ctx.render(); } else if (e.key === 'Enter' && r[ui.hi]) { e.preventDefault(); pick(r[ui.hi]); } } });
   return h('div', { class: 'srch' }, h('span', { class: 'srch-i', 'aria-hidden': 'true' }, '⌕'), input,
     open ? h('ul', { class: 'srch-r', id: 'op-results', role: 'listbox' }, results.length ? results.map((r, i) => h('li', { role: 'option', 'aria-selected': String(i === ui.hi), class: i === ui.hi ? 'on' : '', 'data-type': r.type, 'data-id': r.id }, h('button', { type: 'button', tabindex: '-1', onmousedown: e => e.preventDefault(), onclick: () => pick(r) }, h('span', { class: 'srch-t' }, L(ctx, TYPE[r.type][0], TYPE[r.type][1])), h('strong', {}, ctx.lang === 'hi' && r.hi ? r.hi : r.label), h('small', {}, r.id + (r.sub && r.sub !== r.id ? ' · ' + r.sub : ''))))) : h('li', { class: 'empty', role: 'option', 'aria-selected': 'false' }, L(ctx, 'No match. Try a district, CASE-…, LOT-… or PLN-… code.', 'कोई परिणाम नहीं। जिला, CASE-…, LOT-… या PLN-… कोड आज़माएँ।'))) : null);
@@ -76,11 +82,11 @@ function searchBox(ctx) {
 
 /* ---------- identity ---------- */
 function identity(ctx, a) {
-  const T = URV.ssoData, p = T.byRole(ctx.role), sess = a.session, hi = ctx.lang === 'hi', name = p ? (hi ? p.hi : p.en) : ctx.role;
+  const T = URV.ssoData, p = T.byRole(ctx.role), sess = a.session, hi = ctx.lang === 'hi', off = ctx.officer, name = off ? off.name[hi ? 1 : 0] : (p ? (hi ? p.hi : p.en) : ctx.role);
   const panel = () => h('div', { class: 'pop-in' }, h('div', { class: 'pop-h' }, h('strong', {}, L(ctx, 'Workspace identity', 'कार्यक्षेत्र पहचान'))),
-    h('p', { class: 'id-n' }, h('strong', {}, name), h('span', { class: 'badge warn' }, L(ctx, 'Simulated session', 'सिमुलेटेड सत्र'))), p ? h('p', { class: 'hint' }, hi ? p.scope[1] : p.scope[0]) : null,
+    h('p', { class: 'id-n' }, h('strong', {}, name), h('span', { class: 'badge warn' }, L(ctx, 'Simulated session', 'सिमुलेटेड सत्र'))), off ? h('div', { class: 'id-off' }, h('p', { class: 'hint' }, off.desig[hi ? 1 : 0]), h('p', { class: 'hint' }, off.unit[hi ? 1 : 0]), h('p', { class: 'id-j' }, h('strong', {}, L(ctx, 'Jurisdiction: ', 'अधिकार-क्षेत्र: ')), off.juris.label[hi ? 1 : 0]), h('p', { class: 'hint' }, L(ctx, 'Fictional seat ' + off.ref + '. No real person or office is implied.', 'काल्पनिक सीट ' + off.ref + '। किसी वास्तविक व्यक्ति या कार्यालय का संकेत नहीं।'))) : p ? h('p', { class: 'hint' }, hi ? p.scope[1] : p.scope[0]) : null,
     h('p', { class: 'hint' }, sess ? L(ctx, 'Demonstration persona saved in this browser only. No sign-in happened and no server is involved.', 'प्रदर्शन-पात्र केवल इस ब्राउज़र में सहेजा है। कोई साइन-इन नहीं हुआ और कोई सर्वर शामिल नहीं।') : L(ctx, 'You are viewing without a persona. Pick one in the RajSSO sandbox to work as a role.', 'आप बिना पात्र के देख रहे हैं। किसी भूमिका में काम करने के लिए RajSSO सैंडबॉक्स में पात्र चुनें।')),
-    h('div', { class: 'id-act' }, h('button', { class: 'btn', id: 'id-switch', type: 'button', onclick: () => go(ctx, 'access') }, L(ctx, 'Switch persona', 'पात्र बदलें')),
+    h('div', { class: 'id-act' }, h('button', { class: 'btn', id: 'id-switch', type: 'button', onclick: () => go(ctx, 'access') }, off ? L(ctx, 'Switch officer', 'अधिकारी बदलें') : L(ctx, 'Switch persona', 'पात्र बदलें')),
       sess ? h('button', { class: 'btn sec', id: 'id-exit', type: 'button', onclick: () => { ui.open = null; a.exit(); } }, L(ctx, 'Exit session', 'सत्र समाप्त करें')) : (a.last ? h('button', { class: 'btn sec', id: 'id-restore', type: 'button', onclick: () => { ui.open = null; a.restore(); } }, L(ctx, 'Restore last persona', 'पिछला पात्र बहाल करें')) : null),
       h('button', { class: 'btn sec', id: 'id-reset', type: 'button', onclick: () => { ui.open = null; ctx.confirmReset(); } }, L(ctx, 'Reset scenario', 'परिदृश्य रीसेट करें'))),
     h('h3', { class: 'pop-s' }, L(ctx, 'Display', 'प्रदर्शन')), prefsRow(ctx, a));
@@ -101,7 +107,7 @@ function contextBar(ctx, a) {
     h('summary', {}, h('span', { class: 'ctx-k' }, L(ctx, 'Context', 'संदर्भ')), h('span', { class: 'ctx-v', id: 'ctx-summary' }, summary)),
     h('div', { class: 'ctx-f', role: 'group', 'aria-label': t('filters.aria') },
       U.field(t('filters.grade'), U.select('f-grade', S.GRADES.map(x => [x, x]), f.grade, v => ctx.setFilter('grade', v))),
-      U.field(t('filters.district'), U.select('f-district', [['ALL', t('filters.allDistricts')]].concat(Object.values(st.districts).map(d => [d.id, hi ? d.hi : d.name])), f.district, v => ctx.setFilter('district', v))),
+      ctx.officer && ctx.officer.juris.district ? U.field(t('filters.district'), h('span', { class: 'ctx-lock', id: 'f-district-lock', title: L(ctx, 'Fixed by your assigned jurisdiction', 'आपके निर्धारित अधिकार-क्षेत्र द्वारा तय') }, '🔒 ' + dName)) : U.field(t('filters.district'), U.select('f-district', [['ALL', t('filters.allDistricts')]].concat(Object.values(st.districts).map(d => [d.id, hi ? d.hi : d.name])), f.district, v => ctx.setFilter('district', v))),
       U.field(L(ctx, 'Crop', 'फसल'), U.select('f-crop', [['ALL', L(ctx, 'All crops', 'सभी फसलें')]].concat(S.CROPS.map(c => [c[0], hi ? c[1] : c[0]])), pr.crop, v => ctx.setFilter('crop', v))),
       U.field(L(ctx, 'Season', 'मौसम'), U.select('f-season', [[D.SEASONS[0], season]], pr.season, v => ctx.setFilter('season', v))),
       U.field(t('filters.week'), U.select('f-week', [1, 2, 3, 4].map(w => [w, U.weekLabel(w, ctx.lang)]), f.week, v => ctx.setFilter('week', +v)))));
@@ -109,7 +115,7 @@ function contextBar(ctx, a) {
 
 /* ---------- header ---------- */
 function header(ctx, a, parts) {
-  const st = ctx.state(), unread = D.unreadCount(st, a.prefs().seenAudit), nTasks = D.taskInbox(st, ctx.role).length, n = D.notifications(st, { events: 1 });
+  const st = ctx.state(), unread = D.unreadCount(st, a.prefs().seenAudit), nTasks = D.taskInbox(st, ctx.role).filter(ctx.inScope).length, n = D.notifications(st, { events: 1 });
   const crit = n.alerts.filter(x => x.severity === 'critical').length;
   return h('header', { class: 'apphdr top', role: 'banner' }, h('div', { class: 'ah-row ah-1' }, parts.brand, parts.mode, h('div', { class: 'ah-end' }, parts.lang)),
     h('div', { class: 'ah-row ah-2' }, searchBox(ctx), h('div', { class: 'hdr-tools' },

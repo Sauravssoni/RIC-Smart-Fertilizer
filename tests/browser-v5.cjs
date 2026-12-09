@@ -21,11 +21,11 @@ module.exports = async function ({ T, eq, truthy, go, role, play, VIEWPORTS }) {
     const flow = await p.textContent('#sso-flow'); truthy(/State single sign-on/.test(flow) && (await p.$$eval('#sso-flow li', e => e.length)) === 4, 'four proposed production steps'); truthy(/Proposed, not implemented/.test(await p.textContent('.sso-sec.prop')), 'the production flow is labelled proposed');
     truthy(/Implemented in this demo/.test(await p.textContent('.sso-sec:not(.prop)')), 'the demo session is labelled separately'); truthy(/No persona selected/.test(await p.textContent('#sso-status')) && !/Simulated session/.test(await p.textContent('#sso-status')), 'no session until a persona is chosen');
     eq(await p.$('input[type=password]'), null); const before = (await S(p)).n;
-    await p.click('#sso-district'); await p.waitForSelector('main.view-work'); eq(await p.inputValue('#roleSel'), 'district', 'persona opens that role'); truthy(/Simulated session/.test(await p.textContent('#hb-id')), 'clear simulated-session indicator in the header');
-    eq((await S(p)).n, before, 'choosing a persona writes nothing to the simulation log'); truthy((await p.textContent('.nid')).includes('Simulated session'), 'sidebar identity shows the simulated session');
+    await p.click('#sso-district'); await p.waitForSelector('main.view-work'); eq(await p.evaluate(() => URV_APP.ctx.role), 'district', 'persona opens that role'); eq(await p.$('#roleSel'), null, 'a signed-in officer has no evaluator workspace dropdown'); truthy(/Simulated session/.test(await p.textContent('#hb-id')), 'clear simulated-session indicator in the header');
+    eq((await S(p)).n, before, 'choosing a persona writes nothing to the simulation log'); truthy(/simulated/i.test(await p.textContent('.nid')), 'sidebar identity shows the simulated session');
     eq(reqs.filter(r => /^POST /.test(r) || /sso|auth|login|token/i.test(r)).length, 0, 'no credential or identity request left the browser: ' + reqs.filter(r => /^POST /.test(r)).join(','));
     await go(p, 'access'); await p.click('#sso-exit'); await p.waitForSelector('main.view-command'); eq(await p.inputValue('#roleSel'), 'all', 'exit returns to the read-only evaluator role'); eq(await hash(p), '#/command');
-    await go(p, 'access'); await p.click('#sso-restore'); await p.waitForSelector('main.view-work'); eq(await p.inputValue('#roleSel'), 'district', 'restore brings the last persona back');
+    await go(p, 'access'); await p.click('#sso-restore'); await p.waitForSelector('main.view-work'); eq(await p.evaluate(() => URV_APP.ctx.role), 'district', 'restore brings the last persona back');
     await go(p, 'access'); await p.click('#sso-all'); await p.waitForSelector('main.view-command'); eq(await p.inputValue('#roleSel'), 'all', 'the independent evaluator persona is the read-only role');
     await role(p, 'all'); await go(p, 'work'); eq(await p.$$eval('main [data-do]:not([disabled])', e => e.length), 0, 'the evaluator has no enabled action control on its workspace'); await o.shot('evaluator-workspace');
   });
@@ -134,7 +134,7 @@ module.exports = async function ({ T, eq, truthy, go, role, play, VIEWPORTS }) {
   for (const lang of ['en', 'hi']) {
     await T('touch phone (' + lang + '): new views and every persona workspace fit the screen with no overflow and no broken controls', 'mobile390', async (p, c, o) => {
       await p.evaluate(l => URV_APP.ctx.setLang(l), lang); await play(p, 'demand_surge');
-      for (const r of ['access', 'live', 'twin', 'inbox']) { await go(p, r); await p.waitForTimeout(150); const m = await overflow(p); truthy(m.sw <= m.iw + 1, lang + ' ' + r + ' overflow ' + m.sw + '>' + m.iw); truthy(await p.isVisible('#op-search'), r + ': search reachable'); }
+      for (const r of ['access', 'live', 'twin', 'inbox']) { await go(p, r); await p.waitForTimeout(150); const m = await overflow(p); truthy(m.sw <= m.iw + 1, lang + ' ' + r + ' overflow ' + m.sw + '>' + m.iw); truthy(await p.isVisible(r === 'access' ? '#sso-back' : '#op-search'), r + ': ' + (r === 'access' ? 'the way back to the application is reachable' : 'search reachable')); }
       for (const r of ['state', 'district', 'warehouse', 'dealer', 'qc', 'research', 'farmer']) {
         await p.evaluate(x => URV_APP.ctx.startPersona(x), r); await p.waitForTimeout(200); const m = await overflow(p); truthy(m.sw <= m.iw + 1, lang + ' persona ' + r + ' overflow ' + m.sw + '>' + m.iw);
         const small = await p.$$eval('main button, main select, main input', e => e.filter(x => { const b = x.getBoundingClientRect(); return b.width > 0 && (b.height < 30) && x.type !== 'checkbox' && x.type !== 'radio'; }).length); truthy(small === 0, lang + ' ' + r + ': ' + small + ' controls under 30 px');

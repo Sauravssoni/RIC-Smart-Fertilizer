@@ -11,7 +11,7 @@ function understood(ctx, a) {
   return parts.join(' · ');
 }
 V.farmer = function (ctx) {
-  const t = ctx.t, st = ctx.state(), lang = ctx.lang, cases = Object.values(st.cases), caseId = st.cases[ctx.sel.caseId] ? ctx.sel.caseId : cases.find(c => c.districtId === 'SIK').id, c = st.cases[caseId], d = c.districtId;
+  const t = ctx.t, st = ctx.state(), lang = ctx.lang, cases = Object.values(st.cases).filter(x => !ctx.officer || !ctx.officer.juris.farm || x.id === ctx.officer.juris.farm), caseId = st.cases[ctx.sel.caseId] ? ctx.sel.caseId : cases.find(c => c.districtId === 'SIK').id, c = st.cases[caseId], d = c.districtId;
   const tasks = [];
   const ss = E.soilStatus(st, c); if (ss !== 'FRESH') tasks.push(['soil', t('ftask.soil.' + ss)]);
   const trs = st.transit.filter(x => x.to === 'WH-' + d && x.grade === 'DAP');

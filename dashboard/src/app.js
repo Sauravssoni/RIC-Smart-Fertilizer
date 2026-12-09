@@ -1,11 +1,11 @@
 /* Application shell: routing, role preview, language, filters, shared actions, rendering. */
 (function (g) {
 'use strict';
-const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed, SD = URV.shellData, SSO = URV.sso, SSOD = URV.ssoData, SH = URV.shell;
+const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed, SD = URV.shellData, SSO = URV.sso, SSOD = URV.ssoData, SH = URV.shell, OFF = URV.officers;
 const ROUTES = ['command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer', 'twin', 'home', 'story', 'access', 'live'];
 /* Three experiences in one application. Evaluator: full-screen, no operations shell (home, story). Operations centre: the working
  * application. Technical evidence: architecture, integrations, models, assurance. The routes themselves are unchanged. */
-const STAGE = ['home', 'story'], FULL = STAGE, EVIDENCE = ['rails', 'sources', 'models', 'pilot', 'assurance', 'graph'];
+const STAGE = ['home', 'story'], FULL = STAGE, GATEWAY = ['access'], EVIDENCE = ['rails', 'sources', 'models', 'pilot', 'assurance', 'graph'];
 const modeOf = r => (r === 'access' ? 'ops' : STAGE.includes(r) ? 'eval' : EVIDENCE.includes(r) ? 'evidence' : 'ops');
 const GROUPS = {
   ops: [['State intelligence', 'राज्य स्तरीय बुद्धिमत्ता', ['command', 'map']], ['Farm and nutrient intelligence', 'खेत एवं पोषक बुद्धिमत्ता', ['twin', 'graph']], ['Supply and distribution', 'आपूर्ति एवं वितरण', ['stock', 'inbox', 'activity', 'live']],
@@ -44,12 +44,26 @@ function confirmDialog(message, okLabel, cancelLabel) {
   });
 }
 
+const workMode = () => !!(SSO && SSO.get()) && OFF.isWorkSeat(ui.role);
+/** True when the seat is bound to a district other than `d` (the request is outside its jurisdiction). */
+const bound = d => { if (!workMode()) return false; const j = OFF.officerOf(ui.role).juris; return !!(j.district && d !== j.district); };
+/** A bound seat always looks at its own district, shop and holding. */
+function applyJurisdiction() {
+  if (!workMode()) return; const j = OFF.officerOf(ui.role).juris;
+  if (j.district) { ui.filters.district = j.district; if (ui.sel.district !== j.district) { ui.sel.district = j.district; ui.sel.node = null; ui.sel.block = null; ui.sel.caseId = null; } }
+  if (j.farm) ui.sel.caseId = j.farm; if (j.dealer) ui.sel.node = j.dealer; saveSel();
+}
 const ctx = {
   store, role: 'all', lang: 'en', filters: ui.filters, sel: ui.sel, routeCache: ui.routeCache,
   t: (k, v) => I.t(langNow(), k, v), state: () => store.getState(), render: () => render(),
   get legacyResult() { return ui.legacyResult; }, get testReport() { return ui.testReport; },
   i18nParity: () => I.parity().ok,
+  /** The fictional officer seat of an active RajSSO sandbox session (null for anonymous visitors and the read-only evaluator). */
+  get officer() { return workMode() ? OFF.officerOf(ui.role) : null; },
+  inScope(task) { return !workMode() || OFF.taskInScope(ui.role, store.getState(), task); },
   act(action, params) {
+    const sc = workMode() ? OFF.scopeCheck(ui.role, store.getState(), action, params) : null;
+    if (sc && !sc.ok) { ui.denied = { action, why: sc.why, target: sc.target }; toast(LL('Outside your assigned jurisdiction (' + OFF.officerOf(ui.role).juris.label[0] + '). Nothing was changed.', 'आपके निर्धारित अधिकार-क्षेत्र (' + OFF.officerOf(ui.role).juris.label[1] + ') से बाहर। कुछ नहीं बदला।'), 'bad'); return null; }
     const before = store.getState().audit.length; store.dispatch({ type: 'ACTION', role: ui.role, action, params: params || {} });
     const rows = store.getState().audit.slice(before), a = rows[rows.length - 1]; if (!a) return null;
     toast(ctx.t('toast.action', { a: ctx.t('act.' + action), o: ctx.t('outcome.' + a.outcome), r: a.reason && a.reason !== 'OK' ? ctx.t('reason.' + a.reason) : '' }), a.outcome === 'ACCEPTED' || a.outcome === 'QUEUED' ? 'ok' : 'bad'); return a;
@@ -66,10 +80,11 @@ const ctx = {
     const st = store.getState(), n = st.envelopes.filter(e => e.replay === 'manual').length + 1, env = URV.adapters.makeEnvelope({ id: 'ENV-MANUAL-' + String(n).padStart(3, '0'), sourceId, kind, payload, asOfMin: st.simMin - ageMin, replay: 'manual' });
     store.dispatch({ type: 'ENVELOPE', envelope: env }); return store.getState().envelopes.slice(-1)[0];
   },
-  select(k, v) { ui.sel[k] = v; if (k === 'district' && v) { ui.sel.node = null; const c = store.getState().cases[ui.sel.caseId]; if (!c || c.districtId !== v) { ui.sel.caseId = null; ui.sel.block = null; } } saveSel(); render(); },
-  selectMany(o) { Object.assign(ui.sel, o); if (o.district && !o.node) ui.sel.node = null; saveSel(); render(); },
+  select(k, v) { if (k === 'district' && v && bound(v)) return; ui.sel[k] = v; if (k === 'district' && v) { ui.sel.node = null; const c = store.getState().cases[ui.sel.caseId]; if (!c || c.districtId !== v) { ui.sel.caseId = null; ui.sel.block = null; } } saveSel(); render(); },
+  selectMany(o) { if (o.district && bound(o.district)) return; Object.assign(ui.sel, o); if (o.district && !o.node) ui.sel.node = null; saveSel(); render(); },
   clearSel() { ui.sel.district = null; ui.sel.block = null; ui.sel.caseId = null; ui.sel.node = null; saveSel(); render(); },
   setFilter(k, v) {
+    if (k === 'district' && v !== 'ALL' && bound(v)) return;
     ui.filters[k] = v; if (k === 'grade' || k === 'district' || k === 'week') writeHash();
     if (k === 'district' && v !== 'ALL') { ui.sel.district = v; ui.sel.node = null; const c = store.getState().cases[ui.sel.caseId]; if (!c || c.districtId !== v) { ui.sel.caseId = null; ui.sel.block = null; } saveSel(); }
     persist(); render();
@@ -78,7 +93,7 @@ const ctx = {
   setPref(k, v) { Object.assign(prefs, SD.sanitise(Object.assign({}, prefs, { [k]: v }))); persist(); render(); },
   markSeen() { prefs.seenAudit = SD.latestAuditN(store.getState()); persist(); },
   /** Demonstration personas (RajSSO sandbox). No authentication: a persona is a remembered role choice that opens that role's workspace. */
-  startPersona(role) { const p = SSOD.byRole(role); if (!p) return null; SSO.start(role); ui.role = role; ss && ss.setItem('urvara.slic.role', role); ui.route = p.home; writeHash(); render(true); return p; },
+  startPersona(role) { const p = SSOD.byRole(role); if (!p) return null; SSO.start(role); ui.role = role; ss && ss.setItem('urvara.slic.role', role); ui.route = p.home; applyJurisdiction(); writeHash(); render(true); return p; },
   exitPersona() { SSO.exit(); ui.role = 'all'; ss && ss.setItem('urvara.slic.role', 'all'); ui.route = 'command'; writeHash(); render(true); },
   restorePersona() { const r = SSO.last(); return r ? ctx.startPersona(r) : null; },
   get persona() { return SSO.get(); },
@@ -125,21 +140,32 @@ function stageBar() {
     , story || ui.route === 'home' ? null : h('span', { class: 'stage-sim', id: 'stageSim', title: t('banner.synthetic') + ' ' + t('banner.preview') + ' ' + t('banner.notconnected') }, LL('Synthetic simulation', 'काल्पनिक सिमुलेशन'))
     , h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['hi', 'en'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी'))));
 }
+/** The RajSSO sandbox is a dedicated gateway: its own header, no application chrome, always a way back and a way to carry on without any persona. */
+function gatewayTop() {
+  const t = ctx.t, sess = SSO.get(), back = sess ? HOME[ui.role] : 'command';
+  return h('header', { class: 'gw-top', role: 'banner' },
+    h('a', { class: 'gw-brand', href: '#/' + back, onclick: e => { e.preventDefault(); ctx.goAny(back); }, 'aria-label': LL('Back to the application', 'एप्लिकेशन पर लौटें') }, h('img', { src: 'assets/syntheon-mark-small.svg', alt: 'Syntheon', class: 'logo', width: 40, height: 40 }),
+      h('div', {}, h('strong', {}, 'RajSSO Integration Sandbox'), h('small', {}, LL('A Syntheon simulation of the proposed integration', 'प्रस्तावित एकीकरण का सिंथियॉन सिमुलेशन')))),
+    h('nav', { class: 'gw-nav', 'aria-label': LL('Sandbox navigation', 'सैंडबॉक्स नेविगेशन') },
+      h('a', { class: 'gw-link', id: 'sso-back', href: '#/' + back, onclick: e => { e.preventDefault(); ctx.goAny(back); } }, sess ? LL('Back to my workspace', 'मेरे कार्यक्षेत्र पर लौटें') : LL('Back to the application', 'एप्लिकेशन पर लौटें')),
+      h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['en', 'hi'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी')))));
+}
 /** Compact institutional header: brand and mode switch on the first row; search, data freshness, notifications, task inbox, clock, workspace switcher and identity on the second. */
 function header() {
-  const t = ctx.t, brand = h('a', { class: 'brand', href: '#/home', onclick: e => { e.preventDefault(); ctx.goAny('home'); }, 'aria-label': 'RAJ-URVARA AI' }, h('img', { src: 'assets/syntheon-mark-small.svg', alt: 'Syntheon', class: 'logo', width: 36, height: 36 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', {}, t('app.tag'))));
+  const t = ctx.t, off = ctx.officer, home = off ? HOME[ui.role] : 'home', brand = h('a', { class: 'brand', href: '#/' + home, onclick: e => { e.preventDefault(); ctx.goAny(home); }, 'aria-label': 'RAJ-URVARA AI' }, h('img', { src: 'assets/syntheon-mark-small.svg', alt: 'Syntheon', class: 'logo', width: 36, height: 36 }), h('div', {}, h('strong', {}, 'RAJ-URVARA AI'), h('small', { id: 'app-sub' }, off ? LL(off.app[0], off.app[1]) + ' · ' + LL(off.juris.label[0], off.juris.label[1]) : t('app.tag'))));
   const lang = h('div', { class: 'seg', role: 'group', 'aria-label': t('lang.label') }, ['en', 'hi'].map(l => h('button', { class: 'seg-b', id: 'lang-' + l, 'aria-pressed': String(langNow() === l), lang: l, onclick: () => ctx.setLang(l) }, l === 'en' ? 'EN' : 'हिन्दी')));
-  const role = h('div', { class: 'rolesw' }, h('label', { for: 'roleSel', class: 'rolesw-l' }, LL('Workspace', 'कार्यक्षेत्र')), U.select('roleSel', Object.keys(NAV).map(r => [r, t('role.' + r)]), ui.role, v => ctx.setRole(v), t('role.label')));
-  return SH.header(ctx, { prefs: () => prefs, markSeen: ctx.markSeen, setPref: ctx.setPref, session: SSO.get(), last: SSO.last(), exit: ctx.exitPersona, restore: ctx.restorePersona }, { brand, mode: modeSwitch(), lang, role });
+  const role = ctx.officer ? null : h('div', { class: 'rolesw' }, h('label', { for: 'roleSel', class: 'rolesw-l' }, LL('Workspace', 'कार्यक्षेत्र')), U.select('roleSel', Object.keys(NAV).map(r => [r, t('role.' + r)]), ui.role, v => ctx.setRole(v), t('role.label')));
+  return SH.header(ctx, { prefs: () => prefs, markSeen: ctx.markSeen, setPref: ctx.setPref, session: SSO.get(), last: SSO.last(), exit: ctx.exitPersona, restore: ctx.restorePersona }, { brand, mode: ctx.officer ? null : modeSwitch(), lang, role });
 }
 function nav() {
   const t = ctx.t, mode = modeOf(ui.route) === 'evidence' ? 'evidence' : 'ops', wide = !(g.matchMedia && g.matchMedia('(max-width:768px)').matches);
-  const nT = SD.taskInbox(store.getState(), ui.role).length, link = r => h('a', { href: '#/' + r, class: 'navlink', 'data-route': r, 'aria-current': ui.route === r ? 'page' : null, onclick: e => { e.preventDefault(); ctx.nav(r); } }, t('nav.' + r), (r === 'work' || r === 'inbox') && nT ? h('span', { class: 'nbadge', 'aria-label': nT + ' ' + LL('open tasks', 'खुले कार्य') }, nT) : null);
-  const groups = GROUPS[mode].map(([en, hi, rs], gi) => { const mine = rs.filter(r => NAV[ui.role].includes(r)); if (!mine.length) return null; const key = mode + gi, open = wide ? !ui.navClosed.has(key) : mine.includes(ui.route) || ui.navOpen.has(key);
+  const off = ctx.officer, nT = SD.taskInbox(store.getState(), ui.role).filter(ctx.inScope).length, link = r => h('a', { href: '#/' + r, class: 'navlink', 'data-route': r, 'aria-current': ui.route === r ? 'page' : null, onclick: e => { e.preventDefault(); ctx.nav(r); } }, t('nav.' + r), (r === 'work' || r === 'inbox') && nT ? h('span', { class: 'nbadge', 'aria-label': nT + ' ' + LL('open tasks', 'खुले कार्य') }, nT) : null);
+  const groups = GROUPS[mode].map(([en, hi, rs], gi) => { const mine = rs.filter(r => NAV[ui.role].includes(r) && (!off || off.nav.includes(r))); if (!mine.length) return null; const key = mode + gi, open = wide ? !ui.navClosed.has(key) : mine.includes(ui.route) || ui.navOpen.has(key);
     return h('details', { class: 'ngroup', open: open || null, 'data-group': key, ontoggle: e => { if (e.target.open) { ui.navOpen.add(key); ui.navClosed.delete(key); } else { ui.navOpen.delete(key); ui.navClosed.add(key); } } }, h('summary', {}, LL(en, hi)), mine.map(link)); }).filter(Boolean);
   const per = SSOD.byRole(ui.role), tours = h('div', { class: 'ntours' }, h('strong', {}, LL('Optional guides', 'वैकल्पिक मार्गदर्शन')), h('button', { class: 'link', id: 'nav-day', type: 'button', onclick: () => URV.day && URV.day.start(ctx) }, LL('Guided working day', 'कार्य-दिवस मार्गदर्शन')), h('button', { class: 'link', id: 'nav-tour', type: 'button', onclick: () => ctx.goAny('story') }, LL('90-second tour', '90 सेकंड की यात्रा')));
-  const idc = h('div', { class: 'nid', id: 'nav-id' }, h('small', {}, LL('Working as', 'कार्यरत भूमिका')), h('strong', {}, per ? (langNow() === 'hi' ? per.hi : per.en) : ui.role), h('small', {}, SSO.get() ? LL('Simulated session', 'सिमुलेटेड सत्र') : LL('No persona selected', 'कोई पात्र नहीं चुना')));
-  return h('nav', { class: 'nav', 'aria-label': t('nav.aria') }, h('details', { class: 'navwrap', open: wide || null }, h('summary', { class: 'navsum' }, '☰ ', LL('Menu', 'मेन्यू'), ' · ', t('nav.' + ui.route)), idc, groups, tours));
+  const idc = off ? h('div', { class: 'nid nid-off', id: 'nav-id' }, h('small', {}, LL('Signed in (simulated)', 'साइन-इन (सिमुलेटेड)')), h('strong', {}, LL(off.name[0], off.name[1])), h('small', {}, LL(off.desig[0], off.desig[1])), h('small', { class: 'nid-j' }, LL(off.juris.label[0], off.juris.label[1])), h('button', { class: 'link', id: 'nav-switch', type: 'button', onclick: () => ctx.goAny('access') }, LL('Switch officer', 'अधिकारी बदलें')))
+    : h('div', { class: 'nid', id: 'nav-id' }, h('small', {}, LL('Working as', 'कार्यरत भूमिका')), h('strong', {}, per ? (langNow() === 'hi' ? per.hi : per.en) : ui.role), h('small', {}, SSO.get() ? LL('Simulated session', 'सिमुलेटेड सत्र') : LL('No persona selected', 'कोई पात्र नहीं चुना')));
+  return h('nav', { class: 'nav', 'aria-label': t('nav.aria') }, h('details', { class: 'navwrap', open: wide || null }, h('summary', { class: 'navsum' }, '☰ ', LL('Menu', 'मेन्यू'), ' · ', t('nav.' + ui.route)), idc, groups, off ? null : tours));
 }
 function footer() {
   const t = ctx.t, l = ui.legacyResult, b = ui.build;
@@ -155,13 +181,14 @@ function restoreUI(c, keepScroll) {
   if (keepScroll) g.scrollTo(0, c.y);
 }
 function render(navigated) {
-  const cap = captureUI(), root = document.getElementById('app'), view = URV.views[ui.route];
+  applyJurisdiction(); const cap = captureUI(), root = document.getElementById('app'), view = URV.views[ui.route];
   document.documentElement.lang = langNow(); ctx.filters = ui.filters; ctx.sel = ui.sel;
   let body; try { body = view ? view(ctx) : h('p', {}, '?'); } catch (e) { console.error(e); body = h('div', { class: 'status bad', role: 'alert', id: 'view-error' }, h('p', {}, ctx.t('error.view') + ' ' + e.message), h('p', { class: 'hint' }, LL('Nothing was lost: your simulation is unchanged.', 'कुछ खोया नहीं: आपका सिमुलेशन जस का तस है।')), h('div', { class: 'row' }, h('button', { class: 'btn', id: 'view-retry', type: 'button', onclick: () => render() }, LL('Try again', 'फिर कोशिश करें')), h('a', { class: 'btn sec', id: 'view-home', href: '#/command' }, LL('Back to the command centre', 'कमान केंद्र पर लौटें')))); }
   document.body.dataset.mode = modeOf(ui.route); document.body.dataset.route = ui.route;
-  document.body.classList.toggle('text-large', prefs.textSize === 'large'); document.body.classList.toggle('dens-compact', prefs.density === 'compact');
+  document.body.classList.toggle('work-mode', workMode()); document.body.classList.toggle('gateway', GATEWAY.includes(ui.route)); document.body.classList.toggle('text-large', prefs.textSize === 'large'); document.body.classList.toggle('dens-compact', prefs.density === 'compact');
   if (FULL.includes(ui.route)) { const sb = URV.evalUI && URV.evalUI.sessionBar(ctx); root.replaceChildren(stageBar(), ...(sb ? [sb] : []), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route + ' stage' }, body), h('footer', { class: 'stagefoot', role: 'contentinfo' }, modeSwitch(), h('span', { class: 'hint' }, ctx.t('foot.notice')))); }
-  else root.replaceChildren(...banner(), header(), SH.contextBar(ctx, { prefs: () => prefs }), h('div', { class: 'shell' }, nav(), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route }, h('h1', { id: 'viewTitle' }, ctx.t('nav.' + ui.route)), body)), footer());
+  else if (GATEWAY.includes(ui.route)) root.replaceChildren(...banner(), gatewayTop(), h('main', { id: 'main', tabindex: '-1', class: 'view view-access gw-main' }, body), footer());
+  else root.replaceChildren(...banner(), header(), SH.contextBar(ctx, { prefs: () => prefs }), h('div', { class: 'shell' }, nav(), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route }, h('h1', { id: 'viewTitle' }, ctx.officer && ui.route === 'work' ? LL(ctx.officer.app[0], ctx.officer.app[1]) : ctx.t('nav.' + ui.route)), body)), footer());
   document.title = ctx.t('nav.' + ui.route) + ' · RAJ-URVARA AI';
   ['mapslot-cc', 'mapslot-full', 'mapslot-fg', 'mapslot-tw'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg' || id === 'mapslot-tw') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
   if (URV.assistantUI) URV.assistantUI.mount(ctx);

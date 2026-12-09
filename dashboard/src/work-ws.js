@@ -8,8 +8,8 @@ const val = id => { const el = document.getElementById(id); return el ? el.value
 const q3 = LM.q3;
 const dist = ctx => { const s = ctx.state(); return s.districts[ctx.sel.district] ? ctx.sel.district : 'JAI'; };
 const dname = (ctx, id) => P.distName(ctx, id);
-const tasksOf = (ctx, type, n) => Object.values(ctx.state().tasks).filter(x => x.status === 'OPEN' && x.type === type).slice(0, n || 3);
-const distPick = ctx => { const s = ctx.state(); return h('div', { class: 'row' }, U.field(ctx.t('fgw.level.district'), U.select('ws-district', Object.values(s.districts).map(x => [x.id, ctx.lang === 'hi' ? x.hi : x.name]), dist(ctx), v => ctx.setFilter('district', v)))); };;
+const tasksOf = (ctx, type, n) => Object.values(ctx.state().tasks).filter(x => x.status === 'OPEN' && x.type === type && ctx.inScope(x)).slice(0, n || 3);
+const distPick = ctx => { const s = ctx.state(); if (ctx.officer && ctx.officer.juris.district) return h('div', { class: 'row' }, U.field(ctx.t('fgw.level.district'), h('span', { class: 'ctx-lock', id: 'ws-district-lock', title: ctx.lang === 'hi' ? 'आपके अधिकार-क्षेत्र द्वारा तय' : 'Fixed by your assigned jurisdiction' }, '🔒 ' + (ctx.lang === 'hi' ? s.districts[ctx.officer.juris.district].hi : s.districts[ctx.officer.juris.district].name)))); return h('div', { class: 'row' }, U.field(ctx.t('fgw.level.district'), U.select('ws-district', Object.values(s.districts).map(x => [x.id, ctx.lang === 'hi' ? x.hi : x.name]), dist(ctx), v => ctx.setFilter('district', v)))); };;
 const go = (ctx, r, label, id) => h('button', { class: 'btn sec', id, type: 'button', onclick: () => ctx.nav(r) }, label);
 const sec = (ctx, key, en, hi) => ctx.lang === 'hi' ? hi : en;
 
@@ -62,12 +62,12 @@ function warehouse(ctx) {
 
 /* DEALER: own shelf, incoming authorised deliveries, bookings, count, farmer enquiries. */
 function dealer(ctx) {
-  const L = (en, hi) => sec(ctx, 0, en, hi), s = ctx.state(), d = dist(ctx), ds = Object.values(s.nodes).filter(n => n.type === 'dealer' && n.districtId === d), me = ds.find(n => n.id === local.dealer) || ds[0];
+  const L = (en, hi) => sec(ctx, 0, en, hi), s = ctx.state(), d = dist(ctx), ds = Object.values(s.nodes).filter(n => n.type === 'dealer' && n.districtId === d && (!ctx.officer || !ctx.officer.juris.dealer || n.id === ctx.officer.juris.dealer)), me = ds.find(n => n.id === local.dealer) || ds[0];
   if (!me) return [distPick(ctx)];
   const gr = ctx.filters.grade || 'DAP', free = E.shelfFree(s, me.id, gr), pick = h('div', { class: 'row' }, U.field(ctx.t('fgw.level.district'), U.select('ws-district', Object.values(s.districts).map(x => [x.id, ctx.lang === 'hi' ? x.hi : x.name]), d, v => { local.dealer = null; ctx.setFilter('district', v); })),
     U.field(L('My shop', 'मेरी दुकान'), U.select('ws-dealer', ds.map(n => [n.id, ctx.lang === 'hi' ? n.hi : n.name]), me.id, v => { local.dealer = v; ctx.render(); })));
   const sr = s.serviceRequests[d] || {};
-  return [pick,
+  return [ctx.officer && ctx.officer.juris.dealer ? h('div', { class: 'row' }, distPick(ctx), U.field(L('My shop', 'मेरी दुकान'), h('span', { class: 'ctx-lock', id: 'ws-dealer-lock' }, '🔒 ' + (ctx.lang === 'hi' ? me.hi : me.name)))) : pick,
     h('div', { class: 'tiles' }, tile(L('Traced shelf', 'ट्रेस शेल्फ'), q3(E.shelfOf(s, me.id, gr)) + ' t', gr), tile(L('Booked by farmers', 'किसानों द्वारा बुक'), q3(E.bookedOpen(s, me.id, gr)) + ' t'), tile(L('Free to book', 'बुक योग्य'), q3(free) + ' t', Math.max(0, Math.floor(free / E.BAG_T + 1e-9)) + ' ' + L('bags', 'बोरियाँ')), tile(L('Reported (own figure)', 'बताया (अपना आँकड़ा)'), q3((s.dealerStock[me.id] || {})[gr] || 0) + ' t')),
     panel(L('Incoming authorised deliveries', 'आने वाली स्वीकृत खेप'), h('div', {}, h('p', { class: 'hint' }, L('Check the goods, then accept all, part or none. A short or damaged quantity needs a written reason and goes back to the warehouse.', 'माल जाँचें, फिर पूरा, कुछ या कुछ भी स्वीकार न करें। कम या खराब मात्रा का कारण लिखना ज़रूरी है और वह गोदाम को लौटती है।')), LM.deliveryTable(ctx, x => x.to === me.id, { limit: 8 })), { id: 'ws-in', class: 'wide' }),
     panel(L('Shelf count and reconciliation', 'शेल्फ गिनती और मिलान'), h('div', {}, h('p', { class: 'hint' }, L('Enter what you physically counted. The difference is recorded as an adjustment, never hidden. You cannot count below open bookings.', 'जो गिना वह दर्ज करें। अंतर समायोजन के रूप में दर्ज होता है, छिपता नहीं। खुली बुकिंग से कम नहीं गिन सकते।')), LM.shelfTable(ctx, d, { count: true })), { id: 'ws-count', class: 'wide' }),

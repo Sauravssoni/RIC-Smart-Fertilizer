@@ -1,0 +1,67 @@
+/* RajSSO Integration Sandbox gateway and the signed-in officer workspace. Navy, ivory and teal; Devanagari-safe line heights.
+ * No government emblem, no stock imagery: monogram avatars and plain geometry only. */
+/* ---------- gateway shell ---------- */
+body.gateway{background:var(--bg)}
+.gw-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding:10px 20px;background:var(--navy);color:#fff;border-bottom:3px solid var(--teal)}
+.gw-brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;min-width:0}
+.gw-brand .logo,.gw-top .logo{width:42px;height:42px;flex:none;background:transparent;border-radius:0;padding:0}
+.gw-brand strong{display:block;font-size:1.02rem;letter-spacing:.015em;line-height:1.3}
+.gw-brand small{display:block;font-size:.74rem;color:#c9d9e8;line-height:1.4}
+.gw-nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.gw-link{color:#fff;font-size:.9rem;text-underline-offset:3px;min-height:40px;display:inline-flex;align-items:center}
+.gw-top .seg-b{min-height:36px;padding:2px 12px}
+.gw-main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
+/* hero */
+.gw-hero{margin:18px 0 22px;padding:30px clamp(18px,4vw,44px);border-radius:16px;color:#fff;border:0;border-left:0;
+  background:radial-gradient(900px 340px at 88% -10%,rgba(0,166,150,.38),transparent 62%),linear-gradient(135deg,#0b2e4f 0%,#123f69 62%,#0b3a52 100%);box-shadow:0 10px 30px rgba(11,46,79,.22)}
+.gw-hero-in{max-width:860px}
+.gw-hero .sso-k{margin:0 0 8px;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:#bfe4df;font-weight:700}
+.gw-hero .sso-t{margin:0 0 10px;font-size:clamp(1.6rem,3.6vw,2.35rem);line-height:1.2;color:#fff}
+.gw-hero .sso-t [lang=en]{display:block}.gw-hero .sso-t .sso-t2{display:block;margin-top:6px;font-size:.62em;font-weight:600;color:#d7e6f2;line-height:1.55}
+.gw-lead{margin:0 0 16px;font-size:1rem;line-height:1.65;color:#e6eef6;max-width:70ch}
+.gw-hero .sso-warn{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:#fff7e0;color:#4d3300;border:1px solid #d9a441;line-height:1.55;font-size:.92rem}
+.gw-hero .sso-warn strong{color:#3b2700}
+.gw-hero .sso-st{margin:0 0 14px;color:#e6eef6;font-size:.92rem;line-height:1.55}.gw-hero .sso-st strong{color:#fff}
+.gw-cta{gap:10px;flex-wrap:wrap}
+.gw-primary{background:#fff;color:var(--navy);border:2px solid #fff;font-weight:700;min-height:46px}.gw-primary:hover{background:#e1f2ef}
+.gw-ghost{background:transparent;color:#fff;border:2px solid #9fb8cf;min-height:46px}.gw-ghost:hover{background:rgba(255,255,255,.12)}
+.gw .btn:focus-visible,.gw-link:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+/* sections */
+.gw .sso-sec{background:var(--ivory);border:1px solid var(--line);border-radius:14px;padding:20px clamp(14px,3vw,26px);margin:0 0 20px}
+.gw .sso-sh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-bottom:6px}.gw .sso-sh h2{margin:0;font-size:1.18rem;color:var(--navy)}
+.gw .sso-sec.prop{border-style:dashed;border-color:#b79a55;background:#fffaf0}
+/* officer seat cards */
+.ocs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px;list-style:none;margin:14px 0;padding:0}
+.oc{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(11,46,79,.07);min-width:0}
+.oc:hover{box-shadow:0 8px 22px rgba(11,46,79,.16);border-top-color:var(--teal)}
+.oc.on{border-top-color:var(--teal);outline:2px solid var(--teal)}.oc.ro{border-top-style:dotted}
+.oc-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
+.oc-av,.ofc-av{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--navy2),var(--teal));color:#fff;font-weight:700;font-size:1.25rem;line-height:1;flex:none}
+.oc h3{margin:0;font-size:1.05rem;line-height:1.35;color:var(--ink)}.oc-des{margin:2px 0 0;font-size:.88rem;line-height:1.5;color:var(--navy2);font-weight:600}
+.oc-lvl{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--teal-d);background:var(--teal-bg);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.oc-unit{margin:0}.oc-ids{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.ofc-chip{display:inline-flex;align-items:baseline;gap:4px;font-size:.78rem;line-height:1.45;background:#eef2f5;color:var(--ink);border-radius:8px;padding:3px 9px;border:1px solid #d5dde3}
+.ofc-chip small{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:700}
+.ofc-chip.j{background:var(--teal-bg);border-color:#a9d6cf;color:#00403a}.ofc-chip.j::before{content:"";width:8px;height:8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--teal);align-self:center;margin-right:2px}
+.ofc-chip.w{background:var(--amber-bg);border-color:#e3c27a;color:#5a3700}
+.oc-open{margin:2px 0;font-size:.88rem;line-height:1.55}.pc-can{margin:0;font-size:.84rem;line-height:1.55;color:var(--ink)}
+.oc-no{font-size:.84rem;line-height:1.5}.oc-no summary{cursor:pointer;color:var(--navy2);font-weight:600;min-height:32px;display:flex;align-items:center}.oc-no ul{margin:4px 0 0;padding-left:18px}
+.oc-act{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:6px}.oc-act .btn{width:100%;min-height:44px;justify-content:center}
+/* signed-in officer workspace */
+.ofc{background:linear-gradient(180deg,#fff,#f6f9fb);border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:12px;padding:16px clamp(14px,2.4vw,22px);margin-bottom:16px;display:grid;gap:10px}
+.ofc-id{display:flex;align-items:center;gap:14px}.ofc-av{width:54px;height:54px;font-size:1.4rem}
+.ofc-n{margin:0;font-size:1.25rem;line-height:1.35;color:var(--navy)}.ofc-d{margin:2px 0 0;font-weight:600;color:var(--navy2);line-height:1.5}.ofc .hint{margin:2px 0 0}
+.ofc-meta{display:flex;flex-wrap:wrap;gap:8px}.ofc-entry{margin:0;font-size:.95rem;line-height:1.6;color:var(--ink)}
+.ofc-tiles{margin:2px 0}.ofc-perm p{margin:0 0 4px;line-height:1.55}.ofc-perm details{margin-top:4px}.ofc-perm summary{cursor:pointer;color:var(--navy2);font-weight:600;min-height:32px;display:flex;align-items:center}
+/* jurisdiction lock */
+.ctx-lock{display:inline-flex;align-items:center;min-height:44px;padding:4px 12px;border:1px dashed #7a9aa0;border-radius:8px;background:var(--teal-bg);color:#00403a;font-weight:600;font-size:.9rem}
+/* working mode: the application of one officer, not an evaluator presentation */
+body.work-mode .apphdr .ah-1{padding-bottom:0}
+.nid-off{display:grid;gap:2px}.nid-off .nid-j{color:var(--teal-d);font-weight:600}.nid-off .link{justify-self:start;min-height:36px;margin-top:2px}
+.id-off .id-j{margin:4px 0}
+@media (max-width:700px){
+  .gw-top{padding:8px 12px}.gw-hero{padding:22px 16px;border-radius:12px}.gw-main{padding:0 10px 32px}
+  .oc-top{grid-template-columns:auto minmax(0,1fr)}.oc-lvl{grid-column:1/-1;justify-self:start}
+  .gw-cta .btn{width:100%}
+}
+@media (prefers-reduced-motion:no-preference){.oc{transition:box-shadow .15s,border-top-color .15s}}

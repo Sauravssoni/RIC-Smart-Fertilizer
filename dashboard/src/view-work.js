@@ -6,12 +6,26 @@ const V = g.URV.views = g.URV.views || {}, U = g.URV.ui, P = g.URV.parts, E = g.
 const { h, nf0, badge, panel, table, tile, fmtMin } = U;
 const local = { district: null, lotReason: '', lotRef: '' };
 
+/** Head of a signed-in (simulated) officer's workspace: who, where, what they may do, and the figures they read first. */
+function officerHead(ctx, can, cant) {
+  const off = ctx.officer; can = can.filter(a => !(off.hideCan || []).includes(a)); /* the dealer's legacy transfer permission stays in the engine so old logs replay, but is not this seat's work */
+  const O = g.URV.officers, i = ctx.lang === 'hi' ? 1 : 0, L = (en, h2) => (i ? h2 : en), t = ctx.t;
+  const brief = O.briefing(ctx.state(), ctx.role, ctx.filters.grade || 'DAP'), chip = (k, v, cls) => h('span', { class: 'ofc-chip' + (cls ? ' ' + cls : '') }, h('small', {}, k), ' ', v);
+  return h('section', { class: 'ofc', id: 'wk-head', 'aria-label': L('Officer workspace', 'अधिकारी कार्यक्षेत्र') },
+    h('div', { class: 'ofc-id' }, h('span', { class: 'ofc-av', 'aria-hidden': 'true' }, off.name[i].slice(0, 1)), h('div', {}, h('h2', { class: 'ofc-n' }, off.name[i]), h('p', { class: 'ofc-d' }, off.desig[i]), h('p', { class: 'hint' }, off.unit[i]))),
+    h('div', { class: 'ofc-meta' }, chip(L('Jurisdiction', 'अधिकार-क्षेत्र'), off.juris.label[i], 'j'), chip(L('Fictional seat', 'काल्पनिक सीट'), off.ref), chip(L('Session', 'सत्र'), L('Simulated, this browser only', 'सिमुलेटेड, केवल इस ब्राउज़र में'), 'w')),
+    h('p', { class: 'ofc-entry' }, off.entry[i]),
+    brief.length ? h('div', { class: 'tiles ofc-tiles', id: 'wk-brief' }, brief.map(b => tile(i ? b.hi : b.en, b.v, b.sub))) : null,
+    h('div', { class: 'ofc-perm' }, h('p', {}, h('strong', {}, L('Can: ', 'कर सकता है: ')), can.length ? can.map(a => t('act.' + a)).join(' · ') : L('read only, no operational actions', 'केवल देखना, कोई संचालन कार्रवाई नहीं')),
+      h('details', { class: 'hint' }, h('summary', {}, L('What this seat cannot do', 'यह सीट क्या नहीं कर सकती')), h('ul', {}, off.cannot.map(c => h('li', {}, c[i]))), h('p', {}, L('Also refused by the engine for this role: ', 'इस भूमिका के लिए इंजन द्वारा अस्वीकृत: ') + cant.map(a => t('act.' + a)).join(' · ')))));
+}
+
 V.work = function (ctx) {
   const t = ctx.t, st = ctx.state(), role = ctx.role, hi = ctx.lang === 'hi', L = (en, h2) => hi ? h2 : en, gr = ctx.filters.grade || 'DAP';
   const dn = id => P.distName(ctx, id), rows = E.districtRows(st, gr, 1), by = id => rows.find(r => r.districtId === id);
-  const open = Object.values(st.tasks).filter(x => x.status === 'OPEN' && x.ownerRole === role);
+  const open = Object.values(st.tasks).filter(x => x.status === 'OPEN' && x.ownerRole === role && ctx.inScope(x));
   const can = Object.keys(E.ACTIONS).filter(a => E.ACTIONS[a].roles.includes(role)), cant = Object.keys(E.ACTIONS).filter(a => !E.ACTIONS[a].roles.includes(role));
-  const head = panel(t('role.' + role), h('div', {}, h('p', { class: 'hint' }, t('role.previewNote')),
+  const head = ctx.officer ? officerHead(ctx, can, cant) : panel(t('role.' + role), h('div', {}, h('p', { class: 'hint' }, t('role.previewNote')),
     h('p', {}, h('strong', {}, L('Can: ', 'कर सकता है: ')), can.length ? can.map(a => t('act.' + a)).join(' · ') : L('read only, no operational actions', 'केवल देखना, कोई संचालन कार्रवाई नहीं')),
     h('details', { class: 'hint' }, h('summary', {}, L('What this role cannot do', 'यह भूमिका क्या नहीं कर सकती')), h('p', {}, cant.map(a => t('act.' + a)).join(' · ')))), { id: 'wk-head' });
   const tasks = panel(L('My open tasks', 'मेरे खुले कार्य') + ' (' + open.length + ')', open.length ? open.slice(0, 8).map(x => P.taskCard(ctx, x)) : h('p', { class: 'empty' }, t('empty.tasks')), { id: 'wk-tasks', class: 'wide' });

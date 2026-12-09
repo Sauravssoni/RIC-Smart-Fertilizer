@@ -119,6 +119,7 @@ async function main() {
     await require('./browser-v3.cjs')({ T, eq, truthy, go, role, play });
     await require('./browser-v4.cjs')({ T, eq, truthy, go, role, play, VIEWPORTS });
     await require('./browser-v5.cjs')({ T, eq, truthy, go, role, play, VIEWPORTS });
+    await require('./browser-v6.cjs')({ T, eq, truthy, go, role, play, VIEWPORTS });
     await T('farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice', 'mobile390', async (p, c, o) => {
       await role(p, 'farmer'); await p.waitForSelector('#fa-input'); eq(await p.evaluate(() => document.documentElement.lang), 'hi');
       await p.fill('#fa-input', 'मुझे 2 बोरी यूरिया चाहिए'); await p.click('#fa-go'); await p.waitForSelector('#fa-confirm'); truthy(/100/.test(await p.textContent('#fa-confirm')), '2 bags = 100 kg shown for confirmation'); await o.shot('farmer-confirm');

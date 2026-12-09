@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "scope": "live-deployment",
+ "url": "https://urvara.syntheontech.com/dashboard/",
+ "deployedCommit": "08219d5ffe75da0c96cf11332f60b828765ec401",
+ "codeCommit": "9cf0531721511f2dee38ab547b1168efe0923093",
+ "branch": "slic-2026-12-07-assurance",
+ "previousCommit": "ee228794f1e5810912b9bcac70abb05f0e76a709",
+ "generatedAt": "2026-12-09T14:15:00Z",
+ "browser": {
+  "command": "BASE_URL=https://urvara.syntheontech.com node tests/browser.cjs",
+  "engines": ["chromium", "webkit"],
+  "checksPerRun": 192,
+  "run1": {"passed": 191, "failed": 1, "note": "the one failure was page.goto net::ERR_TIMED_OUT at /dashboard/ (chromium mobile390, touch phone en: new views and every persona workspace fit the screen); no assertion failed. The harness single-retry matches only Playwright 'Timeout' messages, so this network-level timeout was not retried automatically."},
+  "rerun": {"passed": 2, "failed": 0, "note": "targeted rerun on chromium against the public domain passed (the en and hi variants of that test)"},
+  "interpretation": "All 192 checks (96 per engine, including the eleven journeys in tests/browser-v6.cjs) passed on the public domain at this commit at least once. The single non-pass in the first run was a page-load network timeout, recorded here rather than hidden. evidence/browser-results-live-deployment.json is the first run (191/192)."
+ },
+ "anonymousHttp": {
+  "/": 200, "/dashboard/": 200,
+  "/dashboard/build.json": "200, commit 08219d5ffe75, branch slic-2026-12-07-assurance",
+  "/dashboard/legacy/": 200, "/dashboard/jury": "200 (one transient client error 000, then 200 three times)",
+  "/dashboard/src/officers.js": 200, "/dashboard/src/gateway.css": 200, "/dashboard/src/engine.js": "200, contains RULES",
+  "/dashboard/test-report.json": "200, commit 9cf0531, 335 checks, 0 failed",
+  "/api/voice/capabilities": "200, available, saves_recordings false",
+  "docs, evidence, tests, handover, .git, CLAUDE.md": 404
+ },
+ "headers": ["strict-transport-security", "x-content-type-options: nosniff", "referrer-policy: strict-origin-when-cross-origin"],
+ "filesIdenticalToRepository": "88 files in the rebuilt dist: 81 byte-identical at their literal paths; 6 clean-URL pages (/, /dashboard/, /dashboard/legacy/, /dashboard/jury, /dashboard/pilot-research, /dashboard/slic) byte-identical at their clean URLs; dashboard/build.json differs only by its deploy-time stamp (branch and env) and was verified to name this commit.",
+ "preview": {"deployment": "ric-smart-fertilizer-c5q7id58s-okiol.vercel.app", "liveChecks": "13/13", "filesIdenticalToRepository": "78/78"},
+ "sourceHarness": {"report": "335/335 at 9cf0531", "browserChecks": "192 (96 per engine)", "nodeSuites": "143 node and python checks, including 16 officer-seat and 8 shelf-hold tests; run-all now fails if any tests/*.test.cjs is unregistered"},
+ "notVerified": [
+  "Physical Safari, iPhone, iPad and the real WhatsApp in-app browser, and real microphone capture, were not tested.",
+  "Hindi has had no professional language review.",
+  "Jurisdiction is enforced in the browser UI layer with the engine role table as backstop; there is no server-side access control.",
+  "Rule set 2 (quality holds on shelves) applies only to events recorded from this release on; older logs replay under their original rules."
+ ],
+ "rollback": "revert on slic-2026-12-07-assurance to ee22879 (then 0baaec7, 5fa0af2); no force push needed"
+}

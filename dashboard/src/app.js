@@ -2,10 +2,10 @@
 (function (g) {
 'use strict';
 const URV = g.URV, U = URV.ui, { h } = U, E = URV.engine, SC = URV.scenarios, I = URV.i18n, M = URV.map, H = URV.hash, S = URV.seed;
-const ROUTES = ['command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer', 'twin', 'home', 'story'];
+const ROUTES = ['command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock', 'models', 'pilot', 'assurance', 'farmer', 'twin', 'home', 'story', 'access'];
 /* Three experiences in one application. Evaluator: full-screen, no operations shell (home, story). Operations centre: the working
  * application. Technical evidence: architecture, integrations, models, assurance. The routes themselves are unchanged. */
-const STAGE = ['home', 'story'], EVIDENCE = ['rails', 'sources', 'models', 'pilot', 'assurance', 'graph'];
+const STAGE = ['home', 'story', 'access'], EVIDENCE = ['rails', 'sources', 'models', 'pilot', 'assurance', 'graph'];
 const modeOf = r => (STAGE.includes(r) ? 'eval' : EVIDENCE.includes(r) ? 'evidence' : 'ops');
 const GROUPS = {
   ops: [['State intelligence', 'राज्य स्तरीय बुद्धिमत्ता', ['command', 'map']], ['Farm and nutrient intelligence', 'खेत एवं पोषक बुद्धिमत्ता', ['twin', 'graph']], ['Supply and distribution', 'आपूर्ति एवं वितरण', ['stock', 'inbox', 'activity']],
@@ -13,7 +13,7 @@ const GROUPS = {
   evidence: [['Architecture and integration', 'वास्तुकला एवं एकीकरण', ['rails', 'sources']], ['Models and science', 'मॉडल एवं विज्ञान', ['models', 'graph']], ['Pilot and governance', 'पायलट एवं शासन', ['pilot', 'assurance']]],
 };
 const NAV = { all: ROUTES, state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock'], dealer: ['work', 'activity', 'inbox', 'stock', 'map'], qc: ['work', 'activity', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'rails', 'models', 'map'], farmer: ['farmer'] };
-for (const k of Object.keys(NAV)) NAV[k] = [...new Set([...NAV[k], 'twin', 'home', 'story'])];
+for (const k of Object.keys(NAV)) NAV[k] = [...new Set([...NAV[k], 'twin', 'home', 'story', 'access'])];
 const HOME = { all: 'command', state: 'work', district: 'work', dealer: 'work', qc: 'work', research: 'work', farmer: 'farmer' };
 const ls = (() => { try { g.localStorage.setItem('urvara.t', '1'); g.localStorage.removeItem('urvara.t'); return g.localStorage; } catch (e) { return null; } })();
 const ss = (() => { try { return g.sessionStorage; } catch (e) { return null; } })();
@@ -23,6 +23,8 @@ const ui = { role: (ss && ss.getItem('urvara.slic.role')) || 'all', lang: (ls &&
 if (!ROUTES.length || !NAV[ui.role]) ui.role = 'all';
 try { Object.assign(ui.sel, JSON.parse((ss && ss.getItem('urvara.slic.sel')) || '{}')); } catch (e) { /* ignore */ }
 const langNow = () => ui.lang || 'hi';
+let persona = URV.access.load(ss, ui.role);
+const setPreviewRole = r => { ui.role = r; try { ss && ss.setItem('urvara.slic.role', r); } catch (e) {} if (persona && persona.role !== r) { persona = null; URV.access.clear(ss); } };
 const saveSel = () => { try { ss && ss.setItem('urvara.slic.sel', JSON.stringify(ui.sel)); } catch (e) { /* ignore */ } };
 
 function parseHash() {
@@ -70,8 +72,11 @@ const ctx = {
   setFilter(k, v) { ui.filters[k] = v; writeHash(); render(); },
   nav(route) { if (!NAV[ui.role].includes(route)) return; ui.route = route; writeHash(); render(true); },
   /** Open a route from a cross-link. If the previewed role cannot see it, the preview moves to the all-access role (visible in the header). */
-  goAny(route) { if (!NAV[ui.role].includes(route)) { ui.role = 'all'; ss && ss.setItem('urvara.slic.role', 'all'); } ui.route = route; writeHash(); render(true); },
-  setRole(r) { if (!NAV[r]) return; const prev = ui.role, atHome = ui.route === HOME[prev]; ui.role = r; ss && ss.setItem('urvara.slic.role', r); if (atHome || !NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
+  goAny(route) { if (!NAV[ui.role].includes(route)) { setPreviewRole('all'); } ui.route = route; writeHash(); render(true); },
+  setRole(r) { if (!NAV[r]) return; const prev = ui.role, atHome = ui.route === HOME[prev]; setPreviewRole(r); if (atHome || !NAV[r].includes(ui.route)) ui.route = HOME[r]; writeHash(); render(true); },
+  get persona() { return persona; },
+  enterPersona(id) { const p = URV.access.get(id); if (!p || !NAV[p.role] || !NAV[p.role].includes(p.route)) return false; setPreviewRole(p.role); persona = URV.access.save(ss, id); ui.route = p.route; writeHash(); render(true); return true; },
+  leavePersona() { persona = null; URV.access.clear(ss); setPreviewRole('all'); ui.route = 'access'; writeHash(); render(true); },
   setLang(l) { ui.lang = l; ls && ls.setItem('urvara.slic.lang', l); render(); },
   downloadShaFile() { const x = ui.lastExport; if (x) U.download(x.name.replace(/\.json$/, '.sha256'), x.sha + '  ' + x.name + '\n', 'text/plain'); },
   get lastExport() { return ui.lastExport; },
@@ -124,7 +129,7 @@ function nav() {
   const link = r => h('a', { href: '#/' + r, class: 'navlink', 'data-route': r, 'aria-current': ui.route === r ? 'page' : null, onclick: e => { e.preventDefault(); ctx.nav(r); } }, t('nav.' + r));
   const groups = GROUPS[mode].map(([en, hi, rs], gi) => { const mine = rs.filter(r => NAV[ui.role].includes(r)); if (!mine.length) return null; const key = mode + gi, open = wide ? !ui.navClosed.has(key) : mine.includes(ui.route) || ui.navOpen.has(key);
     return h('details', { class: 'ngroup', open: open || null, 'data-group': key, ontoggle: e => { if (e.target.open) { ui.navOpen.add(key); ui.navClosed.delete(key); } else { ui.navOpen.delete(key); ui.navClosed.add(key); } } }, h('summary', {}, LL(en, hi)), mine.map(link)); }).filter(Boolean);
-  return h('nav', { class: 'nav', 'aria-label': t('nav.aria') }, h('details', { class: 'navwrap', open: wide || null }, h('summary', { class: 'navsum' }, '☰ ', LL('Menu', 'मेन्यू'), ' · ', t('nav.' + ui.route)), groups));
+  return h('nav', { class: 'nav', 'aria-label': t('nav.aria') }, h('details', { class: 'navwrap', open: wide || null }, h('summary', { class: 'navsum' }, '☰ ', LL('Menu', 'मेन्यू'), ' · ', t('nav.' + ui.route)), groups, h('div',{class:'acx-nav'},persona?h('small',{},LL('Fictional session: ','काल्पनिक सत्र: ')+LL(persona.en,persona.hi)):null,h('a',{href:'#/access',id:'nav-access',onclick:e=>{e.preventDefault();ctx.nav('access');}},LL('RajSSO demo roles','राज एसएसओ डेमो भूमिकाएँ')))));
 }
 function footer() {
   const t = ctx.t, l = ui.legacyResult, b = ui.build;
@@ -146,7 +151,7 @@ function render(navigated) {
   document.body.dataset.mode = modeOf(ui.route); document.body.dataset.route = ui.route;
   if (STAGE.includes(ui.route)) { const sb = URV.evalUI && URV.evalUI.sessionBar(ctx); root.replaceChildren(stageBar(), ...(sb ? [sb] : []), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route + ' stage' }, body), h('footer', { class: 'stagefoot', role: 'contentinfo' }, modeSwitch(), h('span', { class: 'hint' }, ctx.t('foot.notice')))); }
   else root.replaceChildren(...banner(), header(), h('div', { class: 'shell' }, nav(), h('main', { id: 'main', tabindex: '-1', class: 'view view-' + ui.route }, h('h1', { id: 'viewTitle' }, ctx.t('nav.' + ui.route)), body)), footer());
-  document.title = ctx.t('nav.' + ui.route) + ' · RAJ-URVARA AI';
+  document.title = (ui.route === 'access' ? LL('RajSSO integration sandbox','राज एसएसओ एकीकरण प्रदर्शन') : ctx.t('nav.' + ui.route)) + ' · RAJ-URVARA AI';
   ['mapslot-cc', 'mapslot-full', 'mapslot-fg', 'mapslot-tw'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg' || id === 'mapslot-tw') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
   if (URV.assistantUI) URV.assistantUI.mount(ctx);
   if (URV.guide) URV.guide.mount(ctx);

@@ -12,7 +12,7 @@ const GROUPS = {
     ['Stakeholder services', 'हितधारक सेवाएँ', ['work', 'farmer', 'access']], ['Integration and assurance', 'एकीकरण एवं आश्वासन', ['rails', 'sources', 'assurance']]],
   evidence: [['Architecture and integration', 'वास्तुकला एवं एकीकरण', ['rails', 'sources']], ['Models and science', 'मॉडल एवं विज्ञान', ['models', 'graph']], ['Pilot and governance', 'पायलट एवं शासन', ['pilot', 'assurance']]],
 };
-const NAV = { all: ROUTES, state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock'], warehouse: ['work', 'activity', 'inbox', 'stock', 'map'], dealer: ['work', 'activity', 'inbox', 'stock', 'map'], qc: ['work', 'activity', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'rails', 'models', 'map'], farmer: ['farmer'] };
+const NAV = { all: ['work', ...ROUTES], state: ['work', ...ROUTES.filter(r => r !== 'farmer')], district: ['work', 'command', 'graph', 'rails', 'activity', 'inbox', 'sources', 'map', 'stock'], warehouse: ['work', 'activity', 'inbox', 'stock', 'map'], dealer: ['work', 'activity', 'inbox', 'stock', 'map'], qc: ['work', 'activity', 'inbox', 'stock', 'sources', 'map'], research: ['work', 'graph', 'rails', 'models', 'map'], farmer: ['farmer'] };
 for (const k of Object.keys(NAV)) NAV[k] = [...new Set([...NAV[k], 'twin', 'home', 'story', 'access', 'live'])];
 const HOME = { all: 'command', state: 'work', district: 'work', warehouse: 'work', dealer: 'work', qc: 'work', research: 'work', farmer: 'farmer' };
 const ls = (() => { try { g.localStorage.setItem('urvara.t', '1'); g.localStorage.removeItem('urvara.t'); return g.localStorage; } catch (e) { return null; } })();
@@ -146,11 +146,11 @@ function footer() {
   return h('footer', { class: 'foot', role: 'contentinfo' }, h('span', { id: 'footChecks' }, l ? t('foot.checks', { p: l.passed, n: l.total }) : ''), ' · ', h('span', { id: 'footBuild' }, t('foot.build', { c: b && b.commit ? String(b.commit).slice(0, 10) : t('foot.unstamped') })), ' · ', h('span', {}, t('foot.notice')));
 }
 function captureUI() {
-  const a = document.activeElement, vals = {}; document.querySelectorAll('#app input[id], #app textarea[id]').forEach(el => { if (el.type === 'text' || el.type === 'number' || el.tagName === 'TEXTAREA') vals[el.id] = el.value; });
+  const a = document.activeElement, vals = {}; document.querySelectorAll('#app input[id], #app textarea[id]').forEach(el => { if (el.type === 'text' || el.type === 'number' || el.tagName === 'TEXTAREA') vals[el.id] = { v: el.value, d: el.dataset.def }; });
   return { id: a && a.id, s: a && a.selectionStart, e: a && a.selectionEnd, vals, y: g.scrollY };
 }
 function restoreUI(c, keepScroll) {
-  Object.entries(c.vals).forEach(([id, v]) => { const el = document.getElementById(id); if (el && el.value !== v && (el.type === 'text' || el.type === 'number' || el.tagName === 'TEXTAREA') && !el.closest('#fa-result')) el.value = v; });
+  Object.entries(c.vals).forEach(([id, o]) => { const v = o.v, el = document.getElementById(id); /* a field whose suggested default changed (data-def) shows the new default, not a stale typed value */ if (el && el.dataset.def === o.d && el.value !== v && (el.type === 'text' || el.type === 'number' || el.tagName === 'TEXTAREA') && !el.closest('#fa-result')) el.value = v; });
   if (c.id) { const el = document.getElementById(c.id); if (el) { try { el.focus({ preventScroll: true }); if (c.s != null && el.setSelectionRange && (el.type === 'text' || el.tagName === 'TEXTAREA')) el.setSelectionRange(c.s, c.e); } catch (e) { /* ignore */ } } }
   if (keepScroll) g.scrollTo(0, c.y);
 }
@@ -166,6 +166,7 @@ function render(navigated) {
   ['mapslot-cc', 'mapslot-full', 'mapslot-fg', 'mapslot-tw'].forEach(id => { const slot = document.getElementById(id); if (!slot) return; if (!g.L) { slot.textContent = ctx.t('map.nolib'); return; } try { const m = M.get(ctx); slot.appendChild(m.el); M.refresh(ctx); setTimeout(() => { m.map.invalidateSize(); if (id === 'mapslot-fg' || id === 'mapslot-tw') { const k = [ctx.sel.district, ctx.sel.block, ctx.sel.caseId].join('|'); if (m.fitKey !== k) { m.fitKey = k; M.fit(ctx); } } }, 0); } catch (e) { console.error(e); slot.textContent = ctx.t('map.error'); } });
   if (URV.assistantUI) URV.assistantUI.mount(ctx);
   if (URV.guide) URV.guide.mount(ctx);
+  if (URV.day) URV.day.mount(ctx);
   restoreUI(cap, !navigated); if (navigated) { document.getElementById('main').focus({ preventScroll: true }); g.scrollTo(0, 0); }
 }
 async function init() {

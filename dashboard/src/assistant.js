@@ -126,7 +126,12 @@ function answerFor(state, intent, ctx) {
     case 'DOSE': return { kind: 'ABSTAIN', key: 'as.dose', p: {}, refs: [] };
     case 'STOCK': {
       if (!d) return need(); const m = E.metrics(state, d, gr, 1), dl = dealerT(state, d, gr);
-      return { kind: 'ANSWER', key: 'as.stock', p: { d: nm, gr, wh: r0(m.stock), iss: r0(m.issuable), dl: r1(dl), cover: r1(m.cover), risk: 'risk.' + m.risk }, tr: ['risk'], refs: ['warehouse', 'dealer'], facts: [`WH-${d} ${gr} on hand ${r1(m.stock)} t`, `dealers ${r1(dl)} t`] };
+      /* Three different numbers, never merged: warehouse stock, the dealers' own reported figure, and the traced shelf built from recorded dealer receipts. */
+      const dls = Object.values(state.nodes).filter(n => n.type === 'dealer' && n.districtId === d), shelf = dls.reduce((a, n) => a + E.shelfOf(state, n.id, gr), 0), free = dls.reduce((a, n) => a + E.shelfFree(state, n.id, gr), 0);
+      const flight = ((state.lm && state.lm.dtransit) || []).filter(x => x.state === 'IN_TRANSIT' && x.grade === gr && dls.some(n => n.id === x.to)).reduce((a, x) => a + x.qty, 0);
+      const lines = [{ key: shelf > 0 ? 'as.stock.shelf' : 'as.stock.shelf0', p: { sh: r1(shelf), bags: Math.max(0, Math.floor(free / E.BAG_T + 1e-9)), dl: r1(dl) } }];
+      if (flight > 0) lines.push({ key: 'as.stock.flight', p: { t: r1(flight) } });
+      return { kind: 'ANSWER', key: 'as.stock', p: { d: nm, gr, wh: r0(m.stock), iss: r0(m.issuable), dl: r1(dl), cover: r1(m.cover), risk: 'risk.' + m.risk }, lines, tr: ['risk'], refs: ['warehouse', 'dealer'], facts: [`WH-${d} ${gr} on hand ${r1(m.stock)} t`, `dealers reported ${r1(dl)} t`, `traced shelf ${r1(shelf)} t`] };
     }
     case 'DEMAND': {
       if (!d) return need(); const m = E.metrics(state, d, gr, 1);
@@ -189,7 +194,7 @@ function ask(state, text, opts = {}) {
   const farmId = opts.caseId && state.cases[opts.caseId] && state.cases[opts.caseId].districtId === d ? opts.caseId : null;
   const out = answerFor(state, intent, { d, gr, lang, grAssumed: !gradeSaid, caseId: ds.length ? null : farmId, text: t });
   if (out.clarify) return { kind: 'CLARIFY', key: out.clarify.key, p: {}, intent, lang, text: t, matched };
-  return Object.assign({ intent, district: d, districtNames: d ? { en: state.districts[d].name, hi: state.districts[d].hi } : null, grade: gr, gradeAssumed: !gradeSaid && ['STOCK', 'DEMAND', 'WHY', 'DELIVERY', 'ALLOC'].includes(intent), lang, assumed, matched, text: t }, out);
+  return Object.assign({ intent, district: d, districtNames: d ? { en: state.districts[d].name, hi: state.districts[d].hi } : null, grade: gr, role: opts.role || null, gradeAssumed: !gradeSaid && ['STOCK', 'DEMAND', 'WHY', 'DELIVERY', 'ALLOC'].includes(intent), lang, assumed, matched, text: t }, out);
 }
 
 /** Render a result to display text in `lang` using the shared dictionary. fmt(min,lang) formats simulated minutes. */
@@ -199,6 +204,7 @@ function render(I, r, lang, fmt) {
   if (r.assumed && r.assumed.fromContext) notes.push(I.t(lang, 'as.assumed.ctx', { d: (r.districtNames ? r.districtNames[lang] : r.district) }));
   else if (r.assumed && r.assumed.via) notes.push(I.t(lang, 'as.assumed.near', { via: r.assumed.via, d: (r.districtNames ? r.districtNames[lang] : r.district) }));
   if (r.gradeAssumed) notes.push(I.t(lang, 'as.assumed.grade', { gr: r.grade }));
+  if (r.role && r.district && !r.assumed) notes.push(I.t(lang, 'as.scope', { role: I.t(lang, 'role.' + r.role), d: (r.districtNames ? r.districtNames[lang] : r.district) }));
   const lines = (r.lines || []).map(l => { const p = Object.assign({}, l.p); if (l.etaMin != null && fmt) p.eta = fmt(l.etaMin, lang); return tt(l.key, p, l.tr); });
   const p0 = Object.assign({}, r.p); if (r.kind === 'CLARIFY' && r.options) p0.opts = r.options.join(', ');
   return { head: tt(r.key, p0, r.tr), lines, notes };

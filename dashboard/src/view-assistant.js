@@ -7,7 +7,7 @@ const st = { open: false, log: [], busy: false, rec: null, consent: false, vlang
 let ctxRef = null, root = null;
 const SUGG = ['as.s1', 'as.s2', 'as.s3', 'as.s4', 'as.s5', 'as.s6'];
 
-function opts(ctx) { return { district: ctx.sel.district || null, caseId: ctx.sel.caseId || null, grade: ctx.filters.grade, uiLang: ctx.lang }; }
+function opts(ctx) { return { district: ctx.sel.district || null, caseId: ctx.sel.caseId || null, grade: ctx.filters.grade, uiLang: ctx.lang, role: ctx.role }; }
 function addAnswer(ctx, q) {
   const state = ctx.state(), r = A.ask(state, q, opts(ctx)), lang = r.lang || ctx.lang, out = A.render(I, r, lang, (m, l) => U.fmtMin(m, l));
   st.log.push({ role: 'user', text: q }); st.log.push({ role: 'bot', r, out, lang, at: state.simMin });

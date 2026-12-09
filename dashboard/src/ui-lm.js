@@ -29,13 +29,13 @@ function allocForm(ctx, district) {
 
 /** Allocation ledger. The warehouse manager can dispatch part or all of an allocation; the district officer or warehouse can close the rest. */
 function allocTable(ctx, filter, opts) {
-  const L = Lc(ctx), st = ctx.state(), rows = Object.values(lmOf(ctx).allocs).filter(filter || (() => true)).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, (opts && opts.limit) || 10), nm = id => P.nodeName(ctx, id);
+  const L = Lc(ctx), sfx = (opts && opts.sfx) || '', st = ctx.state(), rows = Object.values(lmOf(ctx).allocs).filter(filter || (() => true)).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, (opts && opts.limit) || 10), nm = id => P.nodeName(ctx, id);
   const cols = [{ label: L('Allocation', 'आवंटन') }, { label: L('Dealer', 'विक्रेता') }, { label: 'Grade' }, { label: L('Authorised t', 'स्वीकृत टन'), num: true }, { label: L('Sent t', 'भेजा टन'), num: true }, { label: ctx.t('col.status') }, { label: ctx.t('col.actions') }];
   return table(cols, rows.map(a => {
     const live = a.status === 'AUTHORISED' || a.status === 'PARTIAL', rem = Math.round((a.qty - a.dispatched) * 1000) / 1000;
     return h('tr', { 'data-alloc': a.id }, h('th', { scope: 'row' }, a.id), h('td', {}, nm(a.dealerId)), h('td', {}, a.grade), h('td', { class: 'num' }, q3(a.qty)), h('td', { class: 'num' }, q3(a.dispatched)), h('td', {}, badge(ctx.t('alloc.status.' + a.status), cls(a.status))),
       h('td', {}, live ? h('div', { class: 'row tight' },
-        mayDo(ctx, 'dispatch_dealer') ? [input('ad-qty-' + a.id, 'number', { min: '0.05', step: '0.05', value: String(rem), 'aria-label': L('Tonnes to send now', 'अभी भेजने के टन') }), h('button', { class: 'btn', 'data-do': 'dispatch_dealer', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('dispatch_dealer', { allocId: a.id, qty: Number(val('ad-qty-' + a.id)) }) }, ctx.t('act.dispatch_dealer'))] : null,
+        mayDo(ctx, 'dispatch_dealer') ? [input('ad-qty-' + a.id + sfx, 'number', { min: '0.05', step: '0.05', value: String(rem), 'data-def': String(rem), 'aria-label': L('Tonnes to send now', 'अभी भेजने के टन') }), h('button', { class: 'btn', 'data-do': 'dispatch_dealer', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('dispatch_dealer', { allocId: a.id, qty: Number(val('ad-qty-' + a.id + sfx)) }) }, ctx.t('act.dispatch_dealer'))] : null,
         mayDo(ctx, 'close_allocation') ? h('button', { class: 'btn sec', 'data-do': 'close_allocation', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('close_allocation', { allocId: a.id }) }, ctx.t('act.close_allocation')) : null) : (a.releasedT ? h('small', { class: 'hint' }, L('Released back: ', 'वापस मुक्त: ') + q3(a.releasedT) + ' t') : '—')));
   }), { empty: L('No dealer allocations yet.', 'अभी कोई विक्रेता आवंटन नहीं।') });
 }
@@ -46,13 +46,15 @@ function deliveryTable(ctx, filter, opts) {
   const cols = [{ label: L('Delivery', 'खेप') }, { label: L('From → to', 'कहाँ से → कहाँ') }, { label: L('Sent t', 'भेजा टन'), num: true }, { label: L('Accepted t', 'स्वीकृत टन'), num: true }, { label: ctx.t('col.status') }, { label: ctx.t('col.actions') }];
   return table(cols, rows.map(d => h('tr', { 'data-dt': d.id }, h('th', { scope: 'row' }, d.id), h('td', {}, nm(d.from) + ' → ' + nm(d.to)), h('td', { class: 'num' }, q3(d.qty)), h('td', { class: 'num' }, d.state === 'IN_TRANSIT' ? '—' : q3(d.acceptedQty)),
     h('td', {}, badge(ctx.t('dt.status.' + d.state), cls(d.state)), d.rejectNote ? h('small', { class: 'hint' }, ' ' + d.rejectNote) : null),
-    h('td', {}, d.state === 'IN_TRANSIT' ? receiptControls(ctx, d) : '—'))), { empty: L('No deliveries yet.', 'अभी कोई खेप नहीं।') });
+    h('td', {}, d.state === 'IN_TRANSIT' ? receiptControls(ctx, d, (opts && opts.sfx) || '') : '—'))), { empty: L('No deliveries yet.', 'अभी कोई खेप नहीं।') });
 }
-function receiptControls(ctx, d) {
+/* sfx keeps element ids unique when the same delivery is shown both in the table and in a task card. */
+function receiptControls(ctx, d, sfx) {
+  sfx = sfx || '';
   const L = Lc(ctx);
   if (!mayDo(ctx, 'receive_dealer')) return h('small', { class: 'hint' }, L('Awaiting the dealer', 'विक्रेता की प्रतीक्षा'));
-  return h('div', { class: 'row tight' }, input('dr-qty-' + d.id, 'number', { min: '0', step: '0.05', max: String(d.qty), value: String(d.qty), 'aria-label': L('Tonnes accepted', 'स्वीकार किए टन') }), input('dr-note-' + d.id, 'text', { maxlength: 200, placeholder: L('Reason if short or damaged', 'कम या खराब हो तो कारण'), 'aria-label': L('Reason', 'कारण') }),
-    h('button', { class: 'btn', type: 'button', 'data-do': 'receive_dealer', 'data-dt-id': d.id, onclick: () => ctx.act('receive_dealer', { dtId: d.id, acceptQty: Number(val('dr-qty-' + d.id)), note: val('dr-note-' + d.id) }) }, ctx.t('act.receive_dealer')));
+  return h('div', { class: 'row tight' }, input('dr-qty-' + d.id + sfx, 'number', { min: '0', step: '0.05', max: String(d.qty), value: String(d.qty), 'aria-label': L('Tonnes accepted', 'स्वीकार किए टन') }), input('dr-note-' + d.id + sfx, 'text', { maxlength: 200, placeholder: L('Reason if short or damaged', 'कम या खराब हो तो कारण'), 'aria-label': L('Reason', 'कारण') }),
+    h('button', { class: 'btn', type: 'button', 'data-do': 'receive_dealer', 'data-dt-id': d.id, onclick: () => ctx.act('receive_dealer', { dtId: d.id, acceptQty: Number(val('dr-qty-' + d.id + sfx)), note: val('dr-note-' + d.id + sfx) }) }, ctx.t('act.receive_dealer')));
 }
 
 /** Three different numbers, never merged: warehouse stock, the dealer's own reported figure, and the traced shelf built from receipts. */
@@ -82,12 +84,12 @@ function dispatchCard(ctx, task) {
   const a = lmOf(ctx).allocs[task.refId], L = Lc(ctx); if (!a) return null;
   const rem = Math.round((a.qty - a.dispatched) * 1000) / 1000;
   return h('div', {}, h('p', { class: 'meta' }, L('Authorised ', 'स्वीकृत ') + q3(a.qty) + ' t ' + a.grade + ' → ' + P.nodeName(ctx, a.dealerId) + ' · ' + L('sent ', 'भेजा ') + q3(a.dispatched) + ' t · ' + L('left ', 'शेष ') + q3(rem) + ' t'),
-    allocTable(ctx, x => x.id === a.id, { limit: 1 }));
+    allocTable(ctx, x => x.id === a.id, { limit: 1, sfx: '-c' }));
 }
 function receiptCard(ctx, task) {
   const d = lmOf(ctx).dtransit.find(x => x.id === task.refId), L = Lc(ctx); if (!d) return null;
   return h('div', {}, h('p', { class: 'meta' }, d.id + ' · ' + P.nodeName(ctx, d.from) + ' → ' + P.nodeName(ctx, d.to) + ' · ' + q3(d.qty) + ' t ' + d.grade + ' · ' + d.lots.map(l => l.id).join(', ')),
-    receiptControls(ctx, d), h('small', { class: 'hint' }, L('Accepting adds to the dealer’s traced shelf. A rejected quantity goes back to the warehouse and needs a reason.', 'स्वीकार करने पर मात्रा विक्रेता की ट्रेस शेल्फ में जुड़ती है। अस्वीकृत मात्रा गोदाम को लौटती है और कारण चाहिए।')));
+    receiptControls(ctx, d, '-c'), h('small', { class: 'hint' }, L('Accepting adds to the dealer’s traced shelf. A rejected quantity goes back to the warehouse and needs a reason.', 'स्वीकार करने पर मात्रा विक्रेता की ट्रेस शेल्फ में जुड़ती है। अस्वीकृत मात्रा गोदाम को लौटती है और कारण चाहिए।')));
 }
 
 

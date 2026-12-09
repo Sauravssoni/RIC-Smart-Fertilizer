@@ -29,8 +29,8 @@ async function main() {
   for (const eng of ENGINES) {
     const browser = await launchers[eng].launch();
     async function T(name, vp, fn, opt = {}) {
-      if (arg('only') && !name.includes(arg('only'))) return;   // optional filter for quick reruns: --only "farmer view"
-      const ctx = await browser.newContext({ viewport: VIEWPORTS[vp], extraHTTPHeaders: EXTRA, acceptDownloads: true, locale: opt.locale || 'en-IN' }); if (opt.blockTiles) await ctx.route('**/tile.openstreetmap.org/**', r => r.abort()); const page = await ctx.newPage(), errs = [];
+      if (arg('only') && !arg('only').split('|').some(x => name.includes(x))) return;   // optional filter for quick reruns: --only "farmer view"
+      const ctx = await browser.newContext(Object.assign({ viewport: VIEWPORTS[vp], extraHTTPHeaders: EXTRA, acceptDownloads: true, locale: opt.locale || 'en-IN' }, opt.touch ? { isMobile: true, hasTouch: true } : {})); if (opt.blockTiles) await ctx.route('**/tile.openstreetmap.org/**', r => r.abort()); const page = await ctx.newPage(), errs = [];
       /* The product now opens in Hindi for a first-time visitor. The regression suites below were written against the English interface, so they pin it; the product-experience suite (browser-v4) opts out with { fresh: true } to test the true first visit. */
       if (!opt.fresh && !opt.keepLang) await ctx.addInitScript(() => { try { if (!localStorage.getItem('urvara.slic.lang')) localStorage.setItem('urvara.slic.lang', 'en'); } catch (e) { /* storage unavailable */ } });
       page.on('console', m => { if (m.type() === 'error' && !(opt.allowTileErrors && /Failed to load resource|ERR_/.test(m.text()))) errs.push(m.text()); }); page.on('pageerror', e => errs.push('pageerror: ' + e.message));
@@ -118,6 +118,7 @@ async function main() {
     await require('./browser-v2.cjs')({ T, eq, truthy, go, role, play });
     await require('./browser-v3.cjs')({ T, eq, truthy, go, role, play });
     await require('./browser-v4.cjs')({ T, eq, truthy, go, role, play, VIEWPORTS });
+    await require('./browser-v5.cjs')({ T, eq, truthy, go, role, play, VIEWPORTS });
     await T('farmer view (mobile, Hindi-first): confirmation, grounded answers, dose abstention, unverified voice', 'mobile390', async (p, c, o) => {
       await role(p, 'farmer'); await p.waitForSelector('#fa-input'); eq(await p.evaluate(() => document.documentElement.lang), 'hi');
       await p.fill('#fa-input', 'मुझे 2 बोरी यूरिया चाहिए'); await p.click('#fa-go'); await p.waitForSelector('#fa-confirm'); truthy(/100/.test(await p.textContent('#fa-confirm')), '2 bags = 100 kg shown for confirmation'); await o.shot('farmer-confirm');

@@ -72,6 +72,27 @@ function farm(ctx, id) {
     Q(ctx, 'decide', ['What decision does it enable?', 'इससे कौन-सा निर्णय संभव होता है?'], soilState === 'ok' ? L(ctx, ['This farm’s need is counted in the district forecast.', 'इस खेत की ज़रूरत ज़िले के पूर्वानुमान में गिनी जाती है।']) : L(ctx, ['Order a soil retest: without a fresh record the farm cannot be counted with confidence.', 'मिट्टी की दोबारा जाँच कराएँ: ताज़ा रिकॉर्ड के बिना खेत को भरोसे से नहीं गिना जा सकता।'])),
     h('p', {}, h('button', { class: 'btn link', id: 'tw-open-graph', onclick: () => ctx.goAny('graph') }, L(ctx, ['Open the full evidence graph (technical view) ›', 'पूरा साक्ष्य ग्राफ़ (तकनीकी दृश्य) खोलें ›'])))];
 }
+
+/* Live operating picture and next steps for the selection. Values are read from the shared engine state, so they move when anyone acts. */
+function live(ctx, d) {
+  const st = ctx.state(), gr = ctx.filters.grade || 'DAP', m = E.metrics(st, d, gr, 1), dls = Object.values(st.nodes).filter(n => n.type === 'dealer' && n.districtId === d);
+  const shelf = dls.reduce((a, n) => a + E.shelfOf(st, n.id, gr), 0), booked = dls.reduce((a, n) => a + E.bookedOpen(st, n.id, gr), 0), open = Object.values(st.tasks).filter(t => t.status === 'OPEN' && t.districtId === d).length;
+  const road = ((st.lm && st.lm.dtransit) || []).filter(x => x.state === 'IN_TRANSIT' && x.grade === gr && dls.some(n => n.id === x.to)).reduce((a, x) => a + x.qty, 0);
+  const f = (a, b) => nf(a, b);
+  return h('div', { class: 'tw-live', id: 'tw-live' }, h('h3', {}, L(ctx, ['Operating picture (' + gr + ')', 'संचालन चित्र (' + gr + ')'])),
+    h('ul', {}, [
+      L(ctx, ['Warehouse stock ' + f(m.stock, 0) + ' t · demand P50 ' + f(m.f.mid, 0) + ' t · cover ' + f(m.cover, 1) + ' days (' + risk(ctx, m.risk) + ')', 'गोदाम स्टॉक ' + f(m.stock, 0) + ' टन · माँग P50 ' + f(m.f.mid, 0) + ' टन · कवर ' + f(m.cover, 1) + ' दिन (' + risk(ctx, m.risk) + ')']),
+      L(ctx, ['Dealer shelf (traced from receipts) ' + f(shelf, 2) + ' t, booked ' + f(booked, 2) + ' t, on the way ' + f(road, 2) + ' t', 'विक्रेता शेल्फ (प्राप्तियों से ट्रेस) ' + f(shelf, 2) + ' टन, बुक ' + f(booked, 2) + ' टन, रास्ते में ' + f(road, 2) + ' टन']),
+      L(ctx, [open + ' open task(s) for this district', 'इस जिले के ' + open + ' खुले कार्य'])].map(x => h('li', {}, x))));
+}
+function steps(ctx, d) {
+  const b = (id, en, hi, fn) => h('button', { class: 'btn sec', id, type: 'button', onclick: fn }, L(ctx, [en, hi]));
+  return h('div', { class: 'tw-next', id: 'tw-next' }, h('h3', {}, L(ctx, ['Next steps', 'अगले कदम'])), h('div', { class: 'row' },
+    b('tw-n-inbox', 'Open the decision inbox', 'निर्णय इनबॉक्स खोलें', () => ctx.goAny('inbox')),
+    b('tw-n-alloc', 'Authorise stock for a dealer', 'विक्रेता के लिए स्टॉक स्वीकृत करें', () => { ctx.select('district', d); ctx.setRole('district'); ctx.nav('work'); }),
+    b('tw-n-stock', 'See stock and lots', 'स्टॉक और लॉट देखें', () => ctx.nav('stock')),
+    b('tw-n-graph', 'Open FarmGraph evidence', 'फार्मग्राफ साक्ष्य खोलें', () => ctx.goAny('graph'))));
+}
 function panelBody(ctx) { const s = ctx.sel; return s.caseId ? farm(ctx, s.caseId) : s.district ? district(ctx, s.district) : s.node ? district(ctx, E.distOf(s.node)) : overview(ctx); }
 
 V.twin = function (ctx) {
@@ -80,7 +101,7 @@ V.twin = function (ctx) {
     h('p', { class: 'hint tw-intro' }, L(ctx, ['Start from Rajasthan, choose a district, then a synthetic farm. Each choice shows what the evidence is, what URVARA derives and what it lets someone decide.', 'राजस्थान से शुरू करें, एक ज़िला चुनें, फिर एक काल्पनिक खेत। हर चुनाव दिखाता है कि साक्ष्य क्या है, URVARA क्या निकालती है और उससे कौन-सा निर्णय लिया जा सकता है।'])),
     picker(ctx), toggles(ctx),
     h('div', { class: 'tw-body' }, h('div', { class: 'tw-map' }, h('div', { class: 'mapslot', id: 'mapslot-tw' })),
-      h('aside', { class: 'tw-panel', id: 'tw-panel', 'aria-live': 'polite', 'aria-label': L(ctx, ['About the selection', 'चयन के बारे में']) }, h('h2', {}, ctx.sel.caseId ? ctx.sel.caseId : ctx.sel.district ? ((ctx.lang === 'hi' ? ctx.state().districts[ctx.sel.district].hi : ctx.state().districts[ctx.sel.district].name)) : L(ctx, ['Rajasthan', 'राजस्थान'])), h('dl', {}, panelBody(ctx)))),
+      h('aside', { class: 'tw-panel', id: 'tw-panel', 'aria-live': 'polite', 'aria-label': L(ctx, ['About the selection', 'चयन के बारे में']) }, h('h2', {}, ctx.sel.caseId ? ctx.sel.caseId : ctx.sel.district ? ((ctx.lang === 'hi' ? ctx.state().districts[ctx.sel.district].hi : ctx.state().districts[ctx.sel.district].name)) : L(ctx, ['Rajasthan', 'राजस्थान'])), h('dl', {}, panelBody(ctx)), ctx.sel.district || ctx.sel.caseId || ctx.sel.node ? live(ctx, ctx.sel.caseId ? ctx.state().cases[ctx.sel.caseId].districtId : ctx.sel.district || E.distOf(ctx.sel.node)) : null, ctx.sel.district || ctx.sel.caseId ? steps(ctx, ctx.sel.caseId ? ctx.state().cases[ctx.sel.caseId].districtId : ctx.sel.district) : null)),
     PV.legend(ctx));
 };
 URV.twinUI = { CAT };

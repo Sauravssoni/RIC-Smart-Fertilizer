@@ -8,6 +8,17 @@ function psi(a, b, bins = 5) {
   const lo = Math.min(...a, ...b), hi = Math.max(...a, ...b), w = (hi - lo) / bins || 1, cnt = xs => { const c = Array(bins).fill(0); xs.forEach(x => c[Math.min(bins - 1, Math.floor((x - lo) / w))]++); return c.map(v => Math.max(v, 0.5) / xs.length); };
   const pa = cnt(a), pb = cnt(b); return pa.reduce((s, p, i) => s + (pb[i] - p) * Math.log(pb[i] / p), 0);
 }
+
+/** FlowOpt, drawn from the real plans: how much each donor warehouse gives, how much it keeps as protected reserve, and what is still unserved. */
+function flowLegs(ctx) {
+  const st = ctx.state(), hi = ctx.lang === 'hi', E = g.URV.engine, P = g.URV.parts, plan = Object.values(st.plans).filter(p => !p.seed && p.status !== 'SUPERSEDED').pop();
+  if (!plan) return h('p', { class: 'empty', id: 'flow-legs' }, hi ? 'अभी कोई योजना नहीं। जब कोई जिला लक्ष्य कवर से नीचे जाता है तब FlowOpt स्टॉक की स्रोत-वार योजना बनाता है (काल्पनिक माँग-उछाल परिदृश्य चलाकर देखें)।' : 'No plan yet. FlowOpt builds a donor-by-donor plan when a district falls below target cover (run the demand-surge scenario to see one).');
+  const max = Math.max(plan.need || plan.qty || 1, 1);
+  return h('div', { id: 'flow-legs', class: 'flowlegs' }, h('p', { class: 'meta' }, plan.id + ' · ' + P.distName(ctx, plan.districtId) + ' · ' + plan.grade + ' · ' + (hi ? 'आवश्यकता ' : 'need ') + nf0(plan.need || 0) + ' t · ' + (hi ? 'पूरा किया ' : 'covered ') + nf0(plan.qty) + ' t'),
+    h('ul', { class: 'fl-bars' }, plan.legs.map(l => h('li', {}, h('span', { class: 'fl-nm' }, P.nodeName(ctx, l.from)), h('span', { class: 'fl-b', role: 'img', 'aria-label': nf0(l.q) + ' t' }, h('i', { style: 'width:' + Math.max(4, Math.round(100 * l.q / max)) + '%' })), h('span', { class: 'fl-v' }, nf0(l.q) + ' t · ' + (hi ? 'भंडार बचा ' : 'reserve kept ') + nf0(Math.round(E.dem(st, E.distOf(l.from), plan.grade).mid / 14 * E.CONST.RESERVE_DAYS)) + ' t')))),
+    plan.unserved > 0 ? h('p', { class: 'status warn', role: 'status' }, (hi ? 'अपूर्ण: ' : 'Unserved: ') + nf0(plan.unserved) + ' t. ' + (hi ? 'भंडार तोड़कर नहीं दिया गया।' : 'Reserves were not broken to cover it.')) : null,
+    h('p', { class: 'hint' }, hi ? 'वर्गीकरण: नियतात्मक नियम और गणितीय अनुकूलन (उत्पादन ML नहीं)। संख्याएँ काल्पनिक डेटा से निकली हैं।' : 'Classification: deterministic rules and mathematical optimisation (not production ML). Numbers come from synthetic data.'));
+}
 function benchChart(ctx, b) {
   const all = [...b.actual, ...b.pred, ...b.baseline, ...b.low, ...b.high], max = Math.max(...all) * 1.08, x = i => 30 + i * 440 / 25, y = v => 155 - v / max * 140, pts = a => a.map((v, i) => x(i) + ',' + y(v)).join(' ');
   return svg('svg', { viewBox: '0 0 500 180', class: 'chart', role: 'img', 'aria-label': ctx.t('mod.chart.aria') }, svg('title', {}, ctx.t('mod.chart.aria')),
@@ -37,7 +48,7 @@ V.models = function (ctx) {
     panel(t('mod.plan.title'), h('ol', { class: 'plan-list' }, plan.map(k => h('li', {}, t(k)))), { id: 'prodplan' }),
     panel(t('mod.registry'), table([{ label: t('col.component') }, { label: t('col.version') }, { label: t('col.status') }, { label: t('col.evidence') }], reg.map(r => h('tr', {}, h('th', { scope: 'row' }, trH(ctx, r[0])), h('td', {}, trH(ctx, r[1])), h('td', {}, badge(t('reg.' + r[2]), r[2] === 'SYNTHETIC_TESTED' ? 'ok' : r[2] === 'DEMO_ONLY' ? 'warn' : '')), h('td', {}, r[3]))), { dense: true, caption: t('mod.registry') }), { id: 'registry' }),
     panel(t('mod.rx.title'), h('div', {}, h('p', { class: 'status warn' }, t('mod.rx.warn')), h('div', { class: 'row' }, U.field(t('mod.rx.area'), inp('a')), U.field('N kg/ha', inp('n')), U.field('P₂O₅ kg/ha', inp('p')), U.field('K₂O kg/ha', inp('k'))), out, h('p', { class: 'hint' }, t('mod.rx.note'))), { id: 'rx' }),
-    panel(t('mod.flow.title'), h('ul', {}, ['mod.flow.1', 'mod.flow.2', 'mod.flow.3', 'mod.flow.4', 'mod.flow.5'].map(k => h('li', {}, t(k)))), { id: 'flowopt' }),
+    panel(t('mod.flow.title'), h('div', {}, flowLegs(ctx), h('ul', {}, ['mod.flow.1', 'mod.flow.2', 'mod.flow.3', 'mod.flow.4', 'mod.flow.5'].map(k => h('li', {}, t(k))))), { id: 'flowopt' }),
     panel(t('mod.nutri.title'), h('ul', {}, ['mod.nutri.1', 'mod.nutri.2', 'mod.nutri.3'].map(k => h('li', {}, t(k)))), { id: 'nutri' }),
     panel(t('lab.title'), h('div', {}, h('p', { class: 'status warn' }, t('lab.warn')), U.field(t('lab.input'), trialTa), h('button', { class: 'btn', id: 'trial-go', onclick: runTrial }, t('lab.run')), trialOut), { id: 'lab' }),
     panel(t('mod.gov.title'), h('ul', {}, ['mod.gov.1', 'mod.gov.2', 'mod.gov.3'].map(k => h('li', {}, t(k)))), { id: 'gov' }));

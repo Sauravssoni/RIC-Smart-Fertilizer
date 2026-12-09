@@ -95,3 +95,18 @@ body.dens-compact .panel{padding:8px 10px}body.dens-compact .tbl td,body.dens-co
 .lv-s.done .lv-n{background:var(--teal);color:#fff}.lv-s.next{border-color:var(--teal);box-shadow:0 0 0 2px #bfe0da}.lv-s.next .lv-n{background:var(--navy);color:#fff}.lv-s.failed{border-color:#c0392b;background:#fdf1f0}.lv-s.todo{opacity:.72}
 .lv-stream{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:.88rem}.lv-t{color:var(--mut)}
 tr.chg th,tr.chg td{background:#eef7f4;font-weight:600}.lv-farmer{font-size:1.02rem;margin:0}
+/* guided working day: a strip in the page flow, never an overlay */
+.day-card{position:sticky;top:0;z-index:26;background:#fff;border-bottom:3px solid var(--teal);padding:8px 16px 10px;box-shadow:0 4px 14px rgba(11,46,79,.12)}
+.day-prog{height:5px;background:#dfe5e2;border-radius:999px;overflow:hidden;margin-bottom:6px}.day-prog span{display:block;height:100%;background:var(--teal)}
+.day-t{margin:0 0 6px;font-size:.92rem;line-height:1.45}.day-n{display:inline-block;background:var(--navy);color:#fff;border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;margin-right:6px}
+.day-b{gap:6px;flex-wrap:wrap}.day-b .btn{min-height:40px;padding:4px 14px}
+.day-hl{outline:3px solid #f1b44c !important;outline-offset:3px;border-radius:6px;animation:dayhl 1.6s ease-in-out 3}
+@keyframes dayhl{50%{outline-color:#00796b}}@media(prefers-reduced-motion:reduce){.day-hl{animation:none}}
+@media(max-width:768px){.day-card{padding:6px 10px 8px}.day-t{font-size:.86rem}}
+/* twin: larger map, live picture, next steps */
+.tw-map .mapbox,#mapslot-tw .mapbox{height:clamp(420px,66vh,680px)}
+.tw-live,.tw-next{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.tw-live h3,.tw-next h3{margin:0 0 6px;font-size:.95rem}.tw-live ul{margin:0;padding-left:18px}.tw-next .row{gap:6px;flex-wrap:wrap}.tw-next .btn{min-height:40px}
+/* FlowOpt legs */
+.fl-bars{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px}.fl-bars li{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(80px,2fr) minmax(0,1.6fr);gap:8px;align-items:center;font-size:.86rem}
+.fl-b{height:12px;border-radius:999px;background:#e4e9e6;overflow:hidden}.fl-b i{display:block;height:100%;background:var(--teal)}
+@media(max-width:560px){.fl-bars li{grid-template-columns:minmax(0,1fr)}}

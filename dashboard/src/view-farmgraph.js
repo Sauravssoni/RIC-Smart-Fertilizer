@@ -115,7 +115,7 @@ function toolbar(ctx, st, fgm) {
   input.addEventListener('input', () => { local.q = input.value; local.results = FG.search(st, local.q, ctx.lang); paint(); }); if (local.q) paint();
   const crumb = h('nav', { class: 'crumbs', 'aria-label': t('fgw.crumb.aria') }, h('button', { class: 'link', 'data-crumb': 'state', onclick: () => ctx.clearSel() }, t('fgw.crumb.state')), ' › ',
     h('button', { class: 'link', 'data-crumb': 'district', onclick: () => ctx.selectMany({ block: null, caseId: null }) }, hi ? d.hi : d.name), ' › ', h('button', { class: 'link', 'data-crumb': 'block', onclick: () => ctx.selectMany({ caseId: null }) }, hi ? b.hi : b.name), ' › ', h('span', { 'aria-current': 'location', 'data-crumb': 'farm' }, c.id + ' · ' + (hi ? c.villageHi : c.village)));
-  return h('div', { class: 'fg-toolbar' }, crumb, h('div', { class: 'fg-controls' }, U.field(t('filters.grade'), U.select('f-grade', S.GRADES.map(x => [x, x]), ctx.filters.grade, v => ctx.setFilter('grade', v))), U.field(t('fgw.level.district'), dsel), U.field(t('fgw.pick.block'), bsel), U.field(t('fgw.pick.farm'), csel),
+  return h('div', { class: 'fg-toolbar' }, crumb, h('div', { class: 'fg-controls' }, U.field(t('fgw.level.district'), dsel), U.field(t('fgw.pick.block'), bsel), U.field(t('fgw.pick.farm'), csel),
     h('div', { class: 'field fg-searchf' }, h('label', { for: 'fg-search' }, t('fgw.search')), input, list),
     h('button', { class: 'btn sec', id: 'fg-fit', onclick: () => { g.URV.map.fit(ctx); } }, t('map.fit'))));
 }

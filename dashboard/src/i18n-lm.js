@@ -2,6 +2,7 @@
 (function (g) {
 'use strict';
 const D = {
+  'nav.access': ['RajSSO sandbox', 'राजसएसओ सैंडबॉक्स'], 'nav.live': ['Live operations replay', 'लाइव संचालन रीप्ले'],
   'role.warehouse': ['Warehouse manager', 'गोदाम प्रबंधक'], 'role.dealer': ['Fertilizer dealer', 'उर्वरक विक्रेता'],
   'act.allocate_dealer': ['Authorise dealer allocation', 'विक्रेता को आवंटन स्वीकृत करें'], 'act.dispatch_dealer': ['Dispatch to dealer', 'विक्रेता को भेजें'],
   'act.close_allocation': ['Close allocation (release the rest)', 'आवंटन बंद करें (शेष मात्रा मुक्त)'], 'act.receive_dealer': ['Record dealer receipt', 'विक्रेता के यहाँ प्राप्ति दर्ज करें'],

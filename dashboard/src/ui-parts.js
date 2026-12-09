@@ -38,7 +38,7 @@ function eventStream(ctx, limit = 10) {
     a.type === 'ENVELOPE' ? h('button', { class: 'link', onclick: () => { ctx.select('env', a.refs.envId); ctx.nav('sources'); } }, t('act.details')) : null)) : h('li', { class: 'empty' }, t('empty.events')));
 }
 function anomalyList(ctx, limit = 6, filterFn) {
-  const t = ctx.t, st = ctx.state(), rows = st.anomalies.filter(a => a.status === 'OPEN' && (!filterFn || filterFn(a))).slice(-limit).reverse(), can = ['district', 'state', 'qc', 'dealer'].includes(ctx.role);
+  const t = ctx.t, st = ctx.state(), rows = st.anomalies.filter(a => a.status === 'OPEN' && (!filterFn || filterFn(a))).slice(-limit).reverse(), can = ['district', 'state', 'qc', 'dealer', 'warehouse'].includes(ctx.role);
   return h('ul', { class: 'anoms' }, rows.length ? rows.map(a => h('li', { class: 'anom sev-' + a.severity, 'data-type': a.type },
     h('strong', {}, t('anom.' + a.type)), h('span', { class: 'hint' }, ' ' + t('anom.' + a.type + '.d', Object.assign({}, a.params, { errors: a.params && a.params.errors ? a.params.errors.join(', ') : '' }))),
     h('small', { class: 'hint' }, ' · ' + t('anom.reviewOnly') + ' · ' + a.id), can ? h('button', { class: 'link', 'data-ack': a.id, onclick: () => ctx.act('ack_anomaly', { anomId: a.id }) }, t('act.ack')) : null)) : h('li', { class: 'empty' }, t('empty.anoms')));
@@ -87,12 +87,14 @@ function taskCard(ctx, task) {
       h('button', { class: 'btn', 'data-do': 'approve_plan', onclick: () => ctx.act('approve_plan', { planId: plan.id }) }, t('act.approve_plan')),
       h('button', { class: 'btn sec', 'data-do': 'reject_plan', onclick: () => ctx.act('reject_plan', { planId: plan.id, note: val('note-' + pid) }) }, t('act.reject_plan'))))); break;
     case 'DISPATCH': { const R = E.canDispatch(st, plan), stale = R.some(x => x === 'STALE_AUTHORIZATION' || x === 'APPROVAL_EXPIRED' || x === 'RESERVE_BREACH');
-      body = h('div', {}, planCard(ctx, plan), roleGate(ctx, ['dealer'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'dispatch', disabled: R.length > 0, onclick: () => ctx.act('dispatch', { planId: plan.id }) }, t('act.dispatch')), R.length ? h('small', { class: 'hint' }, t('plan.dispatchBlocked')) : null)),
+      body = h('div', {}, planCard(ctx, plan), roleGate(ctx, ['warehouse', 'dealer'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'dispatch', disabled: R.length > 0, onclick: () => ctx.act('dispatch', { planId: plan.id }) }, t('act.dispatch')), R.length ? h('small', { class: 'hint' }, t('plan.dispatchBlocked')) : null)),
         stale ? roleGate(ctx, ['state'], h('div', { class: 'actions' }, h('button', { class: 'btn sec', 'data-do': 'revalidate_plan', onclick: () => ctx.act('revalidate_plan', { planId: plan.id }) }, t('act.revalidate_plan')))) : null); break; }
     case 'RECEIPT': { const tr = st.transit.find(x => x.id === task.refId), R = E.canReceive(st, tr);
       body = h('div', {}, h('p', { class: 'meta' }, t('transit.summary', { id: tr.id, from: nodeName(ctx, tr.from), to: nodeName(ctx, tr.to), q: nf0(tr.qty), lots: tr.lots.map(l => l.id).join(', '), eta: fmtMin(tr.etaMin, lang) })),
         R.length ? h('p', { class: 'status bad', role: 'alert', 'data-blockers': R.join(',') }, t('plan.blocked') + ' ' + R.map(r => t('reason.' + r)).join(' · ')) : null,
-        roleGate(ctx, ['dealer'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'receive', 'data-transit': tr.id, disabled: R.length > 0 && !ctx.state().offline.dealer, onclick: () => ctx.act('receive', { transitId: tr.id }) }, t('act.receive')), st.offline.dealer ? h('small', { class: 'hint' }, t('dealer.offlineWillQueue')) : null))); break; }
+        roleGate(ctx, ['warehouse', 'dealer'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'receive', 'data-transit': tr.id, disabled: R.length > 0 && !ctx.state().offline.dealer, onclick: () => ctx.act('receive', { transitId: tr.id }) }, t('act.receive')), st.offline.dealer ? h('small', { class: 'hint' }, t('dealer.offlineWillQueue')) : null))); break; }
+    case 'DEALER_DISPATCH': body = g.URV.lm.dispatchCard(ctx, task); break;
+    case 'DEALER_RECEIPT': body = g.URV.lm.receiptCard(ctx, task); break;
     case 'SOIL_RETEST': { const c = st.cases[task.refId]; body = h('div', {}, h('p', { class: 'meta' }, t('task.soil', { id: c.id, status: t('soil.' + E.soilStatus(st, c)) })),
       roleGate(ctx, ['district'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'request_refresh', onclick: () => ctx.act('request_refresh', { caseId: c.id }) }, t('act.request_refresh')), h('small', { class: 'hint' }, t('task.refresh.note'))))); break; }
     case 'QC_REVIEW': { const x = st.lotStatus[task.refId]; body = h('div', {}, h('p', { class: 'meta' }, t('task.qc', { lot: task.refId, ref: x ? x.sampleRef : '—', status: x ? t('lot.' + x.status) : '' })),

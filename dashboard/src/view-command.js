@@ -4,13 +4,7 @@
 const V = g.URV.views = g.URV.views || {}, U = g.URV.ui, P = g.URV.parts, E = g.URV.engine, S = g.URV.seed, A = g.URV.adapters;
 const { h, nf, nf0, badge, tile, panel, table } = U;
 
-function filterBar(ctx) {
-  const t = ctx.t, st = ctx.state(), f = ctx.filters;
-  return h('form', { class: 'filters', role: 'search', 'aria-label': t('filters.aria'), onsubmit: e => e.preventDefault() },
-    U.field(t('filters.grade'), U.select('f-grade', S.GRADES.map(x => [x, x]), f.grade, v => ctx.setFilter('grade', v))),
-    U.field(t('filters.district'), U.select('f-district', [['ALL', t('filters.allDistricts')]].concat(Object.values(st.districts).map(d => [d.id, ctx.lang === 'hi' ? d.hi : d.name])), f.district, v => ctx.setFilter('district', v))),
-    U.field(t('filters.week'), U.select('f-week', [1, 2, 3, 4].map(w => [w, U.weekLabel(w, ctx.lang)]), f.week, v => ctx.setFilter('week', +v))));
-}
+/* Grade, district and week now live in the global context bar (shell.js). */
 
 function drilldown(ctx, d) {
   const t = ctx.t, st = ctx.state(), gr = ctx.filters.grade, W = +ctx.filters.week, dist = st.districts[d], m = E.metrics(st, d, gr, W), wh = E.whOf(d);
@@ -57,6 +51,6 @@ V.command = function (ctx) {
     panel(t('cc.fresh.title'), P.freshnessStrip(ctx), { id: 'freshp' }),
     panel(t('cc.events.title'), P.eventStream(ctx, 8), { id: 'eventp' }));
   const EV = g.URV.evalUI;   // landing hero + evaluator control centre; it carries the map, so the old map slot is only a fallback
-  return h('div', {}, filterBar(ctx), h('p', { class: 'ops-guides', id: 'ops-guides' }, h('button', { class: 'btn sec', id: 'ev-start-full', onclick: () => URV.guide.start(ctx, 'full') }, ctx.lang === 'hi' ? 'विस्तृत कार्यप्रवाह (11 चरण)' : 'Detailed workflow (11 stages)'), ' ', h('button', { class: 'btn sec', id: 'ev-start-story', onclick: () => URV.story.start(ctx) }, ctx.lang === 'hi' ? '90 सेकंड की यात्रा' : '90-second tour')), tiles, h('div', { class: 'opshero' }, mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
+  return h('div', {}, h('p', { class: 'ops-guides', id: 'ops-guides' }, h('button', { class: 'btn sec', id: 'ev-start-full', onclick: () => URV.guide.start(ctx, 'full') }, ctx.lang === 'hi' ? 'विस्तृत कार्यप्रवाह (11 चरण)' : 'Detailed workflow (11 stages)'), ' ', h('button', { class: 'btn sec', id: 'ev-start-story', onclick: () => URV.story.start(ctx) }, ctx.lang === 'hi' ? '90 सेकंड की यात्रा' : '90-second tour')), tiles, h('div', { class: 'opshero' }, mapPanel, actionPanel), h('div', { class: 'cols' }, main, side));
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -20,7 +20,6 @@ V.map = function (ctx) {
   const t = ctx.t, st = ctx.state(), nodes = Object.values(st.nodes).filter(n => n.type === 'warehouse' || ctx.sel.district === n.districtId);
   const rows = nodes.map(n => h('tr', { 'data-node': n.id }, h('th', { scope: 'row' }, h('button', { class: 'link', onclick: () => ctx.select('node', n.id) }, P.nodeName(ctx, n.id))), h('td', {}, t('node.' + n.type)), h('td', {}, P.distName(ctx, n.districtId)), h('td', { class: 'num' }, n.lat + ', ' + n.lon)));
   return h('div', { class: 'cols' }, h('div', { class: 'col main' },
-    h('div', { class: 'filters' }, U.field(t('filters.grade'), U.select('f-grade', S.GRADES.map(x => [x, x]), ctx.filters.grade, v => ctx.setFilter('grade', v))), U.field(t('filters.week'), U.select('f-week', [1, 2, 3, 4].map(w => [w, U.weekLabel(w, ctx.lang)]), ctx.filters.week, v => ctx.setFilter('week', +v)))),
     panel(t('map.title'), h('div', {}, h('div', { class: 'mapslot full', id: 'mapslot-full' }), h('p', { class: 'hint' }, t('map.attribution')), h('p', { class: 'hint' }, t('map.noboundary'))), { id: 'mapfull' }),
     panel(t('map.nodes'), table([{ label: t('col.node') }, { label: t('col.type') }, { label: t('col.district') }, { label: t('map.coord') }], rows, { dense: true, caption: t('map.nodes') }), { id: 'nodelist' })),
     h('div', { class: 'col side' }, panel(t('map.node.title'), nodeDetail(ctx, ctx.sel.node), { id: 'nodep' })));

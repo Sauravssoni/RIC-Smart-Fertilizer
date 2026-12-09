@@ -35,6 +35,7 @@ V.farmer = function (ctx) {
   }
   return h('div', { class: 'farmerwrap' }, h('p', { class: 'status warn' }, t('fa.synthetic')),
     panel(t('fa.case'), h('div', {}, U.field(t('graph.case'), U.select('fa-case', cases.map(x => [x.id, x.id + ' · ' + (lang === 'hi' ? x.cropHi : x.crop)]), caseId, v => ctx.select('caseId', v))), h('p', { class: 'meta' }, t('fa.case.meta', { crop: lang === 'hi' ? c.cropHi : c.crop, ha: c.areaHa }))), { id: 'facase' }),
+    ...g.URV.lm.farmerPanels(ctx, c),
     panel(t('fa.tasks'), h('ul', { class: 'ftasks' }, tasks.length ? tasks.map(x => h('li', { 'data-ftask': x[0] }, x[1], x[0] === 'received' ? h('button', { class: 'btn sec', 'data-do': 'farmer_ack', onclick: () => ctx.act('farmer_ack', { transitId: x[2].id }) }, t('act.farmer_ack')) : null)) : h('li', { class: 'empty' }, t('empty.ftasks'))), { id: 'fatasks' }),
     panel(t('fa.ask'), h('form', { onsubmit: e => { e.preventDefault(); submit(); } }, h('div', { class: 'row grow' }, input, h('button', { class: 'btn', type: 'submit', id: 'fa-go' }, t('fa.send'))),
       h('div', { class: 'chips' }, examples.map(x => h('button', { type: 'button', class: 'chip btnchip', onclick: () => { input.value = x; submit(); } }, x))),

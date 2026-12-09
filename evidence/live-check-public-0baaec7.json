@@ -1,0 +1,62 @@
+{
+ "schema": 1,
+ "scope": "live-deployment",
+ "url": "https://urvara.syntheontech.com/dashboard/",
+ "deployedCommit": "0baaec7a26770acf7f6d6f1ba7b238218b05f18d",
+ "codeCommit": "23f10ab563bf",
+ "branch": "slic-2026-12-07-assurance",
+ "previousCommit": "5fa0af220d2eac9e4c947d4b3a43131ab5e26956",
+ "generatedAt": "2026-12-09T08:45:09Z",
+ "browser": {
+  "command": "BASE_URL=https://urvara.syntheontech.com node tests/browser.cjs",
+  "engines": [
+   "chromium",
+   "webkit"
+  ],
+  "checksPerRun": 170,
+  "run1": {
+   "passed": 168,
+   "failed": 2,
+   "note": "both failures were page.goto 30 s timeouts (desktop1440 workspaces/FarmGraph, tablet1024 landing); a targeted rerun of both tests passed 20/20 on both engines"
+  },
+  "run2": {
+   "passed": 169,
+   "failed": 1,
+   "note": "one page.goto 30 s timeout (mobile390 share metadata); passed 2/2 on immediate rerun"
+  },
+  "interpretation": "No assertion failed in any run. Every one of the 170 checks passed on the public domain at least once at this commit. The timeouts occur while the page load event waits on third-party map tiles and fonts; the site itself answered in 0.12-0.22 s on repeated requests."
+ },
+ "anonymousHttp": {
+  "/": 200,
+  "/dashboard/": 200,
+  "/dashboard/build.json": "200, commit 0baaec7a2677, branch slic-2026-12-07-assurance",
+  "/dashboard/legacy/": 200,
+  "/dashboard/jury": 200,
+  "/api/voice/capabilities": "200, available, ORACLE_LOCAL_WHISPER, saves_recordings false, government_integration false",
+  "docs, evidence, tests, .git, CLAUDE.md": 404
+ },
+ "headers": [
+  "strict-transport-security",
+  "x-content-type-options: nosniff",
+  "referrer-policy: strict-origin-when-cross-origin"
+ ],
+ "preview": {
+  "deployment": "ric-smart-fertilizer-qtct60vh1-okiol.vercel.app",
+  "liveChecks": "13/13",
+  "filesIdenticalToRepository": "76/76",
+  "note": "first two attempts of the same preview had transient vercel-curl fetch failures on single files (a different file each time); the third attempt passed 13/13"
+ },
+ "sourceHarness": {
+  "report": "288/288 at 23f10ab",
+  "browserChecks": "170 (85 per engine)",
+  "nodeSuites": "109 node tests and 9 release gates"
+ },
+ "notVerified": [
+  "Physical Safari, iPhone, iPad and the real WhatsApp in-app browser on a device",
+  "Physical microphone",
+  "Professional Hindi review",
+  "Any real government endpoint (none connected)",
+  "Real SSO (the sandbox is a local demonstration and performs no authentication)"
+ ],
+ "note": "Anonymous access, no login. Rollback: revert on the release branch; previous verified releases 5fa0af2, f8b2ba3/0c45498, 175a76d, b8878ba, 55e107d."
+}

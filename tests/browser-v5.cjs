@@ -15,7 +15,7 @@ module.exports = async function ({ T, eq, truthy, go, role, play, VIEWPORTS }) {
     const reqs = []; p.on('request', r => reqs.push(r.method() + ' ' + r.url()));
     await go(p, 'access'); const title = await p.textContent('#sso-title');
     truthy(title.includes('RajSSO Integration Sandbox') && title.includes('राजस्थान एकल साइन-ऑन का प्रस्तावित प्रदर्शन'), 'exact bilingual title: ' + title);
-    truthy(/not Rajasthan.s official single sign-on/i.test(await p.textContent('#sso-warn')), 'states it is not the official SSO');
+    truthy(/not Rajasthan.s official single sign-on/i.test(await p.textContent('#sso-warn')), 'states it is not the official SSO'); await p.evaluate(() => window.scrollTo(0, 0)); await o.shot('sso-sandbox');
     eq(await p.$$eval('.sso input, .sso textarea', e => e.length), 0, 'no input field of any kind on the sandbox (no ID, password, OTP or Aadhaar)'); eq(await p.$('input[type=password]'), null, 'no password field anywhere');
     eq(await p.$$eval('#sso-cards > li', e => e.length), 8, 'eight personas'); eq(await p.$$eval('.sso img, .sso svg', e => e.length), 0, 'no government logo or emblem on the page');
     const flow = await p.textContent('#sso-flow'); truthy(/State single sign-on/.test(flow) && (await p.$$eval('#sso-flow li', e => e.length)) === 4, 'four proposed production steps'); truthy(/Proposed, not implemented/.test(await p.textContent('.sso-sec.prop')), 'the production flow is labelled proposed');
@@ -27,7 +27,7 @@ module.exports = async function ({ T, eq, truthy, go, role, play, VIEWPORTS }) {
     await go(p, 'access'); await p.click('#sso-exit'); await p.waitForSelector('main.view-command'); eq(await p.inputValue('#roleSel'), 'all', 'exit returns to the read-only evaluator role'); eq(await hash(p), '#/command');
     await go(p, 'access'); await p.click('#sso-restore'); await p.waitForSelector('main.view-work'); eq(await p.inputValue('#roleSel'), 'district', 'restore brings the last persona back');
     await go(p, 'access'); await p.click('#sso-all'); await p.waitForSelector('main.view-command'); eq(await p.inputValue('#roleSel'), 'all', 'the independent evaluator persona is the read-only role');
-    await role(p, 'all'); await go(p, 'work'); eq(await p.$$eval('main [data-do]:not([disabled])', e => e.length), 0, 'the evaluator has no enabled action control on its workspace'); await o.shot('sso-sandbox');
+    await role(p, 'all'); await go(p, 'work'); eq(await p.$$eval('main [data-do]:not([disabled])', e => e.length), 0, 'the evaluator has no enabled action control on its workspace'); await o.shot('evaluator-workspace');
   });
 
   await T('public link stays open: a first-time anonymous phone visitor reaches the app with no login barrier, and the sandbox is optional', 'mobile390', async (p, c, o) => {
@@ -88,8 +88,9 @@ module.exports = async function ({ T, eq, truthy, go, role, play, VIEWPORTS }) {
     truthy((await p.textContent('#lv-alerts')).includes('→'), 'alert transitions are listed'); truthy(/Collected/.test(await p.textContent('#lv-farmer')), 'the farmer-facing line reflects the real state');
     const scripted = await p.evaluate(() => URV_APP.store.getState().audit.filter(a => a.type === 'ACTION').every(a => a.actor.scripted === true)); truthy(scripted, 'every scripted approval is flagged in the audit trail');
     await p.click('#live-replay'); await p.waitForTimeout(400); truthy((await S(p)).n < done.n, 'replay restarts from the beginning'); await p.click('#live-pause').catch(() => {}); await p.click('#live-reset'); await p.waitForTimeout(150); eq((await S(p)).n, 0, 'reset returns to a clean start'); eq(await p.evaluate(() => URV.live.state().i), 0);
+    await p.evaluate(() => window.scrollTo(0, 0)); await o.shot('live-replay'); /* the finished run, before Exit */
     await p.click('#live-exit'); await p.waitForSelector('main.view-command'); eq(await p.evaluate(() => JSON.stringify(URV_APP.store.getEvents())), mine, 'Exit restores the visitor’s own scenario exactly'); eq(await p.evaluate(() => URV_APP.store.stashInfo()), null);
-    await o.shot('live-replay');
+    
   });
 
   await T('guided working day: a non-blocking strip, completes from real engine state, never navigates by itself, and can be stopped at any time', 'desktop1280', async (p, c, o) => {

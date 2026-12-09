@@ -1,0 +1,65 @@
+{
+ "schema": 1,
+ "scope": "live-deployment",
+ "url": "https://urvara.syntheontech.com/dashboard/",
+ "deployedCommit": "ee228794f1e5810912b9bcac70abb05f0e76a709",
+ "codeCommit": "255d32f886a1953721e33a2713cb419df27fa8eb",
+ "branch": "slic-2026-12-07-assurance",
+ "previousCommit": "0baaec7a26770acf7f6d6f1ba7b238218b05f18d",
+ "generatedAt": "2026-12-09T12:26:33Z",
+ "browser": {
+  "command": "BASE_URL=https://urvara.syntheontech.com node tests/browser.cjs",
+  "engines": [
+   "chromium",
+   "webkit"
+  ],
+  "checksPerRun": 186,
+  "run1": {
+   "passed": 185,
+   "failed": 1,
+   "note": "the one failure was a page.goto 30 s timeout (chromium desktop1280 isolation and recovery); no assertion failed"
+  },
+  "rerun": {
+   "passed": 1,
+   "failed": 0,
+   "note": "targeted rerun of that test on chromium against the public domain passed 1/1"
+  },
+  "interpretation": "Every one of the 186 checks (93 per engine, including the eight officer-seat journeys in tests/browser-v6.cjs) passed on the public domain at this commit at least once. The single non-pass was a page-load timeout on a third-party-dependent load event, the same transient pattern recorded for the previous release; it is not hidden."
+ },
+ "anonymousHttp": {
+  "/": 200,
+  "/dashboard/": 200,
+  "/dashboard/build.json": "200, commit ee228794f1e5, branch slic-2026-12-07-assurance",
+  "/dashboard/legacy/": 200,
+  "/dashboard/jury": 200,
+  "/dashboard/src/officers.js": 200,
+  "/dashboard/src/gateway.css": 200,
+  "/api/voice/capabilities": "200, available, saves_recordings false, government_integration false",
+  "docs, evidence, tests, handover, .git, CLAUDE.md": 404
+ },
+ "headers": [
+  "strict-transport-security",
+  "x-content-type-options: nosniff",
+  "referrer-policy: strict-origin-when-cross-origin"
+ ],
+ "filesIdenticalToRepository": "78/78 (4 initial misses were client-side connection or redirect errors; each was re-fetched and matched by SHA-256)",
+ "preview": {
+  "deployment": "ric-smart-fertilizer-2hfw06lqf-okiol.vercel.app",
+  "liveChecks": "13/13",
+  "filesIdenticalToRepository": "78/78",
+  "note": "first run used abbreviated commit arguments and reported 11/13 on the two commit-stamp checks only; rerun with full SHAs passed 13/13"
+ },
+ "sourceHarness": {
+  "report": "304/304 at 255d32f",
+  "browserChecks": "186 (93 per engine)",
+  "nodeSuites": "120 node tests including 11 officer-seat tests, and release gates"
+ },
+ "notVerified": [
+  "Physical Safari, iPhone, iPad and the real WhatsApp in-app browser on a device",
+  "Physical microphone",
+  "Professional Hindi review",
+  "Any real government endpoint (none connected)",
+  "Real SSO or any authentication (the sandbox is a local demonstration; jurisdiction is applied in the browser, not on a server)"
+ ],
+ "note": "Anonymous access, no login. Rollback: revert on the release branch; previous verified releases 0baaec7, 5fa0af2, f8b2ba3/0c45498, 175a76d, b8878ba, 55e107d."
+}

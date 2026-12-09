@@ -28,16 +28,22 @@ async function main() {
   const launchers = { chromium, webkit };
   for (const eng of ENGINES) {
     const browser = await launchers[eng].launch();
-    async function T(name, vp, fn, opt = {}) {
-      if (arg('only') && !arg('only').split('|').some(x => name.includes(x))) return;   // optional filter for quick reruns: --only "farmer view"
+    async function runOnce(name, vp, fn, opt) {
       const ctx = await browser.newContext(Object.assign({ viewport: VIEWPORTS[vp], extraHTTPHeaders: EXTRA, acceptDownloads: true, locale: opt.locale || 'en-IN' }, opt.touch ? { isMobile: true, hasTouch: true } : {})); if (opt.blockTiles) await ctx.route('**/tile.openstreetmap.org/**', r => r.abort()); const page = await ctx.newPage(), errs = [];
       /* The product now opens in Hindi for a first-time visitor. The regression suites below were written against the English interface, so they pin it; the product-experience suite (browser-v4) opts out with { fresh: true } to test the true first visit. */
       if (!opt.fresh && !opt.keepLang) await ctx.addInitScript(() => { try { if (!localStorage.getItem('urvara.slic.lang')) localStorage.setItem('urvara.slic.lang', 'en'); } catch (e) { /* storage unavailable */ } });
       page.on('console', m => { if (m.type() === 'error' && !(opt.allowTileErrors && /Failed to load resource|ERR_/.test(m.text())) && !(opt.allowConsole && opt.allowConsole.test(m.text()))) errs.push(m.text()); }); page.on('pageerror', e => errs.push('pageerror: ' + e.message));
       const t0 = Date.now(); let ok = true, err = '';
-      try { if (!opt.noLoad) { await page.goto(app, { waitUntil: 'load' }); await page.waitForSelector('html[data-ready]', { timeout: 10000 }); if (!opt.fresh) { /* the regression suites predate the evaluator home and start from the Operations Centre, which was the landing page then */ await page.evaluate(() => { location.hash = '#/command'; }); await page.waitForSelector('main.view-command'); } } await fn(page, ctx, { shot: async n => { await page.screenshot({ path: path.join(SHOTS, `${eng}-${vp}-${tag(n)}.png`), fullPage: !!opt.full }); } });
+      try { if (!opt.noLoad) { await page.goto(app, { waitUntil: 'domcontentloaded', timeout: 45000 }); await page.waitForSelector('html[data-ready]', { timeout: 20000 }); if (!opt.fresh) { /* the regression suites predate the evaluator home and start from the Operations Centre, which was the landing page then */ await page.evaluate(() => { location.hash = '#/command'; }); await page.waitForSelector('main.view-command'); } } await fn(page, ctx, { shot: async n => { await page.screenshot({ path: path.join(SHOTS, `${eng}-${vp}-${tag(n)}.png`), fullPage: !!opt.full }); } });
         if (errs.length) throw new Error('console errors: ' + errs.join(' | ').slice(0, 400)); } catch (e) { ok = false; err = String(e.message || e).split('\n')[0].slice(0, 500); try { await page.screenshot({ path: path.join(SHOTS, `FAIL-${eng}-${vp}-${tag(name)}.png`) }); } catch (_) { /* ignore */ } }
-      results.push({ engine: eng, viewport: vp, name, ok, ms: Date.now() - t0, error: err || undefined }); console.log((ok ? 'ok   ' : 'FAIL ') + eng + ' ' + vp + ' ' + name + (err ? '\n     ' + err : '')); await ctx.close();
+      await ctx.close(); return { ok, err, ms: Date.now() - t0 };
+    }
+    /* A navigation timeout is a network event, not an assertion: it gets exactly one fresh retry, and the retry is written into the results file. Any assertion failure is final. */
+    async function T(name, vp, fn, opt = {}) {
+      if (arg('only') && !arg('only').split('|').some(x => name.includes(x))) return;   // optional filter for quick reruns: --only "farmer view"
+      let r = await runOnce(name, vp, fn, opt), retried;
+      if (!r.ok && /^page\.goto: Timeout/.test(r.err || '')) { retried = r.err; console.log('     navigation timeout, retrying once: ' + name); r = await runOnce(name, vp, fn, opt); }
+      results.push({ engine: eng, viewport: vp, name, ok: r.ok, ms: r.ms, error: r.err || undefined, retriedAfter: retried }); console.log((r.ok ? 'ok   ' : 'FAIL ') + eng + ' ' + vp + ' ' + name + (r.err ? '\n     ' + r.err : '') + (retried && r.ok ? '  (passed on retry after a navigation timeout)' : ''));
     }
     const eq = (a, b, m) => { if (a !== b) throw new Error((m || 'expected') + ': ' + JSON.stringify(a) + ' !== ' + JSON.stringify(b)); };
     const truthy = (v, m) => { if (!v) throw new Error('expected truthy: ' + m); };

@@ -5,7 +5,7 @@ const V = g.URV.views = g.URV.views || {}, U = g.URV.ui, P = g.URV.parts, E = g.
 const { h, nf0, badge, panel, table, fmtMin } = U;
 
 V.inbox = function (ctx) {
-  const t = ctx.t, st = ctx.state(), role = ctx.role, vis = x => (role === 'all' || x.ownerRole === role) && ctx.inScope(x);
+  const t = ctx.t, st = ctx.state(), role = ctx.role, vis = x => ctx.owns(x);
   const open = Object.values(st.tasks).filter(x => x.status === 'OPEN' && vis(x)), done = Object.values(st.tasks).filter(x => x.status !== 'OPEN' && vis(x)).slice(-6).reverse();
   const order = ['COUNT_RECONCILE', 'QC_REVIEW', 'ROUTE_REVIEW', 'TRANSFER_APPROVE', 'DISPATCH', 'RECEIPT', 'DEALER_DISPATCH', 'DEALER_RECEIPT', 'TRANSFER_RECOMMEND', 'PARTIAL_PLAN', 'SOIL_RETEST'];
   open.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (a.id < b.id ? -1 : 1));

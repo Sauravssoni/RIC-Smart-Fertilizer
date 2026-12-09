@@ -61,9 +61,15 @@ const ctx = {
   /** The fictional officer seat of an active RajSSO sandbox session (null for anonymous visitors and the read-only evaluator). */
   get officer() { return workMode() ? OFF.officerOf(ui.role) : null; },
   inScope(task) { return !workMode() || OFF.taskInScope(ui.role, store.getState(), task); },
+  /** Is this task mine? Owner (with the depot-count rule) and, in work mode, inside the seat's jurisdiction. */
+  owns(task) { return (ui.role === 'all' || OFF.ownsTask(ui.role, store.getState(), task)) && ctx.inScope(task); },
+  inScopeDistrict(d) { return !bound(d); },
+  inScopeAnomaly(a) { return !workMode() || OFF.anomalyInScope(ui.role, store.getState(), a); },
+  /** May the current role (and, in work mode, the seat) perform this action on these parameters? The same test act() applies, so a control never invites a refused action. */
+  can(action, params) { const d = URV.engine.ACTIONS[action]; return !!d && d.roles.includes(ui.role) && (!workMode() || OFF.scopeCheck(ui.role, store.getState(), action, params).ok); },
   act(action, params) {
     const sc = workMode() ? OFF.scopeCheck(ui.role, store.getState(), action, params) : null;
-    if (sc && !sc.ok) { ui.denied = { action, why: sc.why, target: sc.target }; toast(LL('Outside your assigned jurisdiction (' + OFF.officerOf(ui.role).juris.label[0] + '). Nothing was changed.', 'आपके निर्धारित अधिकार-क्षेत्र (' + OFF.officerOf(ui.role).juris.label[1] + ') से बाहर। कुछ नहीं बदला।'), 'bad'); return null; }
+    if (sc && !sc.ok) { ui.denied = { action, why: sc.why, target: sc.target }; const jl = OFF.officerOf(ui.role).juris.label; toast(sc.why === 'NOT_FOR_SEAT' ? LL('This seat does not perform that action. Nothing was changed.', 'यह सीट वह कार्रवाई नहीं करती। कुछ नहीं बदला।') : LL('Outside your assigned jurisdiction (' + jl[0] + '). Nothing was changed.', 'आपके निर्धारित अधिकार-क्षेत्र (' + jl[1] + ') से बाहर। कुछ नहीं बदला।'), 'bad'); return null; }
     const before = store.getState().audit.length; store.dispatch({ type: 'ACTION', role: ui.role, action, params: params || {} });
     const rows = store.getState().audit.slice(before), a = rows[rows.length - 1]; if (!a) return null;
     toast(ctx.t('toast.action', { a: ctx.t('act.' + action), o: ctx.t('outcome.' + a.outcome), r: a.reason && a.reason !== 'OK' ? ctx.t('reason.' + a.reason) : '' }), a.outcome === 'ACCEPTED' || a.outcome === 'QUEUED' ? 'ok' : 'bad'); return a;

@@ -38,7 +38,7 @@ const count = n => h('span', { class: 'hb-n', 'aria-hidden': 'true' }, n > 99 ? 
 
 /* ---------- notification centre ---------- */
 function notifPanel(ctx, prefs, saveSeen) {
-  const st = ctx.state(), n = D.notifications(st, { events: 12 }), li = x => { const [a, b] = noteText(ctx, x);
+  const st = ctx.state(), n = D.notifications(st, { events: 12, anomalyOk: ctx.inScopeAnomaly, districtOk: ctx.inScopeDistrict }), li = x => { const [a, b] = noteText(ctx, x);
     return h('li', { class: 'nt sev-' + x.severity, 'data-kind': x.kind }, h('button', { class: 'nt-b', type: 'button', onclick: () => go(ctx, x.route, x.districtId ? { district: x.districtId } : null) }, h('span', { class: 'dot ' + CLS[x.severity] }), h('span', { class: 'nt-t' }, h('strong', {}, a), h('small', {}, b)), h('time', {}, U.fmtMin(x.atMin, ctx.lang)))); };
   return h('div', { class: 'pop-in' }, h('div', { class: 'pop-h' }, h('strong', {}, L(ctx, 'Notifications', 'सूचनाएँ')), h('button', { class: 'link', id: 'nt-read', type: 'button', onclick: () => { saveSeen(); ctx.render(); } }, L(ctx, 'Mark all read', 'सभी पढ़ी हुई करें'))),
     h('h3', { class: 'pop-s' }, L(ctx, 'Needs attention now', 'अभी ध्यान चाहिए')), h('ul', { class: 'nts', id: 'nt-alerts' }, n.alerts.length ? n.alerts.slice(0, 6).map(li) : h('li', { class: 'empty' }, L(ctx, 'Nothing needs attention.', 'अभी कुछ लंबित नहीं।'))),
@@ -115,7 +115,7 @@ function contextBar(ctx, a) {
 
 /* ---------- header ---------- */
 function header(ctx, a, parts) {
-  const st = ctx.state(), unread = D.unreadCount(st, a.prefs().seenAudit), nTasks = D.taskInbox(st, ctx.role).filter(ctx.inScope).length, n = D.notifications(st, { events: 1 });
+  const st = ctx.state(), unread = D.unreadCount(st, a.prefs().seenAudit), nTasks = D.taskInbox(st, ctx.role).filter(ctx.inScope).length, n = D.notifications(st, { events: 1, anomalyOk: ctx.inScopeAnomaly, districtOk: ctx.inScopeDistrict });
   const crit = n.alerts.filter(x => x.severity === 'critical').length;
   return h('header', { class: 'apphdr top', role: 'banner' }, h('div', { class: 'ah-row ah-1' }, parts.brand, parts.mode, h('div', { class: 'ah-end' }, parts.lang)),
     h('div', { class: 'ah-row ah-2' }, searchBox(ctx), h('div', { class: 'hdr-tools' },

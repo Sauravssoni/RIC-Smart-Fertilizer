@@ -21,15 +21,15 @@ const OFFICERS = {
     nav: ['work', 'inbox', 'stock', 'map', 'twin', 'activity'],
     cannot: [['Approve transfers (State only)', 'स्थानांतरण स्वीकृत करना (केवल राज्य)'], ['Act on any district other than Sikar', 'सीकर के अलावा किसी जिले पर कार्रवाई']] },
   warehouse: { ref: 'SYN-SEAT-03', name: ['Sunita Yadav', 'सुनीता यादव'], desig: ['Warehouse Manager, Sikar district depot', 'गोदाम प्रबंधक, सीकर जिला डिपो'], unit: ['Synthetic warehouse SIK-1', 'काल्पनिक गोदाम SIK-1'],
-    level: ['Facility', 'सुविधा'], juris: { label: ['Sikar depot (WH-SIK)', 'सीकर डिपो (WH-SIK)'], district: D, dealer: null, farm: null },
+    level: ['Facility', 'सुविधा'], juris: { label: ['Sikar depot (WH-SIK)', 'सीकर डिपो (WH-SIK)'], district: D, warehouse: WH, dealer: null, farm: null },
     app: ['Warehouse Console', 'गोदाम कंसोल'], entry: ['Opens at approved dispatches, allocations waiting to go to dealers and stock by lot.', 'स्वीकृत प्रेषण, विक्रेताओं को जाने वाले आवंटन और लॉट-वार स्टॉक से खुलता है।'],
     nav: ['work', 'inbox', 'stock', 'activity'],
     cannot: [['Authorise allocations or approve transfers', 'आवंटन या स्थानांतरण स्वीकृत करना'], ['Act on any depot other than Sikar', 'सीकर के अलावा किसी डिपो पर कार्रवाई']] },
   dealer: { ref: 'SYN-SEAT-04', name: ['Harish Jangid', 'हरीश जांगिड़'], desig: ['Proprietor, Synthetic dealer SIK-1', 'संचालक, काल्पनिक विक्रेता SIK-1'], unit: ['Synthetic dealer SIK-1 (fictional shop)', 'काल्पनिक विक्रेता SIK-1 (काल्पनिक दुकान)'],
     level: ['Shop', 'दुकान'], juris: { label: ['Own shop only (DL-SIK-1)', 'केवल अपनी दुकान (DL-SIK-1)'], district: D, dealer: DEALER, farm: null },
     app: ['Dealer Counter', 'विक्रेता काउंटर'], entry: ['Opens at deliveries on the way to your shop, your traced shelf and farmer bookings.', 'आपकी दुकान को आ रही खेप, आपकी ट्रेस की गई शेल्फ और किसान बुकिंग से खुलता है।'],
-    nav: ['work', 'inbox', 'stock'], hideCan: ['dispatch', 'receive'],
-    cannot: [['See or act on another dealer’s shop', 'किसी अन्य विक्रेता की दुकान देखना या उस पर कार्रवाई'], ['Dispatch or receive warehouse transfers: that is the warehouse seat’s work', 'गोदाम स्थानांतरण भेजना या प्राप्त करना: यह गोदाम सीट का काम है'], ['Authorise allocations', 'आवंटन स्वीकृत करना']] },
+    nav: ['work', 'inbox', 'stock'], hideCan: ['dispatch', 'receive', 'reconcile_count', 'set_offline', 'sync_queue'],
+    cannot: [['See or act on another dealer’s shop', 'किसी अन्य विक्रेता की दुकान देखना या उस पर कार्रवाई'], ['Dispatch, receive or count warehouse stock: that is the warehouse seat’s work', 'गोदाम स्थानांतरण भेजना, प्राप्त करना या स्टॉक गिनना: यह गोदाम सीट का काम है'], ['Authorise allocations', 'आवंटन स्वीकृत करना'], ['Use the evaluator’s offline-device queue demonstration', 'मूल्यांकनकर्ता का ऑफ़लाइन-डिवाइस कतार प्रदर्शन']] },
   qc: { ref: 'SYN-SEAT-05', name: ['Neha Bhatt', 'नेहा भट्ट'], desig: ['Quality Control Officer, State fertilizer laboratory', 'गुणवत्ता नियंत्रण अधिकारी, राज्य उर्वरक प्रयोगशाला'], unit: ['State fertilizer laboratory (fictional unit)', 'राज्य उर्वरक प्रयोगशाला (काल्पनिक इकाई)'],
     level: ['State', 'राज्य'], juris: { label: ['Rajasthan, every lot and corridor', 'राजस्थान, हर लॉट और मार्ग'], district: null, dealer: null, farm: null },
     app: ['Quality Control Desk', 'गुणवत्ता नियंत्रण डेस्क'], entry: ['Opens at flagged lots, lots in transit and your audit history.', 'चिह्नित लॉट, रास्ते के लॉट और आपके ऑडिट इतिहास से खुलता है।'],
@@ -56,39 +56,80 @@ const officerOf = role => OFFICERS[role] || null;
 const isWorkSeat = role => !!OFFICERS[role] && role !== 'all';
 
 const nodeDist = (s, id) => (s.nodes && s.nodes[id] ? s.nodes[id].districtId : null);
-/** Which district, shop or holding does an action touch? Looked up from the shared state, never trusted from the caller. */
+const isDealerNode = (s, id) => !!(s.nodes && s.nodes[id] && s.nodes[id].type === 'dealer');
+/** Every action the engine knows, with the parameter that names what it touches. The audit in tests/officers.test.cjs fails if a new action is added without a row here.
+ *  rule = how a warehouse seat must relate to the depots it touches: party (origin or destination), dest, origin, node (the counted depot), or none. */
+const ACTION_TARGETS = {
+  recommend_plan: { key: 'planId' }, return_plan: { key: 'planId' }, approve_plan: { key: 'planId' }, reject_plan: { key: 'planId' }, revalidate_plan: { key: 'planId' },
+  dispatch: { key: 'planId', rule: 'party' }, receive: { key: 'transitId', rule: 'dest' }, reconcile_count: { key: 'nodeId', rule: 'node' },
+  set_offline: { key: null }, sync_queue: { key: null },
+  hold_lot: { key: 'lotId' }, clear_lot: { key: 'lotId' }, hold_route: { key: 'from,to' }, clear_route: { key: 'from,to' },
+  ack_anomaly: { key: 'anomId' }, request_refresh: { key: 'caseId' },
+  allocate_dealer: { key: 'dealerId' }, dispatch_dealer: { key: 'allocId', rule: 'origin' }, close_allocation: { key: 'allocId', rule: 'origin' },
+  receive_dealer: { key: 'dtId' }, reconcile_shelf: { key: 'dealerId' },
+  book: { key: 'dealerId,farmerRef' }, collect: { key: 'bookingId' }, cancel_booking: { key: 'bookingId' }, farmer_ack: { key: 'transitId|planId' },
+};
+/** Which district, shop, holding and depots does an action touch? Looked up from the shared state, never trusted from the caller.
+ *  origins/dests are the depots a transfer leaves and enters; node is a counted depot; unscoped is true when the record names no district. */
 function targetOf(state, action, p) {
-  p = p || {}; const t = { district: null, dealer: null, farm: null }, s = state;
-  if (p.districtId) t.district = p.districtId;
-  if (p.planId && s.plans[p.planId]) t.district = s.plans[p.planId].districtId;
-  if (p.transitId) { const x = s.transit.find(y => y.id === p.transitId); if (x) t.district = (s.plans[x.planId] || {}).districtId || nodeDist(s, x.to); }
+  p = p || {}; const s = state, t = { district: null, dealer: null, farm: null, origins: [], dests: [], node: null, unscoped: false };
   const lm = s.lm || { allocs: {}, dtransit: [], bookings: {} };
-  if (p.allocId && lm.allocs[p.allocId]) { t.district = lm.allocs[p.allocId].districtId; t.dealer = lm.allocs[p.allocId].dealerId; }
-  if (p.dtId) { const x = lm.dtransit.find(y => y.id === p.dtId); if (x) { t.dealer = x.to; t.district = nodeDist(s, x.to); } }
+  if (p.districtId) t.district = p.districtId;
+  if (p.planId && s.plans[p.planId]) { const pl = s.plans[p.planId]; t.district = pl.districtId; if (pl.dest) t.dests.push(pl.dest); (pl.legs || []).forEach(l => t.origins.push(l.from)); }
+  if (p.transitId) { const x = s.transit.find(y => y.id === p.transitId); if (x) { t.district = (s.plans[x.planId] || {}).districtId || nodeDist(s, x.to); t.origins.push(x.from); t.dests.push(x.to); } }
+  if (p.allocId && lm.allocs[p.allocId]) { const a = lm.allocs[p.allocId]; t.district = a.districtId; t.dealer = a.dealerId; if (a.wh) t.origins.push(a.wh); }
+  if (p.dtId) { const x = lm.dtransit.find(y => y.id === p.dtId); if (x) { t.dealer = x.to; t.district = nodeDist(s, x.to); t.origins.push(x.from); } }
   if (p.dealerId) { t.dealer = p.dealerId; t.district = nodeDist(s, p.dealerId) || t.district; }
-  if (p.bookingId && lm.bookings[p.bookingId]) { t.dealer = lm.bookings[p.bookingId].dealerId; t.farm = lm.bookings[p.bookingId].farmerRef; t.district = nodeDist(s, t.dealer) || t.district; }
+  if (p.nodeId && s.nodes[p.nodeId]) { t.district = nodeDist(s, p.nodeId); if (isDealerNode(s, p.nodeId)) t.dealer = p.nodeId; else t.node = p.nodeId; }
+  if (p.bookingId && lm.bookings[p.bookingId]) { const b = lm.bookings[p.bookingId]; t.dealer = b.dealerId; t.farm = b.farmerRef; t.district = nodeDist(s, t.dealer) || t.district; }
   if (p.farmerRef) t.farm = p.farmerRef;
   if (p.caseId && s.cases[p.caseId]) t.district = s.cases[p.caseId].districtId;
+  if (p.anomId) { const a = (s.anomalies || []).find(y => y.id === p.anomId); if (a) { t.district = a.districtId || nodeDist(s, a.params && a.params.nodeId) || null; t.unscoped = !t.district; } }
+  if (p.from && p.to && (action === 'hold_route' || action === 'clear_route')) { t.origins.push(p.from); t.dests.push(p.to); }
   return t;
 }
-/** May the seat of `role` act here? { ok, why } with why one of OUT_OF_DISTRICT, OUT_OF_SHOP, OUT_OF_HOLDING. Role permission is the engine's job, not this one's. */
+/** Actions this seat may take: the engine's table for the role, minus the legacy permissions the seat deliberately does not expose. */
+function permitted(role) {
+  const o = OFFICERS[role]; return Object.keys(E.ACTIONS).filter(a => E.ACTIONS[a].roles.includes(role) && !(o && (o.hideCan || []).includes(a)));
+}
+/** May the seat of `role` act here? { ok, why, target } with why one of NOT_FOR_SEAT, OUT_OF_DISTRICT, OUT_OF_DEPOT, OUT_OF_SHOP, OUT_OF_HOLDING. Role permission is the engine's job, not this one's. */
 function scopeCheck(role, state, action, params) {
   const o = OFFICERS[role]; if (!o || role === 'all') return { ok: true, why: null };
-  const j = o.juris, t = targetOf(state, action, params);
-  if (j.district && t.district && t.district !== j.district) return { ok: false, why: 'OUT_OF_DISTRICT', target: t.district };
-  if (j.dealer && t.dealer && t.dealer !== j.dealer) return { ok: false, why: 'OUT_OF_SHOP', target: t.dealer };
-  if (j.farm && t.farm && t.farm !== j.farm) return { ok: false, why: 'OUT_OF_HOLDING', target: t.farm };
+  if ((o.hideCan || []).includes(action)) return { ok: false, why: 'NOT_FOR_SEAT', target: null };
+  const j = o.juris, t = targetOf(state, action, params), no = (why, target) => ({ ok: false, why, target });
+  /* A depot seat acts on transfers by the depots they touch (it may send stock to another district, and may not touch a transfer between other depots), so that rule replaces the district rule. */
+  const rule = j.warehouse ? (ACTION_TARGETS[action] || {}).rule : null, touched = t.origins.length || t.dests.length || t.node || (rule === 'node' && t.dealer);
+  if (rule && touched) {
+    const W = j.warehouse, inO = t.origins.includes(W), inD = t.dests.includes(W), good = rule === 'party' ? inO || inD : rule === 'dest' ? inD : rule === 'origin' ? inO : t.node === W;
+    return good ? { ok: true, why: null } : no('OUT_OF_DEPOT', rule === 'node' ? (t.node || t.dealer) : (rule === 'dest' ? t.dests[0] : t.origins[0] || t.dests[0]));
+  }
+  if (j.district && ((t.district && t.district !== j.district) || t.unscoped)) return no('OUT_OF_DISTRICT', t.district);
+  if (j.dealer && ((t.dealer && t.dealer !== j.dealer) || t.node)) return no('OUT_OF_SHOP', t.dealer || t.node);
+  if (j.farm && t.farm && t.farm !== j.farm) return no('OUT_OF_HOLDING', t.farm);
   return { ok: true, why: null };
 }
-/** Tasks a seat should see: its own open tasks, limited to the district, shop or holding it is bound to. */
+/** The action a task's primary control performs, so the task list and the action guard can never disagree. */
+const TASK_ACTION = { TRANSFER_RECOMMEND: ['recommend_plan', 'planId'], TRANSFER_APPROVE: ['approve_plan', 'planId'], DISPATCH: ['dispatch', 'planId'], RECEIPT: ['receive', 'transitId'],
+  DEALER_DISPATCH: ['dispatch_dealer', 'allocId'], DEALER_RECEIPT: ['receive_dealer', 'dtId'], COUNT_RECONCILE: ['reconcile_count', 'nodeId'], SOIL_RETEST: ['request_refresh', 'caseId'] };
+const bound_ = o => !!(o.juris.district || o.juris.warehouse || o.juris.dealer || o.juris.farm);
+/** Tasks a seat should see: its own open tasks, limited to what it could actually act on. */
 function taskInScope(role, state, task) {
+  const o = OFFICERS[role]; if (!o || role === 'all' || !bound_(o)) return true;
+  const m = TASK_ACTION[task.type], dep = o.juris.warehouse && m && (ACTION_TARGETS[m[0]] || {}).rule;
+  if (!dep && task.districtId && o.juris.district && task.districtId !== o.juris.district) return false;
+  if (!m) return true;
+  const ref = m[1] === 'nodeId' ? String(task.refId).split(':')[0] : task.refId;
+  return scopeCheck(role, state, m[0], { [m[1]]: ref }).ok;
+}
+/** Whose task is it? The owner role, plus: a depot stock-count reconciliation belongs to the warehouse seat (the engine kept it on the dealer role from an earlier build). */
+function ownsTask(role, state, task) {
+  if (task.ownerRole === role) return true;
+  return role === 'warehouse' && task.type === 'COUNT_RECONCILE' && !isDealerNode(state, String(task.refId).split(':')[0]);
+}
+/** Open alerts a bound seat may see or acknowledge: those in its own district. */
+function anomalyInScope(role, state, a) {
   const o = OFFICERS[role]; if (!o || role === 'all' || !o.juris.district) return true;
-  const lm = state.lm || { allocs: {}, dtransit: [] }; let d = task.districtId;
-  if (!d && task.type === 'DEALER_RECEIPT') { const x = lm.dtransit.find(y => y.id === task.refId); d = x ? nodeDist(state, x.to) : null; }
-  if (!d && task.type === 'DEALER_DISPATCH') { const a = lm.allocs[task.refId]; d = a ? a.districtId : null; }
-  if (d && d !== o.juris.district) return false;
-  if (o.juris.dealer && task.type === 'DEALER_RECEIPT') { const x = lm.dtransit.find(y => y.id === task.refId); if (x && x.to !== o.juris.dealer) return false; }
-  return true;
+  const d = a.districtId || nodeDist(state, a.params && a.params.nodeId); return !!d && d === o.juris.district;
 }
 
 const fix1 = v => (Math.round(v * 10) / 10).toString(), t3 = v => (Math.round(v * 1000) / 1000).toString();
@@ -99,16 +140,16 @@ function briefing(state, role, grade) {
   const n = (en, hi, v, sub) => ({ en, hi, v: String(v), sub: sub || null });
   const byType = ty => open.filter(x => x.type === ty).length;
   if (role === 'state') { const rows = E.districtRows(s, gr, 1); return [n('Critical districts', 'गंभीर जिले', rows.filter(r => r.risk === 'critical').length, gr), n('Awaiting your approval', 'आपकी स्वीकृति लंबित', byType('TRANSFER_APPROVE')), n('Lowest cover (days)', 'सबसे कम कवर (दिन)', fix1(Math.min(...rows.map(r => r.cover))), gr), n('Open tasks', 'खुले कार्य', open.length)]; }
-  if (role === 'district') { const m = E.metrics(s, D, gr, 1); return [n('Sikar cover (days)', 'सीकर कवर (दिन)', fix1(m.cover), m.risk), n('To recommend', 'अनुशंसा के लिए', byType('TRANSFER_RECOMMEND')), n('Allocations not yet sent', 'अभी न भेजे आवंटन', Object.values(lm.allocs).filter(a => a.districtId === D && (a.status === 'AUTHORISED' || a.status === 'PARTIAL')).length), n('Open tasks', 'खुले कार्य', open.length)]; }
+  if (role === 'district') { const m = E.metrics(s, D, gr, 1); return [n('Sikar warehouse cover (days)', 'सीकर गोदाम कवर (दिन)', fix1(m.cover), m.risk), n('Sikar network cover (days)', 'सीकर नेटवर्क कवर (दिन)', fix1(m.netCover), 'warehouse + dealer shelves'), n('To recommend', 'अनुशंसा के लिए', byType('TRANSFER_RECOMMEND')), n('Allocations not yet sent', 'अभी न भेजे आवंटन', Object.values(lm.allocs).filter(a => a.districtId === D && (a.status === 'AUTHORISED' || a.status === 'PARTIAL')).length), n('Open tasks', 'खुले कार्य', open.length)]; }
   if (role === 'warehouse') { const m = E.metrics(s, D, gr, 1); return [n('On hand at WH-SIK (t)', 'WH-SIK में उपलब्ध (टन)', t3(E.onHand(s, WH, gr)), gr), n('Dispatches waiting', 'प्रेषण लंबित', byType('DISPATCH') + byType('DEALER_DISPATCH')), n('Receipts waiting', 'प्राप्ति लंबित', byType('RECEIPT')), n('Inbound (t)', 'आ रहा (टन)', t3(m.inbound))]; }
-  if (role === 'dealer') return [n('Traced shelf (t)', 'ट्रेस की गई शेल्फ (टन)', t3(E.shelfOf(s, DEALER, gr)), gr), n('Deliveries to receive', 'प्राप्त करने योग्य खेप', lm.dtransit.filter(x => x.to === DEALER && x.state === 'IN_TRANSIT').length), n('Open bookings (t)', 'खुली बुकिंग (टन)', t3(E.bookedOpen(s, DEALER, gr))), n('Open tasks', 'खुले कार्य', open.length)];
+  if (role === 'dealer') return [n('Traced shelf (t)', 'ट्रेस की गई शेल्फ (टन)', t3(E.shelfOf(s, DEALER, gr)), gr), ...(E.shelfHeld(s, DEALER, gr) > 0 ? [n('On quality hold (t)', 'गुणवत्ता रोक पर (टन)', t3(E.shelfHeld(s, DEALER, gr)), gr)] : []), n('Deliveries to receive', 'प्राप्त करने योग्य खेप', lm.dtransit.filter(x => x.to === DEALER && x.state === 'IN_TRANSIT').length), n('Open bookings (t)', 'खुली बुकिंग (टन)', t3(E.bookedOpen(s, DEALER, gr))), n('Open tasks', 'खुले कार्य', open.length)];
   if (role === 'qc') return [n('Lots on hold', 'रोके गए लॉट', Object.values(s.lotStatus).filter(x => x.status === 'HELD').length), n('Flagged for review', 'समीक्षा के लिए चिह्नित', Object.values(s.lotStatus).filter(x => x.status === 'FLAGGED').length), n('Deliveries in transit', 'रास्ते में खेप', lm.dtransit.filter(x => x.state === 'IN_TRANSIT').length + s.transit.filter(x => x.state === 'IN_TRANSIT').length), n('Open tasks', 'खुले कार्य', open.length)];
   if (role === 'research') { const cs = Object.values(s.cases); return [n('Synthetic farms', 'काल्पनिक खेत', cs.length), n('Needing a soil retest', 'मृदा पुनः जाँच चाहिए', cs.filter(c => E.soilStatus(s, c) !== 'FRESH').length)]; }
   if (role === 'farmer') { const bs = Object.values(lm.bookings).filter(b => b.farmerRef === FARM); return [n('My open bookings', 'मेरी खुली बुकिंग', bs.filter(b => b.status === 'BOOKED').length), n('Collected', 'प्राप्त किए', bs.filter(b => b.status === 'COLLECTED').length)]; }
   return [];
 }
 
-const api = { OFFICERS, officerOf, isWorkSeat, targetOf, scopeCheck, taskInScope, briefing, DISTRICT: D, WAREHOUSE: WH, DEALER, FARM };
+const api = { OFFICERS, officerOf, isWorkSeat, ACTION_TARGETS, TASK_ACTION, permitted, targetOf, scopeCheck, taskInScope, ownsTask, anomalyInScope, briefing, DISTRICT: D, WAREHOUSE: WH, DEALER, FARM };
 g.URV = g.URV || {}; g.URV.officers = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

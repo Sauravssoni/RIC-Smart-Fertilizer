@@ -8,7 +8,7 @@ const L = (ctx, en, hi) => (ctx.lang === 'hi' ? hi : en);
 
 function seatCard(ctx, p) {
   const i = ctx.lang === 'hi' ? 1 : 0, o = O.officerOf(p.role), cur = ctx.role === p.role && ctx.persona, ev = p.role === 'all';
-  const can = Object.keys(URV.engine.ACTIONS).filter(a => URV.engine.ACTIONS[a].roles.includes(p.role) && !(o.hideCan || []).includes(a)), shown = can.slice(0, 5);
+  const can = O.permitted(p.role), shown = can.slice(0, 5);
   return h('li', { class: 'pc oc' + (cur ? ' on' : '') + (ev ? ' ro' : ''), 'data-persona': p.role },
     h('div', { class: 'oc-top' }, h('span', { class: 'oc-av', 'aria-hidden': 'true' }, o.name[i].slice(0, 1)), h('div', { class: 'oc-who' }, h('h3', {}, o.name[i]), h('p', { class: 'oc-des' }, o.desig[i])),
       h('span', { class: 'oc-lvl' }, o.level[i])),

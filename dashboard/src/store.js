@@ -46,7 +46,7 @@ function create(opts = {}) {
   function dispatch(event) {
     if (store.mode === 'blocked') throw new Error('STORE_BLOCKED_INCOMPATIBLE_DATA');
     if (store.mode === 'shared') reload();
-    const ev = Object.assign({}, event, { seq: store.events.length });
+    const ev = Object.assign({}, event, { seq: store.events.length, rules: E.RULES });   /* the rule set this event was made under: older events carry none and replay under the earlier rules */
     store.state = E.reduce(store.state, ev); store.events = store.events.concat([ev]);
     if (store.mode === 'shared' && !write()) { /* mode flipped to memory; keep working, banner shows it */ }
     if (channel) { try { channel.postMessage({ t: 'append', n: store.events.length }); } catch (e) { /* ignore */ } }

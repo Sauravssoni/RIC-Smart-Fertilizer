@@ -26,6 +26,7 @@ const LX = {
 };
 const RAJ_BOUNDS = [[23.1, 69.5], [30.2, 78.3]], SOILC = { FRESH: '#1b7a43', STALE: '#b26a00', NO_DATA: '#b3261e' }, CROPC = { Wheat: '#8a6d1d', Mustard: '#c9a100', Barley: '#5f7a3a', Gram: '#7a4f2a', Cotton: '#6b6f99', Bajra: '#a0522d', Maize: '#d08a00' };
 let inst = null;
+const SLOW_TILES_MS = 12000;
 
 function get(ctx) {
   if (inst) return inst;
@@ -37,18 +38,21 @@ function get(ctx) {
   host.append(h('div', { class: 'maptools' }, status, coord), layersUI, legend);
   const map = L.map(el, { zoomControl: true, minZoom: 5, maxZoom: 16, keyboard: true }).setView([26.9, 74.9], 6);
   const stats = { loaded: 0, error: 0, startedAt: Date.now() }, grat = L.layerGroup();
-  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' }).addTo(map);
+  /* Third-party tiles never delay the page: the layer is attached only after the window load event, and updates wait until panning stops. */
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 16, updateWhenIdle: true, keepBuffer: 1, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' });
+  const attachTiles = () => { if (!map.hasLayer(tiles)) tiles.addTo(map); };
+  if (typeof document === 'undefined' || document.readyState === 'complete') setTimeout(attachTiles, 0); else g.addEventListener('load', () => setTimeout(attachTiles, 0), { once: true });
   const groups = Object.fromEntries(LAYERS.map(k => [k, L.layerGroup()])); const on = { districts: true, availability: true, warehouses: true, dealers: false, farms: true, soil: true, crop: false, links: true, routes: true, lots: true, quality: true, pilot: true };
   let picked = null;
   function setStatus() {
-    const unavailable = stats.loaded === 0 && (stats.error >= 2 || (typeof navigator !== 'undefined' && navigator.onLine === false));
+    const unavailable = stats.loaded === 0 && (stats.error >= 2 || Date.now() - stats.startedAt > SLOW_TILES_MS || (typeof navigator !== 'undefined' && navigator.onLine === false));
     const s = stats.loaded > 0 ? 'loaded' : unavailable ? 'unavailable' : 'loading';
     status.dataset.status = s; status.textContent = ctx.t('map.status.' + s, { n: stats.loaded });
     if (s === 'unavailable') { if (!map.hasLayer(grat)) { for (let la = 22; la <= 31; la++) grat.addLayer(L.polyline([[la, 68], [la, 79]], { color: '#8aa0b4', weight: 1, interactive: false })); for (let lo = 68; lo <= 79; lo++) grat.addLayer(L.polyline([[22, lo], [31, lo]], { color: '#8aa0b4', weight: 1, interactive: false })); grat.addTo(map); } }
     else if (map.hasLayer(grat)) map.removeLayer(grat);
   }
   tiles.on('tileload', () => { stats.loaded++; setStatus(); }); tiles.on('tileerror', () => { stats.error++; setStatus(); });
-  setTimeout(setStatus, 4000);
+  setTimeout(setStatus, 4000); setTimeout(setStatus, SLOW_TILES_MS + 500);   /* tiles that never answer must not leave the map saying "loading" for ever */
   if (typeof window !== 'undefined') { window.addEventListener('offline', setStatus); window.addEventListener('online', () => { map.invalidateSize(); tiles.redraw(); }); }
   map.on('click', e => {
     if (picked) map.removeLayer(picked); picked = L.circleMarker(e.latlng, { radius: 5, color: '#6b2d8a', weight: 2, fillOpacity: .3 }).addTo(map);

@@ -24,6 +24,11 @@ ok = nodeSuite('Last-mile distribution chain (conservation, holds, partial fulfi
 ok = nodeSuite('Live operational replay script', 'tests/live.test.cjs') && ok;
 ok = nodeSuite('Application shell data layer (notifications, inbox, search, preferences)', 'tests/shell.test.cjs') && ok;
 ok = nodeSuite('RajSSO sandbox data layer (personas, session, honesty)', 'tests/sso.test.cjs') && ok;
+ok = nodeSuite('Officer seats: jurisdiction audit of every action, task scope, briefings, honesty', 'tests/officers.test.cjs') && ok;
+ok = nodeSuite('Dealer-shelf quality-hold propagation, rule stamp and history replay, network cover', 'tests/shelf-hold.test.cjs') && ok;
+/* Completeness guard: a Node test file that is not registered above would silently drop out of the acceptance evidence, so an unregistered file fails the run. */
+{ const reg = new Set(suites.map(s => s.file)), missing = fs.readdirSync(path.join(root, 'tests')).filter(f => /\.test\.cjs$/.test(f)).map(f => 'tests/' + f).filter(f => !reg.has(f));
+  suites.push({ name: 'Every tests/*.test.cjs file is registered in this run', scope: 'source-harness', runner: 'run-all', file: 'tests/run-all.cjs', total: 1, passed: missing.length ? 0 : 1, failed: missing.length ? 1 : 0, failures: missing.map(f => 'unregistered: ' + f) }); if (missing.length) { ok = false; console.log('FAIL unregistered test files: ' + missing.join(', ')); } }
 const py = sh('python3', ['-m', 'pytest', 'tests/test_release_gates.py', '-q', '-p', 'no:cacheprovider']), m = /(\d+) passed/.exec(py.stdout || ''), f = /(\d+) failed/.exec(py.stdout || '');
 suites.push({ name: 'Existing release gates (Python)', scope: 'source-harness', runner: 'pytest', file: 'tests/test_release_gates.py', total: (m ? +m[1] : 0) + (f ? +f[1] : 0), passed: m ? +m[1] : 0, failed: f ? +f[1] : 0 }); ok = py.status === 0 && ok;
 const stamp = sh('node', ['scripts/stamp-build.cjs']); if (stamp.status !== 0) ok = false;

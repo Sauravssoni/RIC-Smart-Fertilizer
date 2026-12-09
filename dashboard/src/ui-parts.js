@@ -38,10 +38,10 @@ function eventStream(ctx, limit = 10) {
     a.type === 'ENVELOPE' ? h('button', { class: 'link', onclick: () => { ctx.select('env', a.refs.envId); ctx.nav('sources'); } }, t('act.details')) : null)) : h('li', { class: 'empty' }, t('empty.events')));
 }
 function anomalyList(ctx, limit = 6, filterFn) {
-  const t = ctx.t, st = ctx.state(), rows = st.anomalies.filter(a => a.status === 'OPEN' && (!filterFn || filterFn(a))).slice(-limit).reverse(), can = ['district', 'state', 'qc', 'dealer', 'warehouse'].includes(ctx.role);
+  const t = ctx.t, st = ctx.state(), rows = st.anomalies.filter(a => a.status === 'OPEN' && ctx.inScopeAnomaly(a) && (!filterFn || filterFn(a))).slice(-limit).reverse(), can = ['district', 'state', 'qc', 'dealer', 'warehouse'].includes(ctx.role);
   return h('ul', { class: 'anoms' }, rows.length ? rows.map(a => h('li', { class: 'anom sev-' + a.severity, 'data-type': a.type },
     h('strong', {}, t('anom.' + a.type)), h('span', { class: 'hint' }, ' ' + t('anom.' + a.type + '.d', Object.assign({}, a.params, { errors: a.params && a.params.errors ? a.params.errors.join(', ') : '' }))),
-    h('small', { class: 'hint' }, ' · ' + t('anom.reviewOnly') + ' · ' + a.id), can ? h('button', { class: 'link', 'data-ack': a.id, onclick: () => ctx.act('ack_anomaly', { anomId: a.id }) }, t('act.ack')) : null)) : h('li', { class: 'empty' }, t('empty.anoms')));
+    h('small', { class: 'hint' }, ' · ' + t('anom.reviewOnly') + ' · ' + a.id), can && ctx.can('ack_anomaly', { anomId: a.id }) ? h('button', { class: 'link', 'data-ack': a.id, onclick: () => ctx.act('ack_anomaly', { anomId: a.id }) }, t('act.ack')) : null)) : h('li', { class: 'empty' }, t('empty.anoms')));
 }
 function freshnessStrip(ctx) {
   const fr = E.freshnessTable(ctx.state()), t = ctx.t;
@@ -106,7 +106,7 @@ function taskCard(ctx, task) {
         h('button', { class: 'btn', 'data-do': 'hold_route', onclick: () => ctx.act('hold_route', { from: tr.from, to: tr.to, reason: val('note-' + pid) }) }, t('act.hold_route')),
         h('button', { class: 'btn sec', 'data-do': 'clear_route', onclick: () => ctx.act('clear_route', { from: tr.from, to: tr.to, note: val('note-' + pid) }) }, t('act.clear_route'))))); break; }
     case 'COUNT_RECONCILE': { const [node, grade] = task.refId.split(':'), q = st.provisional[node] && st.provisional[node][grade]; body = h('div', {}, h('p', { class: 'meta' }, t('task.count', { node: nodeName(ctx, node), grade, rep: nf0(q), led: nf0(E.onHand(st, node, grade)) })),
-      roleGate(ctx, ['dealer'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'reconcile_count', onclick: () => ctx.act('reconcile_count', { nodeId: node, grade }) }, t('act.reconcile_count'))))); break; }
+      roleGate(ctx, ['dealer', 'warehouse'], h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-do': 'reconcile_count', onclick: () => ctx.act('reconcile_count', { nodeId: node, grade }) }, t('act.reconcile_count'))))); break; }
     case 'PARTIAL_PLAN': body = h('div', {}, plan ? h('p', { class: 'status warn' }, t('task.partial', { u: nf0(plan.unserved), g: plan.grade })) : null, h('small', { class: 'hint' }, t('task.partial.note'))); break;
     default: body = null;
   }

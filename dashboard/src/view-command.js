@@ -30,7 +30,7 @@ V.command = function (ctx) {
   const t = ctx.t, st = ctx.state(), gr = ctx.filters.grade, W = +ctx.filters.week, dF = ctx.filters.district;
   const all = E.districtRows(st, gr, W), rows = (dF === 'ALL' ? all : all.filter(r => r.districtId === dF)).slice().sort((a, b) => a.cover - b.cover);
   const sum = f => rows.reduce((x, r) => x + f(r), 0), stale = E.freshnessTable(st).filter(x => x.status === 'STALE').length, open = Object.values(st.tasks).filter(x => x.status === 'OPEN');
-  const mine = open.filter(x => (ctx.role === 'all' || x.ownerRole === ctx.role) && ctx.inScope(x)), selD = ctx.sel.district && st.districts[ctx.sel.district] ? ctx.sel.district : (rows[0] && rows[0].districtId);
+  const mine = open.filter(x => ctx.owns(x)), selD = ctx.sel.district && st.districts[ctx.sel.district] ? ctx.sel.district : (rows[0] && rows[0].districtId);
   const tiles = h('div', { class: 'tiles kpis' }, tile(t('kpi.stock'), nf0(sum(r => r.stock)) + ' ' + t('unit.t'), t('kpi.stock.sub', { g: gr })), tile(t('kpi.p50'), nf0(sum(r => r.week.mid)) + ' ' + t('unit.t'), 'W' + W),
     tile(t('kpi.p90'), nf0(sum(r => r.week.hi)) + ' ' + t('unit.t'), t('kpi.spread', { n: nf0(sum(r => r.spread)) })), tile(t('kpi.risk'), rows.filter(r => r.risk === 'critical').length + ' / ' + rows.filter(r => r.risk === 'watch').length, t('kpi.risk.sub'), rows.some(r => r.risk === 'critical') ? 'risk-critical' : ''),
     tile(t('kpi.tasks'), mine.length, t('kpi.tasks.sub', { n: open.length })), tile(t('kpi.stale'), stale, t('kpi.stale.sub', { a: st.anomalies.filter(a => a.status === 'OPEN').length }), stale ? 'risk-watch' : ''));

@@ -6,7 +6,8 @@ const URV = g.URV, E = URV.engine, U = URV.ui, P = URV.parts, { h, badge, panel,
 const q3 = n => String(Math.round(Number(n || 0) * 1000) / 1000);
 const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
 const Lc = ctx => (en, hi) => (ctx.lang === 'hi' ? hi : en);
-const mayDo = (ctx, a) => E.ACTIONS[a].roles.includes(ctx.role);
+/** Role permission and, for a signed-in officer seat, the same jurisdiction test the action guard applies (so a control never invites a refused action). */
+const mayDo = (ctx, a, p) => (ctx.can ? ctx.can(a, p) : E.ACTIONS[a].roles.includes(ctx.role));
 const cls = s => (['RECEIVED', 'COLLECTED', 'DISPATCHED'].includes(s) ? 'ok' : ['REJECTED', 'CANCELLED', 'CLOSED_SHORT'].includes(s) ? 'bad' : 'warn');
 const input = (id, type, props) => h('input', Object.assign({ id, type, autocomplete: 'off' }, props || {}));
 const lmOf = ctx => ctx.state().lm || { allocs: {}, dtransit: [], shelf: {}, bookings: {}, collected: {} };
@@ -35,8 +36,8 @@ function allocTable(ctx, filter, opts) {
     const live = a.status === 'AUTHORISED' || a.status === 'PARTIAL', rem = Math.round((a.qty - a.dispatched) * 1000) / 1000;
     return h('tr', { 'data-alloc': a.id }, h('th', { scope: 'row' }, a.id), h('td', {}, nm(a.dealerId)), h('td', {}, a.grade), h('td', { class: 'num' }, q3(a.qty)), h('td', { class: 'num' }, q3(a.dispatched)), h('td', {}, badge(ctx.t('alloc.status.' + a.status), cls(a.status))),
       h('td', {}, live ? h('div', { class: 'row tight' },
-        mayDo(ctx, 'dispatch_dealer') ? [input('ad-qty-' + a.id + sfx, 'number', { min: '0.05', step: '0.05', value: String(rem), 'data-def': String(rem), 'aria-label': L('Tonnes to send now', 'अभी भेजने के टन') }), h('button', { class: 'btn', 'data-do': 'dispatch_dealer', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('dispatch_dealer', { allocId: a.id, qty: Number(val('ad-qty-' + a.id + sfx)) }) }, ctx.t('act.dispatch_dealer'))] : null,
-        mayDo(ctx, 'close_allocation') ? h('button', { class: 'btn sec', 'data-do': 'close_allocation', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('close_allocation', { allocId: a.id }) }, ctx.t('act.close_allocation')) : null) : (a.releasedT ? h('small', { class: 'hint' }, L('Released back: ', 'वापस मुक्त: ') + q3(a.releasedT) + ' t') : '—')));
+        mayDo(ctx, 'dispatch_dealer', { allocId: a.id }) ? [input('ad-qty-' + a.id + sfx, 'number', { min: '0.05', step: '0.05', value: String(rem), 'data-def': String(rem), 'aria-label': L('Tonnes to send now', 'अभी भेजने के टन') }), h('button', { class: 'btn', 'data-do': 'dispatch_dealer', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('dispatch_dealer', { allocId: a.id, qty: Number(val('ad-qty-' + a.id + sfx)) }) }, ctx.t('act.dispatch_dealer'))] : null,
+        mayDo(ctx, 'close_allocation', { allocId: a.id }) ? h('button', { class: 'btn sec', 'data-do': 'close_allocation', 'data-alloc-id': a.id, type: 'button', onclick: () => ctx.act('close_allocation', { allocId: a.id }) }, ctx.t('act.close_allocation')) : null) : (a.releasedT ? h('small', { class: 'hint' }, L('Released back: ', 'वापस मुक्त: ') + q3(a.releasedT) + ' t') : '—')));
   }), { empty: L('No dealer allocations yet.', 'अभी कोई विक्रेता आवंटन नहीं।') });
 }
 
@@ -52,7 +53,7 @@ function deliveryTable(ctx, filter, opts) {
 function receiptControls(ctx, d, sfx) {
   sfx = sfx || '';
   const L = Lc(ctx);
-  if (!mayDo(ctx, 'receive_dealer')) return h('small', { class: 'hint' }, L('Awaiting the dealer', 'विक्रेता की प्रतीक्षा'));
+  if (!mayDo(ctx, 'receive_dealer', { dtId: d.id })) return h('small', { class: 'hint' }, L('Awaiting the dealer', 'विक्रेता की प्रतीक्षा'));
   return h('div', { class: 'row tight' }, input('dr-qty-' + d.id + sfx, 'number', { min: '0', step: '0.05', max: String(d.qty), value: String(d.qty), 'aria-label': L('Tonnes accepted', 'स्वीकार किए टन') }), input('dr-note-' + d.id + sfx, 'text', { maxlength: 200, placeholder: L('Reason if short or damaged', 'कम या खराब हो तो कारण'), 'aria-label': L('Reason', 'कारण') }),
     h('button', { class: 'btn', type: 'button', 'data-do': 'receive_dealer', 'data-dt-id': d.id, onclick: () => ctx.act('receive_dealer', { dtId: d.id, acceptQty: Number(val('dr-qty-' + d.id + sfx)), note: val('dr-note-' + d.id + sfx) }) }, ctx.t('act.receive_dealer')));
 }
@@ -60,13 +61,13 @@ function receiptControls(ctx, d, sfx) {
 /** Three different numbers, never merged: warehouse stock, the dealer's own reported figure, and the traced shelf built from receipts. */
 function shelfTable(ctx, district, opts) {
   const L = Lc(ctx), st = ctx.state(), gr = ctx.filters.grade || 'DAP', ds = dealersOf(st, district);
-  const cols = [{ label: L('Dealer', 'विक्रेता') }, { label: L('Reported by dealer t', 'विक्रेता द्वारा बताया टन'), num: true }, { label: L('Traced shelf t', 'ट्रेस की गई शेल्फ टन'), num: true }, { label: L('Booked t', 'बुक टन'), num: true }, { label: L('Free to book t', 'बुक योग्य टन'), num: true }, { label: L('Bags', 'बोरियाँ'), num: true }];
+  const cols = [{ label: L('Dealer', 'विक्रेता') }, { label: L('Reported by dealer t', 'विक्रेता द्वारा बताया टन'), num: true }, { label: L('Traced shelf t', 'ट्रेस की गई शेल्फ टन'), num: true }, { label: L('On quality hold t', 'गुणवत्ता रोक पर टन'), num: true }, { label: L('Booked t', 'बुक टन'), num: true }, { label: L('Free to book t', 'बुक योग्य टन'), num: true }, { label: L('Bags', 'बोरियाँ'), num: true }];
   if (opts && opts.count) cols.push({ label: ctx.t('col.actions') });
   return table(cols, ds.map(n => {
-    const free = E.shelfFree(st, n.id, gr);
-    return h('tr', { 'data-shelf': n.id }, h('th', { scope: 'row' }, ctx.lang === 'hi' ? n.hi : n.name), h('td', { class: 'num' }, q3((st.dealerStock[n.id] || {})[gr] || 0)), h('td', { class: 'num' }, q3(E.shelfOf(st, n.id, gr))), h('td', { class: 'num' }, q3(E.bookedOpen(st, n.id, gr))), h('td', { class: 'num' }, q3(free)), h('td', { class: 'num' }, String(Math.max(0, Math.floor(free / E.BAG_T + 1e-9)))),
+    const free = E.shelfSellable(st, n.id, gr), held = E.shelfHeld(st, n.id, gr);
+    return h('tr', { 'data-shelf': n.id }, h('th', { scope: 'row' }, ctx.lang === 'hi' ? n.hi : n.name), h('td', { class: 'num' }, q3((st.dealerStock[n.id] || {})[gr] || 0)), h('td', { class: 'num' }, q3(E.shelfOf(st, n.id, gr))), h('td', { class: 'num', 'data-held': String(held) }, held > 0 ? h('strong', {}, q3(held)) : q3(0)), h('td', { class: 'num' }, q3(E.bookedOpen(st, n.id, gr))), h('td', { class: 'num' }, q3(free)), h('td', { class: 'num' }, String(Math.max(0, Math.floor(free / E.BAG_T + 1e-9)))),
       opts && opts.count ? h('td', {}, h('div', { class: 'row tight' }, input('sc-' + n.id, 'number', { min: '0', step: '0.05', value: String(E.shelfOf(st, n.id, gr)), 'aria-label': L('Counted tonnes', 'गिने गए टन') }),
-        h('button', { class: 'btn sec', type: 'button', 'data-do': 'reconcile_shelf', 'data-dealer': n.id, disabled: !mayDo(ctx, 'reconcile_shelf'), onclick: () => ctx.act('reconcile_shelf', { dealerId: n.id, grade: gr, countedT: Number(val('sc-' + n.id)) }) }, ctx.t('act.reconcile_shelf')))) : null);
+        h('button', { class: 'btn sec', type: 'button', 'data-do': 'reconcile_shelf', 'data-dealer': n.id, disabled: !mayDo(ctx, 'reconcile_shelf', { dealerId: n.id }), onclick: () => ctx.act('reconcile_shelf', { dealerId: n.id, grade: gr, countedT: Number(val('sc-' + n.id)) }) }, ctx.t('act.reconcile_shelf')))) : null);
   }), { empty: '—' });
 }
 
@@ -75,7 +76,7 @@ function bookingTable(ctx, filter, opts) {
   const L = Lc(ctx), rows = Object.values(lmOf(ctx).bookings).filter(filter || (() => true)).sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, (opts && opts.limit) || 10), nm = id => P.nodeName(ctx, id);
   return table([{ label: L('Booking', 'बुकिंग') }, { label: L('Farm', 'खेत') }, { label: L('Dealer', 'विक्रेता') }, { label: L('Bags', 'बोरियाँ'), num: true }, { label: ctx.t('col.status') }, { label: ctx.t('col.actions') }],
     rows.map(b => h('tr', { 'data-booking': b.id }, h('th', { scope: 'row' }, b.id), h('td', {}, b.farmerRef), h('td', {}, nm(b.dealerId)), h('td', { class: 'num' }, String(b.bags)), h('td', {}, badge(ctx.t('bk.status.' + b.status), cls(b.status))),
-      h('td', {}, b.status === 'BOOKED' && opts && opts.farmer ? h('div', { class: 'row tight' }, h('button', { class: 'btn', type: 'button', 'data-do': 'collect', 'data-booking-id': b.id, disabled: !mayDo(ctx, 'collect'), onclick: () => ctx.act('collect', { bookingId: b.id }) }, ctx.t('act.collect')), h('button', { class: 'btn sec', type: 'button', 'data-do': 'cancel_booking', 'data-booking-id': b.id, disabled: !mayDo(ctx, 'cancel_booking'), onclick: () => ctx.act('cancel_booking', { bookingId: b.id }) }, ctx.t('act.cancel_booking'))) : '—'))),
+      h('td', {}, b.status === 'BOOKED' && opts && opts.farmer ? h('div', { class: 'row tight' }, h('button', { class: 'btn', type: 'button', 'data-do': 'collect', 'data-booking-id': b.id, disabled: !mayDo(ctx, 'collect', { bookingId: b.id }), onclick: () => ctx.act('collect', { bookingId: b.id }) }, ctx.t('act.collect')), h('button', { class: 'btn sec', type: 'button', 'data-do': 'cancel_booking', 'data-booking-id': b.id, disabled: !mayDo(ctx, 'cancel_booking'), onclick: () => ctx.act('cancel_booking', { bookingId: b.id }) }, ctx.t('act.cancel_booking'))) : '—'))),
     { empty: L('No bookings yet.', 'अभी कोई बुकिंग नहीं।') });
 }
 
@@ -98,8 +99,8 @@ function farmerPanels(ctx, c) {
   const L = Lc(ctx), st = ctx.state(), d = c.districtId, ds = dealersOf(st, d), grades = (URV.seed && URV.seed.GRADES) || ['DAP'], gr = grades.includes(ctx.filters.grade) ? ctx.filters.grade : 'DAP';
   const may = mayDo(ctx, 'book'), pick = grades.includes(ctx.sel.farmGrade) ? ctx.sel.farmGrade : gr;
   const avail = table([{ label: L('Dealer', 'विक्रेता') }, { label: L('Bags you can book now', 'अभी बुक होने योग्य बोरियाँ'), num: true }, { label: L('Status', 'स्थिति') }], ds.map(n => {
-    const free = E.shelfFree(st, n.id, pick), bags = Math.max(0, Math.floor(free / E.BAG_T + 1e-9));
-    return h('tr', { 'data-avail': n.id }, h('th', { scope: 'row' }, ctx.lang === 'hi' ? n.hi : n.name), h('td', { class: 'num' }, String(bags)), h('td', {}, badge(bags > 0 ? L('Stock on shelf', 'शेल्फ पर स्टॉक') : L('No stock recorded yet', 'अभी स्टॉक दर्ज नहीं'), bags > 0 ? 'ok' : 'warn')));
+    const free = E.shelfSellable(st, n.id, pick), held = E.shelfHeld(st, n.id, pick), bags = Math.max(0, Math.floor(free / E.BAG_T + 1e-9));
+    return h('tr', { 'data-avail': n.id }, h('th', { scope: 'row' }, ctx.lang === 'hi' ? n.hi : n.name), h('td', { class: 'num' }, String(bags)), h('td', {}, badge(bags > 0 ? L('Stock on shelf', 'शेल्फ पर स्टॉक') : held > 0 ? L('On quality hold: not for sale', 'गुणवत्ता रोक पर: बिक्री नहीं') : L('No stock recorded yet', 'अभी स्टॉक दर्ज नहीं'), bags > 0 ? 'ok' : 'warn')));
   }), { empty: '—' });
   const form = h('div', { class: 'row', id: 'fm-book' }, U.field(L('Fertilizer', 'उर्वरक'), U.select('fm-grade', grades.map(x => [x, x]), pick, v => { ctx.select('farmGrade', v); })),
     U.field(L('Dealer', 'विक्रेता'), U.select('fm-dealer', ds.map(n => [n.id, ctx.lang === 'hi' ? n.hi : n.name]), ds[0] && ds[0].id, () => {})),

@@ -34,8 +34,9 @@ function savePrefs(storage, p) { try { if (!storage) return false; storage.setIt
 const SEV = { critical: 0, warn: 1, info: 2 };
 function notifications(state, opts) {
   const o = Object.assign({ events: 25 }, opts || {}), alerts = [], events = [];
-  state.anomalies.filter(a => a.status === 'OPEN').forEach(a => alerts.push({ id: 'anm:' + a.id, kind: 'anomaly', severity: a.severity === 'high' ? 'critical' : 'warn', atMin: a.atMin, anomaly: a, districtId: a.districtId || null, route: a.type === 'QC_FAIL' ? 'stock' : 'activity' }));
-  E.districtRows(state, 'DAP', 1).filter(r => r.risk !== 'ok').forEach(r => alerts.push({ id: 'risk:' + r.districtId, kind: 'risk', severity: r.risk === 'critical' ? 'critical' : 'warn', atMin: state.simMin, districtId: r.districtId, cover: r.cover, risk: r.risk, route: 'command' }));
+  const aok = o.anomalyOk || (() => true), dok = o.districtOk || (() => true);
+  state.anomalies.filter(a => a.status === 'OPEN' && aok(a)).forEach(a => alerts.push({ id: 'anm:' + a.id, kind: 'anomaly', severity: a.severity === 'high' ? 'critical' : 'warn', atMin: a.atMin, anomaly: a, districtId: a.districtId || null, route: a.type === 'QC_FAIL' ? 'stock' : 'activity' }));
+  E.districtRows(state, 'DAP', 1).filter(r => r.risk !== 'ok' && dok(r.districtId)).forEach(r => alerts.push({ id: 'risk:' + r.districtId, kind: 'risk', severity: r.risk === 'critical' ? 'critical' : 'warn', atMin: state.simMin, districtId: r.districtId, cover: r.cover, risk: r.risk, route: 'command' }));
   E.freshnessTable(state).filter(x => x.status === 'STALE').forEach(x => alerts.push({ id: 'stale:' + x.sourceId + ':' + x.kind, kind: 'stale', severity: 'warn', atMin: x.asOfMin, row: x, route: 'sources' }));
   state.audit.slice(-o.events).filter(a => a.type !== 'CLOCK').forEach(a => events.push({ id: 'aud:' + a.n, n: a.n, kind: 'event', severity: a.outcome === 'ACCEPTED' || a.outcome === 'QUEUED' ? 'info' : 'warn', atMin: a.atMin, audit: a, route: 'activity' }));
   alerts.sort((a, b) => SEV[a.severity] - SEV[b.severity] || b.atMin - a.atMin);
@@ -58,7 +59,8 @@ function freshnessSummary(state) {
 const TASK_ORDER = ['COUNT_RECONCILE', 'QC_REVIEW', 'ROUTE_REVIEW', 'TRANSFER_APPROVE', 'DISPATCH', 'DEALER_DISPATCH', 'RECEIPT', 'DEALER_RECEIPT', 'TRANSFER_RECOMMEND', 'PARTIAL_PLAN', 'SOIL_RETEST'];
 const TASK_ROUTE = { TRANSFER_RECOMMEND: 'work', TRANSFER_APPROVE: 'work', DISPATCH: 'work', RECEIPT: 'work', DEALER_DISPATCH: 'work', DEALER_RECEIPT: 'work', QC_REVIEW: 'work', ROUTE_REVIEW: 'work', COUNT_RECONCILE: 'work', SOIL_RETEST: 'work', PARTIAL_PLAN: 'inbox' };
 function taskInbox(state, role) {
-  const mine = x => x.status === 'OPEN' && (role === 'all' || x.ownerRole === role);
+  const owns = nodeReq ? require('./officers.js').ownsTask : g.URV.officers.ownsTask;
+  const mine = x => x.status === 'OPEN' && (role === 'all' || owns(role, state, x));
   return Object.values(state.tasks).filter(mine).sort((a, b) => (TASK_ORDER.indexOf(a.type) < 0 ? 99 : TASK_ORDER.indexOf(a.type)) - (TASK_ORDER.indexOf(b.type) < 0 ? 99 : TASK_ORDER.indexOf(b.type)) || (a.id < b.id ? -1 : 1))
     .map(x => Object.assign({}, x, { route: role === 'all' ? 'inbox' : (TASK_ROUTE[x.type] || 'inbox') }));
 }

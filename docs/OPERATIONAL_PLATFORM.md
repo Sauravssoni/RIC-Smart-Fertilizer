@@ -51,7 +51,7 @@ warehouse stock → dealer allocation → dealer dispatch → dealer receipt →
 - **Partial fulfilment**: an allocation can be sent in several deliveries; the remainder defaults to what is left.
 - **Duplicate protection**: one open booking per farm and grade; a delivery cannot be received twice.
 - **Rejected receipts**: a short or rejected receipt needs a written reason; rejected tonnes return to the warehouse.
-- **Quality holds**: a held lot cannot be received onto the shelf; the dealer may reject it. Holds do **not** reach goods already on a shelf (stated on the page).
+- **Quality holds**: a held lot cannot be received onto the shelf; the dealer may reject it. Under rule set 2 (see below) a hold, or a failed QC result, also follows the goods onto a dealer shelf: shelf stock remembers its lots, and goods from a held or flagged lot stay in the dealer's count but cannot be booked or collected until QC clears the lot.
 - Farmer bookings draw only on the **traced shelf**, never on the dealer-reported figure. The assistant keeps three numbers apart: warehouse stock, dealer-reported stock, traced shelf.
 
 ## Live operational replay
@@ -110,6 +110,30 @@ No assertion was weakened; each moved because the control it named no longer exi
 
 New checks: `tests/officers.test.cjs` (11 Node tests) and `tests/browser-v6.cjs` (gateway content and honesty, anonymous access, direct entry for all seats, jurisdiction refusal, seat switching across four seats, Hindi, phone).
 
+### Action-level jurisdiction audit
+
+`officers.js` declares, for every engine action, the parameter that names what it touches (`ACTION_TARGETS`); `tests/officers.test.cjs` fails if an action is added without a row. Targets are looked up from shared state: district (plan destination, transit destination, allocation, dealer, case, anomaly), shop, holding, and **depots** (transfer origins and destinations, allocation depot, counted node). Rules:
+
+- A depot seat acts on a transfer by the depots it touches: it may dispatch a transfer it is party to (origin or destination), receive only transfers into its depot, dispatch or close allocations from its depot, and reconcile only its own depot's count. The depot rule replaces the district rule for those actions, so it may send stock to another district but cannot touch a transfer between other depots. The engine models a transfer dispatch as one action over all legs; this is the simulation's simplification, stated here.
+- A district seat acts on its own district only, including alerts: an alert with no district is out of scope for a bound seat.
+- A dealer seat acts on its own shop only; a farmer seat on its own holding.
+- **Depot stock counts belong to the warehouse seat.** The engine had left `reconcile_count` on the dealer role; it now also permits the warehouse role (an addition, so no old log changes). The dealer seat hides it, with the other legacy warehouse permissions and the evaluator offline-queue demonstration (`hideCan`), and an action a seat hides is refused in the interface (`NOT_FOR_SEAT`) even if called directly.
+- The "may act" list on the gateway and in the workspace, the controls, the task list and the action guard all use the same functions (`permitted`, `scopeCheck`, `taskInScope`, `ownsTask`), so a listed action is never always refused and a control never invites a refused one. Notifications and alert lists are scoped the same way.
+
+### Rule set 2 and history
+
+The store stamps every event it appends with `rules: 2`. The engine applies a rule only to events that carry its stamp; earlier events carry none and replay under the earlier rules, so a stored log keeps its recorded outcomes. Rule set 2 is the shelf quality hold above. Shelf provenance (`s.lm.shelfLots`) is kept for every log and changes no outcome by itself. `tests/shelf-hold.test.cjs` replays the same events stamped and unstamped and asserts the different outcomes, and that an unstamped log still loads.
+
+### Third-party loading
+
+The only third-party loads are OpenStreetMap tiles (map and twin views) and, on explicit request, an OSRM route. Tiles now attach after the window `load` event and update when panning stops; if none arrives within 12 s the map says "unavailable" and shows the graticule instead of "loading" for ever. The acceptance harness waits for `domcontentloaded` plus the app's own ready marker instead of the `load` event, and a navigation timeout (and only that) gets one fresh retry that is written into the results file (`retriedAfter`); any assertion failure is final.
+
+### Changed assertions (jurisdiction audit)
+
+1. `tests/officers.test.cjs`: the dealer `hideCan` assertion now lists five hidden actions (was two) and the dealer `cannot` text names counting.
+2. `tests/browser.cjs`: navigation waits and one logged retry, as above. No check was removed or loosened.
+3. `tests/run-all.cjs` registers `officers.test.cjs` and `shelf-hold.test.cjs` and fails if any `tests/*.test.cjs` file is unregistered. The earlier acceptance run (304) had omitted the officer tests from its Node totals.
+
 ### Limits of this refinement
 
 - A seat is a demonstration of role routing and jurisdiction, **not authentication**. Jurisdiction is applied in the browser, so a determined user of the page can bypass it; there is no server-side access control, and none is claimed.
@@ -120,8 +144,8 @@ New checks: `tests/officers.test.cjs` (11 Node tests) and `tests/browser-v6.cjs`
 - No physical Safari, iPhone, WhatsApp or microphone testing. WebKit under Playwright is the engine, not the device.
 - The Hindi has been checked mechanically and by reading; it has not had a professional translator's review. The Hindi farmer page is long on a phone.
 - A persona is a demonstration of role routing. It is not authentication and not access control.
-- Quality holds do not reach goods already on a dealer shelf.
-- District "cover days" counts warehouse stock only, so authorising stock for a dealer lowers it.
+- Rule set 2 applies to events recorded from this release on. Earlier events replay under the earlier rules, so a hold that followed a booking in an older log does not retroactively undo it.
+- Warehouse cover (which drives risk and transfer plans) still counts warehouse stock only, so authorising stock for a dealer lowers it. Network cover (warehouse plus dealer shelves, less goods on hold) is shown beside it and is not used for planning.
 - All records are fictional. No government credential, approval, partner claim or model accuracy is implied.
 
 ## Verification record (source harness)

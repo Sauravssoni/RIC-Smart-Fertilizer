@@ -1,0 +1,30 @@
+name: FarmGraph persistent system verification
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['systems/farmgraph/**', '.github/workflows/farmgraph-system-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  system:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Runtime and solver dependencies
+        run: |
+          node --version
+          node -e "require('node:sqlite')"
+          python3 -m venv "$RUNNER_TEMP/farmgraph-solver"
+          "$RUNNER_TEMP/farmgraph-solver/bin/pip" install numpy==2.2.6 scipy==1.15.3
+      - name: Full system integration
+        run: FARMGRAPH_PYTHON="$RUNNER_TEMP/farmgraph-solver/bin/python" node systems/farmgraph/system-test.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-system-verification
+          path: systems/farmgraph/evidence/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,32 @@
+name: FarmGraph research verification
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['dashboard/src/farmgraph-*', 'scripts/farmgraph-v2-qa.cjs', '.github/workflows/farmgraph-research-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify public historical data and models
+        run: node scripts/farmgraph-v2-qa.cjs --models-only
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1
+          "$RUNNER_TEMP/farmgraph-test/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser interactions and screenshots
+        run: NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node scripts/farmgraph-v2-qa.cjs
+      - name: Publish research evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-v2-browser-evidence
+          path: farmgraph-v2-qa/
+          if-no-files-found: warn
+          retention-days: 14

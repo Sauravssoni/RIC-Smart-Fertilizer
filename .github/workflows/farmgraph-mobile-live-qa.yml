@@ -1,0 +1,30 @@
+name: FarmGraph mobile live verification
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['scripts/farmgraph-mobile-live-qa.cjs', '.github/workflows/farmgraph-mobile-live-qa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1
+          "$RUNNER_TEMP/farmgraph-test/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser interactions and screenshots
+        run: PUBLIC_BASE=https://farmgraph-rajasthan-research.vercel.app/dashboard/src/ NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node scripts/farmgraph-mobile-live-qa.cjs
+      - name: Publish research evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-mobile-live-evidence
+          path: farmgraph-mobile-evidence/
+          if-no-files-found: warn
+          retention-days: 14

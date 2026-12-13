@@ -1,0 +1,78 @@
+# FarmGraph / RAJ-URVARA research system
+
+This is the **local persistent research backend**, not the public static dashboard or the original competition evaluator. No government credentials, live stock, farm ownership, or automatic dispatch are included.
+
+## Start locally
+
+Requirements: Node.js 22.13+ with `node:sqlite`, Python 3.11+ and SciPy. Node 24 recommended.
+
+```sh
+python3 -m venv .venv-farmgraph
+.venv-farmgraph/bin/pip install numpy==2.2.6 scipy==1.15.3
+export FARMGRAPH_PYTHON="$PWD/.venv-farmgraph/bin/python"
+export FARMGRAPH_DB="$PWD/.local/farmgraph.sqlite"
+export FARMGRAPH_API_TOKEN="$(node -p "require('node:crypto').randomBytes(32).toString('hex')")"
+node systems/farmgraph/server.cjs
+```
+
+The service binds to loopback only. A fresh database imports all validated public evidence in a transaction, creates a content-addressed snapshot, and persists model evaluations. Reopening the same source snapshot does not duplicate records. Store the database outside the public dashboard path. The token is for local research access; it is not a substitute for production identity, per-user roles, TLS, throttling or authorization.
+
+## API
+
+All routes require `Authorization: Bearer $FARMGRAPH_API_TOKEN`.
+
+| Route | Function |
+|---|---|
+| GET /health | Snapshot identifier, counts, audit check |
+| GET /v1/sources | Evidence provenance |
+| GET /v1/districts | Historical district metadata |
+| GET /v1/registry | Separate current registry; no boundary crosswalk |
+| GET /v1/points?bbox=74,25,77,28&limit=100 | Indexed bounded spatial query (west,south,east,north) |
+| GET /v1/points/:id | Point-level satellite and modeled soil evidence |
+| GET /v1/clusters | Planning groups |
+| GET /v1/clusters/:id | Group evidence, profile and member points |
+| GET /v1/history?district=RJ-HIST-JAIPUR | Annual historical nutrient series |
+| GET /v1/models/rolling-nutrient-v1 | Per-target rolling-origin backtests and intervals |
+| POST /v1/scenarios | Historical nutrient scenario (not physical fertilizer stock) |
+| POST /v1/product-scenarios | Explicit product-kg multi-SKU scenario |
+| GET /v1/scenarios/:id | Persisted result |
+| GET /v1/audit | Hash-linked scenario evidence |
+
+POSTs require JSON and an `Idempotency-Key` header (8–128 safe characters). An exact normalized replay returns the same scenario; conflicting reuse returns HTTP 409. Hashes cover source data, model/solver/schema code and persisted scenario contents. The audit chain is tamper-evident within the database; an administrator able to rewrite the complete chain can defeat it. External signed checkpoints are required for production-grade nonrepudiation.
+
+## Product allocation input contract
+
+The input uses **kg of physical product**, not tonnes of nutrients. Each node-product pair must explicitly specify stock, reserve, and demand, including zero rows. Each directed link has a shared capacity across every SKU, and an explicitly supplied cost per kg. Currency is defined by the caller and not inferred. No product-to-nutrient conversion or agronomic prescription occurs.
+
+```json
+{
+  "kind": "SCENARIO",
+  "unit": "kg_product",
+  "nodes": [{"id":"depot"},{"id":"retail"}],
+  "products": [{"id":"sku-a"}],
+  "links": [{"id":"route-a","from":"depot","to":"retail","capacityKg":100,"costPerKg":2}],
+  "inventory": [
+    {"node":"depot","product":"sku-a","stockKg":120,"reserveKg":20,"demandKg":0},
+    {"node":"retail","product":"sku-a","stockKg":0,"reserveKg":0,"demandKg":100}
+  ]
+}
+```
+
+The LP first maximizes the minimum fulfillment ratio over positive demands, then maximizes total delivered product, then minimizes supplied transfer cost. It preserves reserves and enforces capacity and material conservation. No dispatch authorization is produced. These are planning calculations, not a transport itinerary.
+
+## Run the end-to-end gate
+
+```sh
+FARMGRAPH_PYTHON="$PWD/.venv-farmgraph/bin/python" node systems/farmgraph/system-test.cjs
+```
+
+The suite uses a temporary database, a loopback HTTP server and synthetic inventory inputs. It tests source ingestion, spatial joins, query bounds, auth, historical evaluations, idempotency, product optimization, restart persistence, and audit tamper detection. No real stock or private records are uploaded. Outputs are written to `systems/farmgraph/evidence/`.
+
+## Data and ML limitations
+
+- 33 historical reporting districts; 41 registry entries are separate, not a geographic crosswalk.
+- 3,084 spatial reference points and 145 satellite-derived planning groups, **not verified farms or cadastral boundaries**.
+- Six modeled surface-soil properties; no laboratory measurements, available P/K, or parcel prescriptions.
+- Four annual historical years, two held-out evaluation years. Rolling-origin WAPE and empirical intervals do not establish prospective performance. Potassium underperforms simple baselines.
+- No official dealer-level inventory, product demand, road capacities or government integration is assumed.
+- Before production: authenticated authorized parcel and stock connectors, geographic reconciliation, newer crop/season data, uncertainty validation, role-based access and human review, operational capacity data, stronger audit anchoring, backups, observability and security review.

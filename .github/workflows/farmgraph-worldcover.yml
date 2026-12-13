@@ -15,8 +15,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m venv "$RUNNER_TEMP/worldcover"
-      - run: "$RUNNER_TEMP/worldcover/bin/pip" install rasterio==1.4.3 numpy==2.2.6
-      - run: "$RUNNER_TEMP/worldcover/bin/python" scripts/farmgraph-worldcover.py
+      - run: |
+          "$RUNNER_TEMP/worldcover/bin/pip" install rasterio==1.4.3 numpy==2.2.6
+      - run: |
+          "$RUNNER_TEMP/worldcover/bin/python" scripts/farmgraph-worldcover.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: farmgraph-worldcover-2021

@@ -1,0 +1,44 @@
+name: Publish verified surface pH once
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-ph-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download fixed verified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49147615735 --repo "$GITHUB_REPOSITORY" --name farmgraph-soil-mirror-ph --dir "$RUNNER_TEMP/verified-ph"
+      - name: Validate and publish only public evidence JSON
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,statistics,collections
+          src=pathlib.Path('dashboard/src')
+          d=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'verified-ph/phh2o30s.json').read_text())
+          w=json.loads((src/'farmgraph-worldcover2021.json').read_text())
+          assert d['dataset']=='UC Davis geodata reprojected SoilGrids mean surface pH'
+          assert d['depth']=='0-5cm' and len(d['records'])==3084
+          assert set(r['id'] for r in d['records'])==set(r['id'] for r in w['records'])
+          v={r['id']:r['phh2o'] for r in d['records']}
+          assert sum(x is not None for x in v.values())==3075
+          assert all(x is None or 0<x<=14 for x in v.values())
+          groups=collections.defaultdict(list)
+          for r in w['records']:
+              if r.get('clusterId') and v[r['id']] is not None:groups[r['clusterId']].append(v[r['id']])
+          d['clusters']=[{'id':c['id'],'n':len(groups[c['id']]),'median':round(statistics.median(groups[c['id']]),2) if groups[c['id']] else None,'min':round(min(groups[c['id']]),2) if groups[c['id']] else None,'max':round(max(groups[c['id']]),2) if groups[c['id']] else None} for c in w['clusters']]
+          (src/'farmgraph-soil-ph30s.json').write_text(json.dumps(d,separators=(',',':'))+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-soil-ph30s.json
+          git diff --cached --quiet || git commit -m "Publish validated regional surface pH model evidence"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

@@ -1,0 +1,40 @@
+name: Publish verified WorldCover data once
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-worldcover-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/rd/farmgraph-v1-public-data'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download fixed verified run artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49131123069 --repo "$GITHUB_REPOSITORY" --name farmgraph-worldcover-2021 --dir "$RUNNER_TEMP/verified-worldcover"
+      - name: Validate data and publish only JSON
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'verified-worldcover/worldcover2021.json'
+          d=json.loads(p.read_text())
+          assert d['dataset']=='ESA WorldCover 10m 2021 v200'
+          assert len(d['records'])==3084 and len(d['clusters'])==145 and len(d['sources'])==10
+          assert len({r['id'] for r in d['records']})==3084
+          assert all(1<=r['n']<=9 and 0<=r['croplandSamples']<=r['n'] for r in d['records'])
+          assert sum('clusterId' in r for r in d['records'])==1933
+          pathlib.Path('dashboard/src/farmgraph-worldcover2021.json').write_text(json.dumps(d,separators=(',',':'))+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-worldcover2021.json
+          git diff --cached --quiet || git commit -m "Publish verified 2021 WorldCover sampled planning clusters"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

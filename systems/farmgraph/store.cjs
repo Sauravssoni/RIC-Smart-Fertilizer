@@ -61,4 +61,14 @@ function scenario(db,s,key,options){
  db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO scenarios VALUES(?,?,?,?,?,?,?)').run(id,s,key,requestHash,json(normalized),json(result),at);audit(db,id,'SIMULATION_CREATED',{snapshot:s,requestHash,resultHash:hash(json(result)),dispatch:false});db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
  return {id,snapshot:s,created_at:at,result,reused:false}
 }
-module.exports={open,ingest,count,point,cluster,bbox,scenario,verifyAudit,hash};
+function productScenario(db,s,key,request,calculate){
+ if(typeof key!=='string'||!/^[A-Za-z0-9._:-]{8,128}$/.test(key)||!request||typeof request!=='object'||Array.isArray(request))throw Error('Invalid request');
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const normalized=canonical(request),requestHash=hash(json([s,'PRODUCT_KG',normalized]));
+ const old=db.prepare('SELECT * FROM scenarios WHERE idempotency_key=?').get(key);if(old){if(old.request_hash!==requestHash)throw Error('Idempotency conflict');return {...old,result:parse(old.result),reused:true}}
+ const result=calculate(normalized);if(result.kind!=='PRODUCT_DISTRIBUTION_SCENARIO'||result.dispatchAuthorized!==false)throw Error('Invalid solver result');
+ const id=crypto.randomUUID(),at=now();
+ db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO scenarios VALUES(?,?,?,?,?,?,?)').run(id,s,key,requestHash,json(normalized),json(result),at);audit(db,id,'PRODUCT_SIMULATION_CREATED',{snapshot:s,requestHash,resultHash:hash(json(result)),dispatch:false});db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+ return {id,snapshot:s,created_at:at,result,reused:false}
+}
+module.exports={open,ingest,count,point,cluster,bbox,scenario,productScenario,verifyAudit,hash};

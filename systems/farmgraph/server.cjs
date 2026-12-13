@@ -1,5 +1,7 @@
 'use strict';
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto'),store=require('./store.cjs');
+const {spawnSync}=require('node:child_process');
+function productSolve(request){const p=spawnSync(process.env.FARMGRAPH_PYTHON||'python3',[path.join(__dirname,'product_plan.py')],{input:JSON.stringify(request),encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});if(p.error)throw Error('Product solver unavailable or timed out');if(p.status!==0){let msg='Product scenario rejected';try{msg=JSON.parse(p.stderr.trim()).error||msg}catch{}throw Error(msg)}return JSON.parse(p.stdout)}
 function server({filename,token}){
  if(typeof token!=='string'||token.length<24)throw Error('Local API token must contain at least 24 characters');
  const db=store.open(filename),snapshot=store.ingest(db);
@@ -21,6 +23,7 @@ function server({filename,token}){
    if(method==='GET'&&p==='/v1/models/rolling-nutrient-v1'){const r=db.prepare('SELECT report FROM model_reports WHERE snapshot=? AND model_id=?').get(snapshot,'rolling-nutrient-v1');return respond(res,200,JSON.parse(r.report))}
    if(method==='GET'&&p==='/v1/history'){const id=u.searchParams.get('district');return respond(res,200,db.prepare('SELECT district_id,year,n,p,k,total,source_url FROM annual_nutrients WHERE snapshot=? AND district_id=? ORDER BY year').all(snapshot,id))}
    if(method==='POST'&&p==='/v1/scenarios'){if(!String(req.headers['content-type']||'').startsWith('application/json'))return respond(res,415,{error:'JSON required'});const b=await body(req);const a=store.scenario(db,snapshot,req.headers['idempotency-key'],b);return respond(res,a.reused?200:201,a)}
+   if(method==='POST'&&p==='/v1/product-scenarios'){if(!String(req.headers['content-type']||'').startsWith('application/json'))return respond(res,415,{error:'JSON required'});const b=await body(req);const a=store.productScenario(db,snapshot,req.headers['idempotency-key'],b,productSolve);return respond(res,a.reused?200:201,a)}
    if(method==='GET'&&p.startsWith('/v1/scenarios/')){const r=db.prepare('SELECT * FROM scenarios WHERE id=?').get(decodeURIComponent(p.slice(14)));return respond(res,r?200:404,r?{...r,parameters:JSON.parse(r.parameters),result:JSON.parse(r.result)}:{error:'Not found'})}
    if(method==='GET'&&p==='/v1/audit')return respond(res,200,{valid:store.verifyAudit(db),events:db.prepare('SELECT * FROM audit_events ORDER BY seq').all()});
    return respond(res,404,{error:'Not found'});

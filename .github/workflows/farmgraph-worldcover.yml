@@ -1,0 +1,25 @@
+name: FarmGraph WorldCover ingestion
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['scripts/farmgraph-worldcover.py', '.github/workflows/farmgraph-worldcover.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  satellite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/worldcover"
+      - run: "$RUNNER_TEMP/worldcover/bin/pip" install rasterio==1.4.3 numpy==2.2.6
+      - run: "$RUNNER_TEMP/worldcover/bin/python" scripts/farmgraph-worldcover.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-worldcover-2021
+          path: farmgraph-satellite-evidence/worldcover2021.json
+          if-no-files-found: error
+          retention-days: 14

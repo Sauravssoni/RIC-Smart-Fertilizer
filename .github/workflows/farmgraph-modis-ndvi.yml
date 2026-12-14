@@ -1,0 +1,26 @@
+name: FarmGraph MODIS vegetation ingestion
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['scripts/farmgraph-modis-ndvi.py', '.github/workflows/farmgraph-modis-ndvi.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vegetation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/vegetation"
+      - run: |
+          "$RUNNER_TEMP/vegetation/bin/pip" install rasterio==1.4.3 numpy==2.2.6 pystac-client==0.8.6 planetary-computer==1.0.0
+          "$RUNNER_TEMP/vegetation/bin/python" scripts/farmgraph-modis-ndvi.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-modis-evidence
+          path: farmgraph-vegetation-evidence/modis-terra-ndvi.json
+          if-no-files-found: error
+          retention-days: 14

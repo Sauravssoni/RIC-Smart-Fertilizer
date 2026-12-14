@@ -8,6 +8,10 @@ bind('points',async()=>output(await call('/v1/points?bbox='+encodeURIComponent($
 bind('point',async()=>output(await call('/v1/points/'+encodeURIComponent($('entity').value))));
 bind('cluster',async()=>output(await call('/v1/clusters/'+encodeURIComponent($('entity').value))));
 bind('model',async()=>output(await call('/v1/models/rolling-nutrient-v1')));
-bind('submit',async()=>{const r=await call('/v1/ops/'+$('operation').value,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':$('idem').value},body:JSON.stringify(JSON.parse($('payload').value))});if($('operation').value==='jobs')$('jobid').value=r.id;output(r)});
+bind('expanded',async()=>output(await call('/v1/models/expanded-nutrient-v2')));
+bind('pointseries',async()=>output(await call('/v1/research/point?id='+encodeURIComponent($('entity').value))));
+bind('groupseries',async()=>output(await call('/v1/research/cluster?id='+encodeURIComponent($('entity').value))));
+bind('stocks',async()=>output(await call('/v1/ops/inventory')));
+bind('submit',async()=>{const r=await call('/v1/ops/'+$('operation').value,{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':$('idem').value},body:JSON.stringify(JSON.parse($('payload').value))});if(['jobs','inventory/plan'].includes($('operation').value))$('jobid').value=r.id;output(r)});
 bind('job',async()=>output(await call('/v1/ops/jobs/'+encodeURIComponent($('jobid').value))));
 })();

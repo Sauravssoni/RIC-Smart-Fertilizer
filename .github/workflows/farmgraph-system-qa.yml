@@ -22,6 +22,8 @@ jobs:
           "$RUNNER_TEMP/farmgraph-solver/bin/pip" install numpy==2.2.6 scipy==1.15.3
       - name: Full system integration
         run: FARMGRAPH_PYTHON="$RUNNER_TEMP/farmgraph-solver/bin/python" node systems/farmgraph/system-test.cjs
+      - name: Operational import and worker integration
+        run: FARMGRAPH_PYTHON="$RUNNER_TEMP/farmgraph-solver/bin/python" node systems/farmgraph/operations-test.cjs
       - name: Build physical public-data snapshot
         run: node systems/farmgraph/build-snapshot.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

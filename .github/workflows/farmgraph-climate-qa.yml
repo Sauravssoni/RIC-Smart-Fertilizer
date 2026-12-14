@@ -2,7 +2,7 @@ name: FarmGraph seasonal atlas verification
 on:
   push:
     branches: ['rd/farmgraph-v1-public-data']
-    paths: ['scripts/farmgraph-climate-qa.cjs', '.github/workflows/farmgraph-climate-qa.yml']
+    paths: ['dashboard/src/farmgraph-climate.*', 'systems/farmgraph/public-research*.mjs', 'scripts/farmgraph-climate-qa.cjs', '.github/workflows/farmgraph-climate-qa.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify public API source contract
+        run: node systems/farmgraph/public-research-test.mjs
       - name: Install pinned browser test dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1

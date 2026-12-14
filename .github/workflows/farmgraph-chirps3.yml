@@ -1,0 +1,26 @@
+name: FarmGraph CHIRPS final monthly ingestion
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['scripts/farmgraph-chirps3.py', '.github/workflows/farmgraph-chirps3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rainfall:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/climate"
+      - run: |
+          "$RUNNER_TEMP/climate/bin/pip" install rasterio==1.4.3 numpy==2.2.6
+          "$RUNNER_TEMP/climate/bin/python" scripts/farmgraph-chirps3.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-chirps3-evidence
+          path: farmgraph-climate-evidence/chirps3.json
+          if-no-files-found: error
+          retention-days: 14

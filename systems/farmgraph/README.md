@@ -76,3 +76,41 @@ The suite uses a temporary database, a loopback HTTP server and synthetic invent
 - Four annual historical years, two held-out evaluation years. Rolling-origin WAPE and empirical intervals do not establish prospective performance. Potassium underperforms simple baselines.
 - No official dealer-level inventory, product demand, road capacities or government integration is assumed.
 - Before production: authenticated authorized parcel and stock connectors, geographic reconciliation, newer crop/season data, uncertainty validation, role-based access and human review, operational capacity data, stronger audit anchoring, backups, observability and security review.
+
+## Operator-only local workflows
+
+Set a separate randomly generated `FARMGRAPH_OPERATOR_TOKEN` (minimum 24 characters; must differ from the research token) before starting the API. Open http://127.0.0.1:8787/workbench in a browser and enter the token manually. The workbench keeps the token in memory only and uses same-origin requests. The research token retains the legacy research-scenario permissions but cannot access the new operator routes. Do not expose this single-operator local service to the internet.
+
+Start a separate worker in a second terminal with the same `FARMGRAPH_DB` and `FARMGRAPH_PYTHON` environment:
+
+```sh
+node systems/farmgraph/worker.cjs
+```
+
+Use `--once` for a single queue claim. A job is persisted before solving, claimed with a 60-second lease, and fenced with a unique lease token. A worker crash permits recovery after expiry, up to three claims. An explicit solver failure is terminal. The worker performs only simulations; it never dispatches stock.
+
+| Operator route | Function |
+|---|---|
+| POST /v1/ops/parcels/import | Transactional, versioned polygon batch |
+| POST /v1/ops/observations/import | Dated observations linked to exact parcel revision |
+| GET /v1/ops/parcels?source=...&bbox=... | Latest parcel revisions intersecting bounding box |
+| GET /v1/ops/observations?source=...&parcel=... | Dated observation history |
+| POST /v1/ops/jobs | Durable product scenario job |
+| GET /v1/ops/jobs/:id | Job status and result |
+| GET /v1/ops/audit | Last 200 events and full event-chain verification |
+
+Example import shape (use only your authorized source; the following is a synthetic fixture):
+
+```json
+{"kind":"PARCEL_BOUNDARIES","sourceId":"TEST-FIXTURE","asOf":"2024-01-01","authorityAttested":true,"records":[{"parcelId":"opaque-a","geometry":{"type":"Polygon","coordinates":[[[75.1,26.9],[75.101,26.9],[75.101,26.901],[75.1,26.901],[75.1,26.9]]]}}]}
+```
+
+Only simple closed WGS84 polygons without holes are accepted, with bounded vertex count, regional coordinate envelope and approximate area. This is **not** a state-boundary verification, cadastral survey, independent authorization check, or parcel-overlap reconciliation. Revisions must advance the source date. Do not supply owner names, identity numbers or personal data. The operator attestation is recorded but not independently verified. Observations require explicit units, date, method and existing parcel revision; modeled soil values are not silently promoted into lab records.
+
+Operational data and job results are separate from the public evidence snapshot and its public dashboard. This is a local prototype; production requires identity integration, source-specific access policies, independent authorization, topology validation, encrypted storage/backups, signed audit anchoring and a reviewed network boundary.
+
+```sh
+FARMGRAPH_PYTHON="$PWD/.venv-farmgraph/bin/python" node systems/farmgraph/operations-test.cjs
+```
+
+The integration test uses only synthetic opaque parcels and inventory. It checks operator access, validation, atomic rollback, revision history, idempotency, lease recovery, worker fencing, restart persistence and event-chain tamper detection.

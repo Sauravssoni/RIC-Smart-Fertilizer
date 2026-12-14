@@ -1,0 +1,258 @@
+{
+  "year": "2019-20",
+  "url": "https://rajas.rajasthan.gov.in/PDF/2142022121719PMAGRICULTURALSTATISTICS2019_20.pdf",
+  "printedPage": 79,
+  "pageIndex": 112,
+  "official": [
+    1220266,
+    472800,
+    25642,
+    1524654
+  ],
+  "sums": [
+    1220266,
+    472800,
+    25642,
+    1718708
+  ],
+  "delta": [
+    0,
+    0,
+    0,
+    194054
+  ],
+  "sourceNote": "Table 11 annual district rows, transcribed from two text renderings. PDF screenshot unavailable. Printed state total retained; no reconciliation by changing source data. S.MADHOPUR normalized to Sawai Madhopur.",
+  "rows": [
+    {
+      "name": "Ajmer",
+      "N": 18558,
+      "P": 7253,
+      "K": 69,
+      "publishedTotal": 25880
+    },
+    {
+      "name": "Alwar",
+      "N": 66463,
+      "P": 20254,
+      "K": 487,
+      "publishedTotal": 87204
+    },
+    {
+      "name": "Banswara",
+      "N": 37571,
+      "P": 4319,
+      "K": 255,
+      "publishedTotal": 42145
+    },
+    {
+      "name": "Baran",
+      "N": 60414,
+      "P": 25923,
+      "K": 472,
+      "publishedTotal": 86809
+    },
+    {
+      "name": "Barmer",
+      "N": 21160,
+      "P": 4162,
+      "K": 133,
+      "publishedTotal": 25455
+    },
+    {
+      "name": "Bharatpur",
+      "N": 51622,
+      "P": 18413,
+      "K": 323,
+      "publishedTotal": 70358
+    },
+    {
+      "name": "Bhilwara",
+      "N": 45889,
+      "P": 14969,
+      "K": 720,
+      "publishedTotal": 61578
+    },
+    {
+      "name": "Bikaner",
+      "N": 45888,
+      "P": 19324,
+      "K": 169,
+      "publishedTotal": 65381
+    },
+    {
+      "name": "Bundi",
+      "N": 53697,
+      "P": 16958,
+      "K": 621,
+      "publishedTotal": 71276
+    },
+    {
+      "name": "Chittorgarh",
+      "N": 58276,
+      "P": 24691,
+      "K": 2900,
+      "publishedTotal": 85867
+    },
+    {
+      "name": "Churu",
+      "N": 15700,
+      "P": 4001,
+      "K": 9,
+      "publishedTotal": 19710
+    },
+    {
+      "name": "Dausa",
+      "N": 26724,
+      "P": 7642,
+      "K": 201,
+      "publishedTotal": 34567
+    },
+    {
+      "name": "Dholpur",
+      "N": 29848,
+      "P": 7222,
+      "K": 300,
+      "publishedTotal": 37370
+    },
+    {
+      "name": "Dungarpur",
+      "N": 6019,
+      "P": 716,
+      "K": 183,
+      "publishedTotal": 6918
+    },
+    {
+      "name": "Ganganagar",
+      "N": 108791,
+      "P": 47131,
+      "K": 5039,
+      "publishedTotal": 160961
+    },
+    {
+      "name": "Hanumangarh",
+      "N": 80831,
+      "P": 30271,
+      "K": 1289,
+      "publishedTotal": 112391
+    },
+    {
+      "name": "Jaipur",
+      "N": 51784,
+      "P": 35566,
+      "K": 1454,
+      "publishedTotal": 88804
+    },
+    {
+      "name": "Jaisalmer",
+      "N": 14583,
+      "P": 4435,
+      "K": 107,
+      "publishedTotal": 19125
+    },
+    {
+      "name": "Jalore",
+      "N": 25147,
+      "P": 5425,
+      "K": 648,
+      "publishedTotal": 31220
+    },
+    {
+      "name": "Jhalawar",
+      "N": 44080,
+      "P": 18050,
+      "K": 503,
+      "publishedTotal": 62633
+    },
+    {
+      "name": "Jhunjhunu",
+      "N": 16223,
+      "P": 3875,
+      "K": 65,
+      "publishedTotal": 20163
+    },
+    {
+      "name": "Jodhpur",
+      "N": 47547,
+      "P": 23830,
+      "K": 705,
+      "publishedTotal": 72082
+    },
+    {
+      "name": "Karauli",
+      "N": 25155,
+      "P": 15687,
+      "K": 1309,
+      "publishedTotal": 42151
+    },
+    {
+      "name": "Kota",
+      "N": 64403,
+      "P": 34789,
+      "K": 725,
+      "publishedTotal": 99917
+    },
+    {
+      "name": "Nagaur",
+      "N": 31830,
+      "P": 19226,
+      "K": 326,
+      "publishedTotal": 51382
+    },
+    {
+      "name": "Pali",
+      "N": 16273,
+      "P": 8226,
+      "K": 356,
+      "publishedTotal": 24855
+    },
+    {
+      "name": "Pratapgarh",
+      "N": 23011,
+      "P": 8116,
+      "K": 1837,
+      "publishedTotal": 32964
+    },
+    {
+      "name": "Rajsamand",
+      "N": 7550,
+      "P": 1399,
+      "K": 254,
+      "publishedTotal": 9203
+    },
+    {
+      "name": "Sawai Madhopur",
+      "N": 31329,
+      "P": 9555,
+      "K": 1663,
+      "publishedTotal": 42547
+    },
+    {
+      "name": "Sikar",
+      "N": 20412,
+      "P": 5657,
+      "K": 302,
+      "publishedTotal": 26371
+    },
+    {
+      "name": "Sirohi",
+      "N": 13367,
+      "P": 3417,
+      "K": 433,
+      "publishedTotal": 17217
+    },
+    {
+      "name": "Tonk",
+      "N": 34405,
+      "P": 13487,
+      "K": 314,
+      "publishedTotal": 48206
+    },
+    {
+      "name": "Udaipur",
+      "N": 25716,
+      "P": 8811,
+      "K": 1471,
+      "publishedTotal": 35998
+    }
+  ]
+}

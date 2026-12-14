@@ -1,10 +1,10 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),store=require('./store.cjs');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),store=require('./store.cjs'),research=require('./research-series.cjs');
 const out=path.resolve(__dirname,'evidence'),filename=path.join(out,'farmgraph-public.sqlite');fs.mkdirSync(out,{recursive:true});
 if(fs.existsSync(filename))throw Error('Refusing to overwrite existing database');
-const db=store.open(filename),snapshot=store.ingest(db),counts=store.count(db,snapshot);
+const db=store.open(filename),snapshot=store.ingest(db),counts=store.count(db,snapshot),release=research.init(db,snapshot),researchCounts=research.counts(db,release);
 assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
 assert.equal(db.prepare('SELECT count(*) AS n FROM scenarios').get().n,0);assert.equal(db.prepare('SELECT count(*) AS n FROM audit_events').get().n,0);
 db.exec('PRAGMA wal_checkpoint(TRUNCATE)');db.close();
-const manifest={snapshot,counts,file:'farmgraph-public.sqlite',sha256:store.hash(fs.readFileSync(filename)),scope:'Public evidence only; no simulated inventory, scenarios, credentials or private records.'};
+const manifest={snapshot,counts,release,researchCounts,file:'farmgraph-public.sqlite',sha256:store.hash(fs.readFileSync(filename)),scope:'Public evidence only; no simulated inventory, scenarios, credentials or private records.'};
 fs.writeFileSync(path.join(out,'database-manifest.json'),JSON.stringify(manifest,null,2));console.log('PASS: physical public-data database '+JSON.stringify(manifest));

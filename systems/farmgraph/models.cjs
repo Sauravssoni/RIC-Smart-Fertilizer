@@ -6,12 +6,12 @@ const keys=['N','P','K','total'];
 function panel(history,rows){
  const districts=new Map(rows.map(r=>[norm(r.name),r.id]));
  const years=[...history.map(y=>({year:y.year,url:y.url,rows:y.rows.map(r=>({id:districts.get(norm(r.name)),N:r.N,P:r.P,K:r.K,total:r.publishedTotal}))})),{year:'2022-23',url:'https://rajas.rajasthan.gov.in/PDF/11222024122534PMAgriculturalStatistics.pdf',rows:rows.map(r=>{const N=r.kharif.N+r.rabi.N,P=r.kharif.P+r.rabi.P,K=r.kharif.K+r.rabi.K;return {id:r.id,N,P,K,total:N+P+K}})}].sort((a,b)=>a.year.localeCompare(b.year));
- if(years.length!==4||years.some(y=>y.rows.length!==33||new Set(y.rows.map(r=>r.id)).size!==33||y.rows.some(r=>!r.id||keys.some(k=>!Number.isFinite(r[k])||r[k]<0))))throw Error('Invalid panel');
+ if(years.length<4||years.some(y=>y.rows.length!==33||new Set(y.rows.map(r=>r.id)).size!==33||y.rows.some(r=>!r.id||keys.some(k=>!Number.isFinite(r[k])||r[k]<0))))throw Error('Invalid panel');
  return years;
 }
 function evaluate(history,rows){
  const years=panel(history,rows),ids=rows.map(r=>r.id),names=new Map(rows.map(r=>[r.id,r.name])),maps=years.map(y=>new Map(y.rows.map(r=>[r.id,r])));
- const result={method:'Fixed penalty 10 log1p change ridge with lag log-level. Historical rolling origin; state, median and district previous-growth baselines. 2022-23 residuals calibrate an exploratory 2023-24 interval; no exchangeability or prospective coverage claim. No publication lag replay. Total is independently modeled, not the sum of N/P/K predictions.',units:'tonnes of reported nutrients, not fertilizer products',years:years.map(y=>({year:y.year,url:y.url})),targets:{}};
+ const result={method:'Fixed penalty 10 log1p change ridge with lag log-level. Historical rolling origin; state, median and district previous-growth baselines. Previous held-out residuals calibrate the following exploratory interval; no exchangeability or prospective coverage claim. No publication lag replay. Total is independently modeled, not the sum of N/P/K predictions.',units:'tonnes of reported nutrients, not fertilizer products',years:years.map(y=>({year:y.year,url:y.url})),targets:{}};
  for(const key of keys){
  const value=(t,id)=>maps[t].get(id)[key],log=x=>Math.log1p(x),delta=(t,id)=>log(value(t,id))-log(value(t-1,id));
  const folds=[];let cal=null;

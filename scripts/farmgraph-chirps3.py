@@ -3,6 +3,8 @@ Historical 2024/2025 monsoon and winter months. No forecast or yield claim.
 Uses final official COG with a bounded TIFF fallback. Keeps missing cells explicit."""
 import concurrent.futures as cf, json, pathlib, tempfile, urllib.request, hashlib, math, statistics
 import rasterio
+import numpy as np
+import time
 from rasterio.windows import from_bounds
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 points=json.loads((ROOT/"dashboard/src/farmgraph-worldcover2021.json").read_text())["records"]
@@ -10,6 +12,7 @@ xs=[p["lon"] for p in points];ys=[p["lat"] for p in points]
 base="https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global"
 periods=[f"{y}-{m:02d}" for y in (2024,2025) for m in (1,2,6,7,8,9)]
 def acquire(period):
+    time.sleep(2)
     y,m=period.split("-");name=f"chirps-v3.0.{y}.{m}.tif"
     def sample(ds,url,transport):
         if ds.crs.to_epsg()!=4326 or any(abs(x-.05)>1e-5 for x in ds.res):raise ValueError("Unexpected raster grid")
@@ -17,17 +20,13 @@ def acquire(period):
         a=ds.read(1,window=w,masked=True);aff=ds.window_transform(w);values=[]
         for x,y in zip(xs,ys):
             col,row=(~aff)*(x,y);row,col=math.floor(row),math.floor(col)
-            v=a[row,col];n=None if bool(a.mask[row,col]) else float(v)*ds.scales[0]+ds.offsets[0]
+            v=a[row,col];n=None if bool(np.ma.getmaskarray(a)[row,col]) else float(v)*ds.scales[0]+ds.offsets[0]
             if n is not None and (not math.isfinite(n) or n<0 or n>3000):n=None
             values.append(None if n is None else round(n,3))
         valid=sum(v is not None for v in values)
         if valid<len(points)*.95:raise ValueError("Coverage below 95%")
         return {"period":period,"source":url,"transport":transport,"valid":valid,"values":values,"windowSha256":hashlib.sha256(a.filled(-9999).tobytes()).hexdigest(),"resolutionDegrees":list(ds.res)}
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR",CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",GDAL_HTTP_TIMEOUT="25",GDAL_HTTP_CONNECTTIMEOUT="15",GDAL_HTTP_MAX_RETRY="1"):
-        url=f"{base}/cogs/{name}"
-        try:
-            with rasterio.open(url) as ds:return sample(ds,url,"COG regional window")
-        except Exception as ex:print(period,"COG unavailable",str(ex)[:160],flush=True)
         url=f"{base}/tifs/{name}"
         with tempfile.TemporaryDirectory() as tmp:
             dest=pathlib.Path(tmp)/name
@@ -41,7 +40,7 @@ def acquire(period):
                     f.write(b)
             with rasterio.open(dest) as ds:return sample(ds,url,"bounded final TIFF")
 results=[];errors={}
-with cf.ThreadPoolExecutor(max_workers=3) as pool:
+with cf.ThreadPoolExecutor(max_workers=1) as pool:
     futures={pool.submit(acquire,p):p for p in periods}
     for f in cf.as_completed(futures):
         p=futures[f]

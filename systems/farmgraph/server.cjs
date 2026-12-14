@@ -2,11 +2,11 @@
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto'),store=require('./store.cjs');
 const {spawnSync}=require('node:child_process');
 function productSolve(request){const p=spawnSync(process.env.FARMGRAPH_PYTHON||'python3',[path.join(__dirname,'product_plan.py')],{input:JSON.stringify(request),encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});if(p.error)throw Error('Product solver unavailable or timed out');if(p.status!==0){let msg='Product scenario rejected';try{msg=JSON.parse(p.stderr.trim()).error||msg}catch{}throw Error(msg)}return JSON.parse(p.stdout)}
-const ops=require('./operations.cjs');
+const ops=require('./operations.cjs'),inventory=require('./inventory.cjs'),expanded=require('./expanded-model.cjs');
 function server({filename,token,operatorToken}){
  if(typeof token!=='string'||token.length<24)throw Error('Local API token must contain at least 24 characters');
  if(operatorToken!==undefined&&(typeof operatorToken!=='string'||operatorToken.length<24||operatorToken===token))throw Error('Distinct operator token required');
- const db=store.open(filename),snapshot=store.ingest(db);ops.init(db);db.exec('PRAGMA busy_timeout=5000');
+ const db=store.open(filename),snapshot=store.ingest(db);ops.init(db);inventory.init(db);db.exec('PRAGMA busy_timeout=5000');
  const respond=(res,status,value)=>{const body=JSON.stringify(value);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(body)};
  const matches=(req,secret)=>{if(!secret)return false;const s=Buffer.from(req.headers.authorization||''),t=Buffer.from('Bearer '+secret);return s.length===t.length&&crypto.timingSafeEqual(s,t)};
  const body=async req=>{let size=0,parts=[];for await(const b of req){size+=b.length;if(size>65536)throw Error('Request too large');parts.push(b)}return JSON.parse(Buffer.concat(parts).toString('utf8'))};
@@ -21,8 +21,11 @@ function server({filename,token,operatorToken}){
       if(!String(req.headers['content-type']||'').startsWith('application/json'))return respond(res,415,{error:'JSON required'});
       const b=await body(req),key=req.headers['idempotency-key'];
       if(p==='/v1/ops/parcels/import'||p==='/v1/ops/observations/import'){const a=ops.importBatch(db,key,b,p.includes('/parcels/')?'PARCEL_BOUNDARIES':'PARCEL_OBSERVATIONS');return respond(res,a.reused?200:201,a)}
+      if(p==='/v1/ops/inventory/import'){const a=inventory.importSnapshot(db,key,b);return respond(res,a.reused?200:201,a)}
+      if(p==='/v1/ops/inventory/plan'){const a=inventory.plan(db,snapshot,key,b.inventoryId);return respond(res,a.reused?200:202,a)}
       if(p==='/v1/ops/jobs'){const a=ops.enqueue(db,snapshot,key,b);return respond(res,a.reused?200:202,a)}
     }
+    if(method==='GET'&&p==='/v1/ops/inventory')return respond(res,200,inventory.list(db));
     if(method==='GET'&&p==='/v1/ops/parcels'){const b=u.searchParams.get('bbox');if(!b)throw Error('bbox required');return respond(res,200,ops.parcels(db,u.searchParams.get('source'),b.split(',').map(Number),Number(u.searchParams.get('limit')||100)))}
     if(method==='GET'&&p==='/v1/ops/observations')return respond(res,200,ops.observations(db,u.searchParams.get('source'),u.searchParams.get('parcel'),Number(u.searchParams.get('limit')||100)));
     if(method==='GET'&&p.startsWith('/v1/ops/jobs/')){const j=ops.job(db,decodeURIComponent(p.slice(13)));return respond(res,j?200:404,j||{error:'Not found'})}
@@ -37,6 +40,7 @@ function server({filename,token,operatorToken}){
    if(method==='GET'&&p.startsWith('/v1/points/')){const value=store.point(db,snapshot,decodeURIComponent(p.slice(11)));return respond(res,value?200:404,value||{error:'Not found'})}
    if(method==='GET'&&p.startsWith('/v1/clusters/')){const value=store.cluster(db,snapshot,decodeURIComponent(p.slice(13)));return respond(res,value?200:404,value||{error:'Not found'})}
    if(method==='GET'&&p==='/v1/clusters'){return respond(res,200,db.prepare('SELECT id,district_id,metadata FROM clusters WHERE snapshot=? ORDER BY id').all(snapshot).map(r=>({...r,metadata:JSON.parse(r.metadata)})))}
+   if(method==='GET'&&p==='/v1/models/expanded-nutrient-v2')return respond(res,200,expanded.report());
    if(method==='GET'&&p==='/v1/models/rolling-nutrient-v1'){const r=db.prepare('SELECT report FROM model_reports WHERE snapshot=? AND model_id=?').get(snapshot,'rolling-nutrient-v1');return respond(res,200,JSON.parse(r.report))}
    if(method==='GET'&&p==='/v1/history'){const id=u.searchParams.get('district');return respond(res,200,db.prepare('SELECT district_id,year,n,p,k,total,source_url FROM annual_nutrients WHERE snapshot=? AND district_id=? ORDER BY year').all(snapshot,id))}
    if(method==='POST'&&p==='/v1/scenarios'){if(!String(req.headers['content-type']||'').startsWith('application/json'))return respond(res,415,{error:'JSON required'});const b=await body(req);const a=store.scenario(db,snapshot,req.headers['idempotency-key'],b);return respond(res,a.reused?200:201,a)}

@@ -1,0 +1,40 @@
+name: Publish verified CHIRPS evidence once
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-chirps-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download fixed validated artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49231946583 --repo "$GITHUB_REPOSITORY" --name farmgraph-chirps3-evidence --dir "$RUNNER_TEMP/chirps"
+      - name: Validate and publish
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,math
+          src=pathlib.Path('dashboard/src')
+          d=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'chirps/chirps3.json').read_text())
+          w=json.loads((src/'farmgraph-worldcover2021.json').read_text())
+          assert d['dataset']=='CHIRPS v3 final monthly rainfall' and d['unit']=='mm/month'
+          assert d['pointIds']==[r['id'] for r in w['records']] and len(d['periods'])==12 and not d['failed']
+          assert len(d['clusters'])==145
+          for p in d['periods']:
+              assert p['valid']==3084 and len(p['values'])==3084 and all(isinstance(v,(int,float)) and math.isfinite(v) and 0<=v<=3000 for v in p['values'])
+              assert p['source'].startswith('https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/global/tifs/')
+          (src/'farmgraph-chirps3.json').write_text(json.dumps(d,separators=(',',':'))+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-chirps3.json
+          git diff --cached --quiet || git commit -m "Publish verified 12-month rainfall evidence"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

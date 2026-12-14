@@ -28,6 +28,8 @@ jobs:
         run: FARMGRAPH_PYTHON="$RUNNER_TEMP/farmgraph-solver/bin/python" node systems/farmgraph/inventory-test.cjs
       - name: Expanded historical model report
         run: node systems/farmgraph/expanded-model.cjs
+      - name: Multi-season persistent evidence integration
+        run: node systems/farmgraph/research-series-test.cjs
       - name: Install pinned browser test dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1

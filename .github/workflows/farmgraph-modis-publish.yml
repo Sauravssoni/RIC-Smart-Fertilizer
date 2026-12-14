@@ -1,0 +1,42 @@
+name: Publish verified MODIS evidence once
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-modis-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download validated artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49232242383 --repo "$GITHUB_REPOSITORY" --name farmgraph-modis-evidence --dir "$RUNNER_TEMP/modis"
+      - name: Validate and publish
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,math
+          src=pathlib.Path('dashboard/src')
+          d=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'modis/modis-terra-ndvi.json').read_text())
+          w=json.loads((src/'farmgraph-worldcover2021.json').read_text())
+          assert d['dataset']=='MOD13Q1.061 Terra 16-day vegetation index'
+          assert d['pointIds']==[r['id'] for r in w['records']]
+          assert len(d['clusters'])==145 and len(d['periods'])==3 and len(d['failed'])==3
+          assert [p['valid'] for p in d['periods']]==[3040,2228,2298]
+          for p in d['periods']:
+              assert len(p['values'])==3084 and sum(v is not None for v in p['values'])==p['valid']
+              assert all(v is None or isinstance(v,(int,float)) and math.isfinite(v) and -.2<=v<=1 for v in p['values'])
+              assert all('?' not in s['ndviAsset'] and '?' not in s['qaAsset'] for s in p['sources'])
+          (src/'farmgraph-modis-ndvi.json').write_text(json.dumps(d,separators=(',',':'))+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-modis-ndvi.json
+          git diff --cached --quiet || git commit -m "Publish three QA-filtered MODIS historical composites"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

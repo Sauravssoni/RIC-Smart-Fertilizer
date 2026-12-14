@@ -114,3 +114,10 @@ FARMGRAPH_PYTHON="$PWD/.venv-farmgraph/bin/python" node systems/farmgraph/operat
 ```
 
 The integration test uses only synthetic opaque parcels and inventory. It checks operator access, validation, atomic rollback, revision history, idempotency, lease recovery, worker fencing, restart persistence and event-chain tamper detection.
+
+## Seasonal research release and stock provenance
+The immutable research release contains 12 CHIRPS v3 monthly rainfall periods (2024–25), three good-quality MODIS Terra 16-day composites (2023–24), and five historical district-year nutrient tables. Query `GET /v1/research/release`, `GET /v1/research/point?id=...`, `GET /v1/research/cluster?id=...` and `GET /v1/models/expanded-nutrient-v2`. Missing composites and pixels are not imputed. The public seasonal atlas consumes only published public evidence; its map is not the authenticated operational service.
+
+Operator routes `POST /v1/ops/inventory/import`, `GET /v1/ops/inventory`, and `POST /v1/ops/inventory/plan` use immutable, dated stock snapshots. A plan request is `{"inventoryId":"..."}`; the snapshot must contain explicit product-kg stock, reserve, demand, directed capacities and INR cost per kg. A 24-hour freshness gate and latest-snapshot check run on submission, worker execution, and completion. These are deliberately conservative research defaults, not a government-mandated stock reporting cadence. The worker rejects a superseded or changed source; even accepted results are simulations and do not authorize dispatch.
+
+The local workbench exposes climate series, five-year ML evaluation and inventory snapshot submission/listing/planning. No secrets are stored in the browser. The static public release remains separate from operational data.

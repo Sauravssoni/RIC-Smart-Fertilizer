@@ -12,7 +12,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 sat=json.loads((ROOT/"dashboard/src/farmgraph-worldcover2021.json").read_text());points=sat["records"]
 bbox=[min(p["lon"] for p in points),min(p["lat"] for p in points),max(p["lon"] for p in points),max(p["lat"] for p in points)]
 catalog=Client.open("https://planetarycomputer.microsoft.com/api/stac/v1")
-periods=[(y,d) for y in (2024,2025) for d in (33,241)]
+periods=[(y,d) for y in (2023,2024,2025) for d in (33,241)]
 NDVI="250m_16_days_NDVI";QA="250m_16_days_pixel_reliability"
 def tile(item):
     raw=item.assets[NDVI]; qraw=item.assets[QA]; signed=pc.sign(item)
@@ -32,13 +32,14 @@ def tile(item):
             for i,r,c in indexes:
                 v=int(n[r-r0,c-c0]);flag=int(q[r-r0,c-c0])
                 if flag==0 and -2000<=v<=10000 and (nd.nodata is None or v!=nd.nodata):values[i]=round(v*.0001,4)
-            return values,{"item":item.id,"datetime":item.datetime.isoformat(),"ndviAsset":raw.href.split("?")[0],"qaAsset":qraw.href.split("?")[0],"valid":len(values),"resolutionMeters":list(nd.res)}
+            return values,{"item":item.id,"datetime":str(item.properties.get("start_datetime") or item.properties.get("datetime")),"ndviAsset":raw.href.split("?")[0],"qaAsset":qraw.href.split("?")[0],"valid":len(values),"resolutionMeters":list(nd.res)}
 results=[];failed={}
 for year,doy in periods:
-    date=datetime.date(year,1,1)+datetime.timedelta(days=doy-1);end=date+datetime.timedelta(days=1);label=date.isoformat()
+    date=datetime.date(year,1,1)+datetime.timedelta(days=doy-1);end=date+datetime.timedelta(days=15);label=date.isoformat()
     try:
         found=list(catalog.search(collections=["modis-13Q1-061"],bbox=bbox,datetime=f"{date.isoformat()}T00:00:00Z/{end.isoformat()}T00:00:00Z",query={"platform":{"eq":"terra"}},max_items=40).items())
-        found=[x for x in found if x.properties.get("platform")=="terra" and x.datetime.date()==date]
+        print(label,"catalog items",len(found),[(x.id,x.properties.get("start_datetime"),x.properties.get("datetime"),x.properties.get("platform")) for x in found[:3]],flush=True)
+        found=[x for x in found if x.properties.get("platform")=="terra" and (str(x.properties.get("start_datetime") or x.properties.get("datetime") or "").startswith(label) or f"A{year}{doy:03d}" in x.id)]
         if not found or len(found)>12:raise ValueError("Unexpected Terra tile count")
         values=[None]*len(points);sources=[];conflicts=0
         for item in sorted(found,key=lambda x:x.id):

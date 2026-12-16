@@ -1,3 +1,4 @@
+import {summarize} from './evidence-assistant.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -21,6 +22,7 @@ export default function handler(req,res){
  if(!Object.hasOwn(datasets,metric))return reply(res,400,{error:'Unsupported metric'});
  const d=datasets[metric],base={release,scope,metric,dataset:d.dataset,method:d.method,sourceDocs:d.sourceDocs};
  if(kind==='release')return reply(res,200,{release,scope,manifest,points:ids.size,groups:groups.size,datasets:Object.fromEntries(Object.entries(datasets).map(([k,v])=>[k,{dataset:v.dataset,periods:v.periods.map(p=>({period:p.period,valid:p.valid})),failed:v.failed}]))});
+ if(kind==='summary'){const district=u.searchParams.get('district')||'all',period=u.searchParams.get('period'),compare=u.searchParams.get('compare'),lang=u.searchParams.get('lang')||'hi';const known=new Set([...d.periods.map(x=>x.period),...Object.keys(d.failed||{})]);if(!safe(district)||!known.has(period)||(compare&&!known.has(compare))||!['hi','en'].includes(lang))return reply(res,400,{error:'Unsupported district, period or language'});try{return reply(res,200,{release,scope,...summarize({world,dataset:d,metric,district,period,compare,lang})})}catch{return reply(res,400,{error:'Unknown district'})}}
  if(!safe(id))return reply(res,400,{error:'Valid public reference ID required'});
  if(kind==='point'){const i=ids.get(id);if(i===undefined)return reply(res,404,{error:'Unknown reference point'});return reply(res,200,{...base,point:world.records[i],series:d.periods.map(p=>({period:p.period,value:p.values[i],source:p.source||p.sources})),failed:d.failed,group:d.clusters.find(c=>c.id===world.records[i].clusterId)||null})}
  if(kind==='cluster'){if(!groups.has(id))return reply(res,404,{error:'Unknown planning group'});return reply(res,200,{...base,group:groups.get(id),series:d.clusters.find(c=>c.id===id)?.[metric]||{},failed:d.failed})}

@@ -1,0 +1,14 @@
+/* Bounded bilingual evidence queries. Deterministic calculations, not an LLM or agronomic advisor. */
+export function summarize({world,dataset,metric,district,period,compare,lang='hi'}){
+ const hi=lang!=='en',L=(a,b)=>hi?b:a,unit=metric==='rainfall'?'mm':'NDVI',round=x=>x==null?null:Math.round(x*10000)/10000;
+ const points=world.records.map((p,i)=>({p,i})).filter(({p})=>district==='all'||p.districtId===district);
+ if(!points.length)throw Error('Unknown district');
+ const p=dataset.periods.find(x=>x.period===period),q=compare?dataset.periods.find(x=>x.period===compare):null;
+ const summary=r=>{const v=r?points.map(({i})=>r.values[i]).filter(Number.isFinite).sort((a,b)=>a-b):[],n=v.length;return {valid:n,total:points.length,median:n?round((v[Math.floor((n-1)/2)]+v[Math.ceil((n-1)/2)])/2):null,min:n?round(v[0]):null,max:n?round(v[n-1]):null}};
+ const s=summary(p),t=compare?summary(q):null;let paired=null;
+ if(p&&q){const ds=points.filter(({i})=>Number.isFinite(p.values[i])&&Number.isFinite(q.values[i])).map(({i})=>p.values[i]-q.values[i]).sort((a,b)=>a-b),n=ds.length;paired={n,medianDifference:n?round((ds[Math.floor((n-1)/2)]+ds[Math.ceil((n-1)/2)])/2):null}}
+ const value=x=>x==null?L('not available','अनुपलब्ध'):String(x);
+ const answer=!p?L('The requested period is unavailable; no estimate has been substituted.','अनुरोधित अवधि अनुपलब्ध है; कोई अनुमान नहीं लगाया गया है।'):!s.valid?L('No valid observations for this selection.','इस चयन के लिए कोई मान्य अवलोकन नहीं है।'):L(`${period}: ${s.valid}/${s.total} valid reference points. Median ${value(s.median)} ${unit} (range ${value(s.min)}–${value(s.max)}).`,`${period}: ${s.total} में से ${s.valid} मान्य संदर्भ बिंदु। माध्यिका ${value(s.median)} ${unit} (सीमा ${value(s.min)}–${value(s.max)})।`);
+ const comparison=compare?paired&&paired.n?L(`Paired median change versus ${compare}: ${value(paired.medianDifference)} ${unit}, ${paired.n} matched points. This is not a trend forecast.`,`${compare} की तुलना में समान बिंदुओं का माध्यिका परिवर्तन: ${value(paired.medianDifference)} ${unit}, ${paired.n} मिलान बिंदु। यह पूर्वानुमान नहीं है।`):L('Comparison unavailable; insufficient matched observations.','तुलना अनुपलब्ध; पर्याप्त मिलान अवलोकन नहीं हैं।'):null;
+ return {district,metric,period,compare:compare||null,unit,summary:s,comparisonSummary:t,paired,answer,comparison,limitations:L('Historical reference points, not farm parcels or area-weighted estimates. No crop diagnosis, fertilizer prescription, or operational stock advice.','ऐतिहासिक संदर्भ बिंदु, वास्तविक खेत या क्षेत्र-भारित अनुमान नहीं। फसल निदान, उर्वरक सलाह या स्टॉक निर्देश नहीं।'),source:{dataset:dataset.dataset,method:dataset.method,sourceDocs:dataset.sourceDocs,period:p?{period:p.period,source:p.source||p.sources}:null,comparison:q?{period:q.period,source:q.source||q.sources}:null}};
+}

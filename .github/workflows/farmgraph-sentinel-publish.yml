@@ -1,0 +1,51 @@
+name: Publish verified Sentinel-2 pilot
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-sentinel-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download exact verified artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49837471341 --repo "$GITHUB_REPOSITORY" --name farmgraph-sentinel-pilot --dir "$RUNNER_TEMP/sentinel"
+      - name: Validate sources and arithmetic
+        run: |
+          python3 - <<'PY'
+          import json,os,pathlib,math
+          src=pathlib.Path('dashboard/src')
+          d=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'sentinel/sentinel-pilot.json').read_text())
+          w={p['id']:p for p in json.loads((src/'farmgraph-worldcover2021.json').read_text())['records']}
+          assert d['valid']==len(d['records'])==24
+          assert len({r['id'] for r in d['records']})==12
+          assert len({(r['id'],r['window']) for r in d['records']})==24
+          assert len({r['districtId'] for r in d['records']})==6
+          for r in d['records']:
+              assert r['id'] in w and w[r['id']]['clusterId'] and r['districtId']==w[r['id']]['districtId']
+              assert (r['lon'],r['lat'])==(w[r['id']]['lon'],w[r['id']]['lat'])
+              assert r['window'] in d['windows'] and r['scl'] in (4,5) and r['item'] and r['datetime']
+              start,end=d['windows'][r['window']].split('/')
+              assert start<=r['datetime'][:10]<=end
+              a,b=r['red'],r['nir']
+              for x in [a,b]:
+                  assert x['scale']==.0001 and x['offset'] in (0,-.1) and all(abs(v-10)<.01 for v in x['resolutionMeters'])
+                  assert x['url'].startswith('https://') or x['url'].startswith('s3://')
+                  assert '?' not in x['url']
+              red=a['raw']*a['scale']+a['offset'];nir=b['raw']*b['scale']+b['offset']
+              assert red+nir>0 and abs(r['ndvi']-(nir-red)/(nir+red))<.000001
+          (src/'farmgraph-sentinel-pilot.json').write_text(json.dumps(d,separators=(',',':'))+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-sentinel-pilot.json
+          git diff --cached --quiet || git commit -m "Publish 24 independently validated Sentinel-2 pilot samples"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

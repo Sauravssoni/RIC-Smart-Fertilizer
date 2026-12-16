@@ -1,0 +1,43 @@
+name: FarmGraph assistant live acceptance
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-assistant-live.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact deployed asset and API checks
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import crypto from 'node:crypto';
+          const base='https://farmgraph-rajasthan-research.vercel.app',prefix=base+'/dashboard/src/',hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          const names=['farmgraph-language.js','farmgraph-v1.html','farmgraph-v2.html','farmgraph-public-data.js','farmgraph-public-geometry.js','farmgraph-public-network.js','farmgraph-public-app.js','farmgraph-v2-ml.js','farmgraph-nutrient-history.js','farmgraph-temporal-ml.js','farmgraph-v3.html','farmgraph-v3-core.js','farmgraph-worldcover2021.json','urvara-network-plan.js','urvara-network-lab.html','farmgraph-mobile.css','farmgraph-mobile.js','farmgraph-soil-ph30s.json','farmgraph-soil-enriched30s.json','farmgraph-chirps3.json','farmgraph-modis-ndvi.json','farmgraph-climate.html','farmgraph-climate.js','farmgraph-evidence-ui.js','farmgraph-sentinel-ui.js','farmgraph-sentinel-pilot.json'];
+          for(const name of names){const r=await fetch(prefix+name,{signal:AbortSignal.timeout(15000)});assert.equal(r.status,200,name);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(fs.readFileSync('dashboard/src/'+name)),name)}
+          const get=async q=>{const r=await fetch(base+'/api/research'+q,{signal:AbortSignal.timeout(15000)});assert.equal(r.status,200);return r.json()};
+          const release=await get('');for(const [n,h] of Object.entries(release.manifest))assert.equal(hash(fs.readFileSync('dashboard/src/'+n)),h);
+          assert.equal(release.sentinelPilot.valid,24);const pilot=await get('?kind=sentinel');assert.deepEqual(pilot.records,JSON.parse(fs.readFileSync('dashboard/src/farmgraph-sentinel-pilot.json')).records);assert.equal(pilot.release,release.release);
+          const a=await get('?kind=summary&metric=rainfall&district=all&period=2025-07&compare=2024-07');assert.equal(a.summary.valid,3084);assert.equal(a.paired.n,3084);assert.match(a.answer,/माध्यिका/);
+          const b=await get('?kind=summary&metric=ndvi&period=2025-02-02');assert.equal(b.summary.median,null);assert.equal((await fetch(base+'/api/research',{method:'POST'})).status,405);assert.equal((await fetch('https://urvara.syntheontech.com/dashboard/')).status,200);
+          console.log('PASS 26 exact public assets, real API, source equality, read-only rejection and original evaluator HTTP 200');
+          JS
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1
+          "$RUNNER_TEMP/farmgraph-test/node_modules/.bin/playwright" install --with-deps chromium
+      - run: PUBLIC_BASE=https://farmgraph-rajasthan-research.vercel.app NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node scripts/farmgraph-assistant-qa.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: farmgraph-assistant-live
+          path: farmgraph-assistant-evidence/
+          if-no-files-found: warn
+          retention-days: 14

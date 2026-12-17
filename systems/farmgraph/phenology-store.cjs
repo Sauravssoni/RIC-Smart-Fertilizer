@@ -1,0 +1,32 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),spectral=require('./spectral-store.cjs'),src=path.resolve(__dirname,'../../dashboard/src');
+const J=JSON.stringify,H=b=>crypto.createHash('sha256').update(b).digest('hex'),months=['2026-01','2026-02','2026-03','2026-04','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11'],metrics=['ndvi','gndvi','ndre','ndmi'];
+const files=['farmgraph-phenology-raw.json','farmgraph-sentinel-cropland.json','farmgraph-sentinel-groups.json','farmgraph-worldcover2021.json'];
+const close=(a,b)=>a===null&&b===null||Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<1e-6;
+function reflect(a,res){if(!a||a.scale!==.0001||![0,-.1].includes(a.offset)||!Number.isFinite(a.raw)||a.raw<=0||!a.url?.startsWith('https://')||a.url.includes('?')||a.resolutionMeters?.length!==2||a.resolutionMeters.some(x=>Math.abs(x-res)>.01))throw Error('Invalid band metadata');const v=a.raw*a.scale+a.offset;if(v<0||v>1.5)throw Error('Reflectance range');return v}
+function project(){
+ const buffers=files.map(f=>fs.readFileSync(path.join(src,f))),[newData,full,groups,world]=buffers.map(b=>JSON.parse(b));spectral.validate(full,world);
+ const points=new Map(world.records.map(r=>[r.id,r])),ids=[...new Set(groups.records.map(r=>r.id))].sort(),idset=new Set(ids);
+ if(ids.length!==145||new Set(ids.map(id=>points.get(id)?.clusterId)).size!==145||newData.records.length!==1160||Object.keys(newData.shardHashes||{}).length!==4||Object.values(newData.shardHashes).some(h=>!/^[a-f0-9]{64}$/.test(h)))throw Error('Incomplete phenology source');
+ const rows=new Map();for(const r of newData.records){const p=points.get(r.id),key=r.id+'|'+r.window;if(!idset.has(r.id)||!months.includes(r.window)||['2026-02','2026-09'].includes(r.window)||rows.has(key)||['districtId','clusterId','lon','lat'].some(k=>p[k]!==r[k]))throw Error('Monthly identity mismatch');
+ if(r.ndvi===null){if(!r.errors?.length)throw Error('Missing reason');rows.set(key,r);continue}
+ const date=r.datetime?.slice(0,10);if(!date||!date.startsWith(r.window+'-')||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date||![4,5].includes(r.scl)||!r.item||!r.sclAsset?.startsWith('https://')||r.sclAsset.includes('?')||r.sclResolutionMeters?.length!==2||r.sclResolutionMeters.some(x=>Math.abs(x-20)>.01))throw Error('Invalid monthly scene');
+ const red=reflect(r.red,10),nir=reflect(r.nir,10),ratio=(a,b)=>b===null||a+b<=0?null:(a-b)/(a+b);if(!close(r.ndvi,ratio(nir,red)))throw Error('NDVI arithmetic');
+ const ex={};for(const [k,res] of [['blue',10],['green',10],['rededge1',20],['swir16',20]]){const a=r.extras?.[k];ex[k]=a===null?null:reflect(a,res);if(a!==null&&!close(a.reflectance,ex[k]))throw Error('Extra band arithmetic')}
+ for(const [k,b] of [['gndvi','green'],['ndre','rededge1'],['ndmi','swir16']])if(!close(r.features?.[k],ratio(nir,ex[b])))throw Error('Monthly index arithmetic');rows.set(key,r)
+ }
+ for(const r of full.records)if(idset.has(r.id)){const m=r.window==='2026-winter'?'2026-02':'2026-09';rows.set(r.id+'|'+m,r)}
+ if(rows.size!==1450)throw Error('Incomplete matched trajectory');const scenes=[...new Set([...rows.values()].map(r=>r.item).filter(Boolean))].sort(),sceneIndex=new Map(scenes.map((s,i)=>[s,i])),coverage={},periods=months.map(month=>{const data=ids.map(id=>{const r=rows.get(id+'|'+month);if(!r)throw Error('Missing slot');return [r.ndvi,r.features?.gndvi??null,r.features?.ndre??null,r.features?.ndmi??null,r.datetime||null,r.item?sceneIndex.get(r.item):null,r.scl??null]});coverage[month]={requested:145,...Object.fromEntries(metrics.map((m,i)=>[m,data.filter(r=>r[i]!==null).length]))};if(newData.coverage[month]&&metrics.some(m=>coverage[month][m]!==newData.coverage[month][m]))throw Error('Monthly coverage mismatch');return {month,rows:data}});
+ const sources=Object.fromEntries(files.map((f,i)=>[f,H(buffers[i])]));return {schema:'phenology-compact-v1',scope:'MONTHLY_REFERENCE_SNAPSHOTS_NOT_CROP_PHENOLOGY_GROUND_TRUTH',sources,ids,scenes,periods,coverage,columns:[...metrics,'acquired','sceneIndex','scl'],method:'One selected scene per window; dates vary. Nonrandom reference points, not area-weighted or continuous time series. May and December not requested.'};
+}
+function init(db,base){
+ db.exec(`CREATE TABLE IF NOT EXISTS phenology_releases(id TEXT PRIMARY KEY,base TEXT NOT NULL,manifest TEXT NOT NULL,FOREIGN KEY(base) REFERENCES snapshots(id));
+ CREATE TABLE IF NOT EXISTS phenology_observations(release_id TEXT NOT NULL,base TEXT NOT NULL,point_id TEXT NOT NULL,month TEXT NOT NULL,ndvi REAL,gndvi REAL,ndre REAL,ndmi REAL,acquired TEXT,scene TEXT,scl INTEGER,PRIMARY KEY(release_id,point_id,month),FOREIGN KEY(release_id) REFERENCES phenology_releases(id),FOREIGN KEY(base,point_id) REFERENCES points(snapshot,id));`);
+ if(!fs.existsSync(path.join(src,files[0])))return null;
+ const d=project(),manifest={base,schemaHash:H(fs.readFileSync(__filename)),sources:d.sources,points:145,slots:1450,coverage:d.coverage,scope:d.scope,method:d.method},id=H(J(manifest));if(db.prepare('SELECT id FROM phenology_releases WHERE id=?').get(id))return id;
+ db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO phenology_releases VALUES(?,?,?)').run(id,base,J(manifest));const add=db.prepare('INSERT INTO phenology_observations VALUES(?,?,?,?,?,?,?,?,?,?,?)');for(const p of d.periods)for(let i=0;i<d.ids.length;i++){const r=p.rows[i];add.run(id,base,d.ids[i],p.month,...r.slice(0,5),r[5]===null?null:d.scenes[r[5]],r[6])}db.exec('COMMIT');return id}catch(e){db.exec('ROLLBACK');throw e}
+}
+function release(db,id){return id?{id,...JSON.parse(db.prepare('SELECT manifest FROM phenology_releases WHERE id=?').get(id).manifest)}:{status:'NOT_PUBLISHED',scope:'No independently validated complete monthly source'}}
+function point(db,id,p){if(!id)return [];if(typeof p!=='string'||!/^[A-Za-z0-9._:-]{1,128}$/.test(p))throw Error('Invalid point');return db.prepare('SELECT point_id,month,ndvi,gndvi,ndre,ndmi,acquired,scene,scl FROM phenology_observations WHERE release_id=? AND point_id=? ORDER BY month').all(id,p)}
+if(require.main===module){const d=project(),out=path.join(src,'farmgraph-phenology-compact.json'),s=J(d)+'\n';if(process.argv.includes('--check')){if(fs.readFileSync(out,'utf8')!==s)throw Error('Projection mismatch')}else fs.writeFileSync(out,s);console.log('PASS 1450 exact monthly slots',J(d.coverage))}
+module.exports={project,init,release,point};

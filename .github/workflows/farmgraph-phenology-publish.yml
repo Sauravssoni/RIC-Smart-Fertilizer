@@ -29,18 +29,26 @@ jobs:
         run: gh run download 50007852746 --repo "$GITHUB_REPOSITORY" --pattern 'phenology-shard-*' --dir "$RUNNER_TEMP/phenology"
       - name: Independent validation
         run: python3 scripts/farmgraph-phenology-merge.py "$RUNNER_TEMP/phenology"
-      - name: Publish validated source evidence
+      - name: Build and independently query physical monthly release
         run: |
           cp farmgraph-phenology-merged-evidence/phenology-raw.json dashboard/src/farmgraph-phenology-raw.json
+          node systems/farmgraph/phenology-store.cjs
+          node systems/farmgraph/phenology-store.cjs --check
+          node systems/farmgraph/phenology-test.cjs
+          node systems/farmgraph/build-snapshot.cjs
+      - name: Publish validated source evidence
+        run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add dashboard/src/farmgraph-phenology-raw.json
+          git add dashboard/src/farmgraph-phenology-raw.json dashboard/src/farmgraph-phenology-compact.json
           git diff --cached --quiet || git commit -m "Publish independently validated monthly phenology research"
           git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: farmgraph-phenology-validated
-          path: farmgraph-phenology-merged-evidence/
+          path: |
+            farmgraph-phenology-merged-evidence/
+            systems/farmgraph/evidence/
           if-no-files-found: warn
           retention-days: 14

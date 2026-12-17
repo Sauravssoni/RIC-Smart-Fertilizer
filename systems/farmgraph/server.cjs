@@ -2,7 +2,7 @@
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto'),store=require('./store.cjs');
 const {spawnSync}=require('node:child_process');
 function productSolve(request){const p=spawnSync(process.env.FARMGRAPH_PYTHON||'python3',[path.join(__dirname,'product_plan.py')],{input:JSON.stringify(request),encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});if(p.error)throw Error('Product solver unavailable or timed out');if(p.status!==0){let msg='Product scenario rejected';try{msg=JSON.parse(p.stderr.trim()).error||msg}catch{}throw Error(msg)}return JSON.parse(p.stdout)}
-const ops=require('./operations.cjs'),inventory=require('./inventory.cjs'),research=require('./research-series.cjs'),satellite=require('./satellite-store.cjs'),spectral=require('./spectral-store.cjs'),labels=require('./crop-labels.cjs');
+const ops=require('./operations.cjs'),inventory=require('./inventory.cjs'),research=require('./research-series.cjs'),satellite=require('./satellite-store.cjs'),spectral=require('./spectral-store.cjs'),labels=require('./crop-labels.cjs'),training=require('./training-cohort.cjs');
 function server({filename,token,operatorToken,reviewerToken}){
  if(typeof token!=='string'||token.length<24)throw Error('Local API token must contain at least 24 characters');
  if(operatorToken!==undefined&&(typeof operatorToken!=='string'||operatorToken.length<24||operatorToken===token))throw Error('Distinct operator token required');
@@ -19,6 +19,7 @@ function server({filename,token,operatorToken,reviewerToken}){
    if(p.startsWith('/v1/review/')){
     if(!isReviewer)return respond(res,403,{error:'Reviewer role required'});
     if(method==='GET'&&p==='/v1/review/crop-labels')return respond(res,200,labels.list(db));
+    if(method==='GET'&&p==='/v1/review/training-cohort')return respond(res,200,training.cohort(db,{asOf:u.searchParams.get('asOf'),limit:Number(u.searchParams.get('limit')||500)}));
     if(method==='GET'&&p==='/v1/review/readiness')return respond(res,200,labels.readiness(db));
     if(method==='POST'&&p.startsWith('/v1/review/crop-labels/')){if(!String(req.headers['content-type']||'').startsWith('application/json'))return respond(res,415,{error:'JSON required'});const a=labels.review(db,req.headers['idempotency-key'],decodeURIComponent(p.slice('/v1/review/crop-labels/'.length)),await body(req));return respond(res,a.reused?200:201,a)}
     return respond(res,404,{error:'Not found'});

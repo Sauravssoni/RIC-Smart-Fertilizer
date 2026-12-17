@@ -2,12 +2,12 @@
 const http=require('node:http'),path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto'),store=require('./store.cjs');
 const {spawnSync}=require('node:child_process');
 function productSolve(request){const p=spawnSync(process.env.FARMGRAPH_PYTHON||'python3',[path.join(__dirname,'product_plan.py')],{input:JSON.stringify(request),encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});if(p.error)throw Error('Product solver unavailable or timed out');if(p.status!==0){let msg='Product scenario rejected';try{msg=JSON.parse(p.stderr.trim()).error||msg}catch{}throw Error(msg)}return JSON.parse(p.stdout)}
-const ops=require('./operations.cjs'),inventory=require('./inventory.cjs'),research=require('./research-series.cjs'),satellite=require('./satellite-store.cjs'),spectral=require('./spectral-store.cjs'),labels=require('./crop-labels.cjs'),training=require('./training-cohort.cjs');
+const ops=require('./operations.cjs'),inventory=require('./inventory.cjs'),research=require('./research-series.cjs'),satellite=require('./satellite-store.cjs'),spectral=require('./spectral-store.cjs'),labels=require('./crop-labels.cjs'),training=require('./training-cohort.cjs'),phenology=require('./phenology-store.cjs');
 function server({filename,token,operatorToken,reviewerToken}){
  if(typeof token!=='string'||token.length<24)throw Error('Local API token must contain at least 24 characters');
  if(operatorToken!==undefined&&(typeof operatorToken!=='string'||operatorToken.length<24||operatorToken===token))throw Error('Distinct operator token required');
  if(reviewerToken!==undefined&&(typeof reviewerToken!=='string'||reviewerToken.length<24||reviewerToken===token||reviewerToken===operatorToken))throw Error('Distinct reviewer token required');
- const db=store.open(filename),snapshot=store.ingest(db);ops.init(db);inventory.init(db);labels.init(db);const release=research.init(db,snapshot),satelliteRelease=satellite.init(db,snapshot),spectralRelease=spectral.init(db,snapshot);db.exec('PRAGMA busy_timeout=5000');
+ const db=store.open(filename),snapshot=store.ingest(db);ops.init(db);inventory.init(db);labels.init(db);const release=research.init(db,snapshot),satelliteRelease=satellite.init(db,snapshot),spectralRelease=spectral.init(db,snapshot),phenologyRelease=phenology.init(db,snapshot);db.exec('PRAGMA busy_timeout=5000');
  const respond=(res,status,value)=>{const body=JSON.stringify(value);res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(body)};
  const matches=(req,secret)=>{if(!secret)return false;const s=Buffer.from(req.headers.authorization||''),t=Buffer.from('Bearer '+secret);return s.length===t.length&&crypto.timingSafeEqual(s,t)};
  const body=async req=>{let size=0,parts=[];for await(const b of req){size+=b.length;if(size>65536)throw Error('Request too large');parts.push(b)}return JSON.parse(Buffer.concat(parts).toString('utf8'))};
@@ -52,6 +52,8 @@ function server({filename,token,operatorToken,reviewerToken}){
    if(method==='GET'&&p.startsWith('/v1/points/')){const value=store.point(db,snapshot,decodeURIComponent(p.slice(11)));return respond(res,value?200:404,value||{error:'Not found'})}
    if(method==='GET'&&p.startsWith('/v1/clusters/')){const value=store.cluster(db,snapshot,decodeURIComponent(p.slice(13)));return respond(res,value?200:404,value||{error:'Not found'})}
    if(method==='GET'&&p==='/v1/clusters'){return respond(res,200,db.prepare('SELECT id,district_id,metadata FROM clusters WHERE snapshot=? ORDER BY id').all(snapshot).map(r=>({...r,metadata:JSON.parse(r.metadata)})))}
+   if(method==='GET'&&p==='/v1/research/phenology')return respond(res,200,phenology.release(db,phenologyRelease));
+   if(method==='GET'&&p==='/v1/research/phenology/point')return respond(res,200,phenology.point(db,phenologyRelease,u.searchParams.get('id')));
    if(method==='GET'&&p==='/v1/research/spectral')return respond(res,200,spectral.release(db,spectralRelease));
    if(method==='GET'&&p==='/v1/research/spectral/point')return respond(res,200,spectral.point(db,spectralRelease,u.searchParams.get('id')));
    if(method==='GET'&&p==='/v1/research/spectral/summary')return respond(res,200,spectral.summary(db,spectralRelease,{period:u.searchParams.get('period'),metric:u.searchParams.get('metric')||'ndvi',district:u.searchParams.get('district')||'all',cluster:u.searchParams.get('cluster')||'all'}));

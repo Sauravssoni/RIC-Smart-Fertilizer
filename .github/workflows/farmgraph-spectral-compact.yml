@@ -1,0 +1,23 @@
+name: FarmGraph compact spectral publication
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-spectral-compact.yml']
+permissions:
+  contents: write
+jobs:
+  compact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - run: |
+          node scripts/farmgraph-spectral-compact.cjs
+          node scripts/farmgraph-spectral-compact.cjs --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-spectral-compact.json
+          git diff --cached --quiet || git commit -m "Publish exact compact spectral web projection"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

@@ -1,0 +1,52 @@
+name: FarmGraph verified full spectral publication
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-spectral-publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: farmgraph-spectral-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Require complete fixed acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          timeout 720 gh run watch 49992230762 --repo "$GITHUB_REPOSITORY" --exit-status --interval 30
+          test "$(gh run view 49992230762 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = success
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download fixed source shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49992230762 --repo "$GITHUB_REPOSITORY" --pattern 'spectral-shard-*' --dir "$RUNNER_TEMP/shards"
+      - name: Validate complete source and build indexed SQLite release
+        run: |
+          python3 scripts/farmgraph-spectral-merge.py "$RUNNER_TEMP/shards"
+          cp farmgraph-cropland-merged-evidence/sentinel-cropland.json dashboard/src/farmgraph-sentinel-cropland.json
+          node systems/farmgraph/spectral-test.cjs
+          node systems/farmgraph/build-snapshot.cjs
+      - name: Publish verified evidence only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-sentinel-cropland.json
+          git diff --cached --quiet || git commit -m "Publish independently verified full cropland spectral release"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: farmgraph-full-spectral-system
+          path: |
+            farmgraph-cropland-merged-evidence/
+            systems/farmgraph/evidence/
+          if-no-files-found: warn
+          retention-days: 14

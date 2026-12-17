@@ -1,0 +1,38 @@
+name: FarmGraph full spectral live acceptance
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-spectral-live.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Anonymous source and API verification
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';import assert from 'node:assert/strict';import crypto from 'node:crypto';
+          const base='https://farmgraph-rajasthan-research.vercel.app',prefix=base+'/dashboard/src/',hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const names=['farmgraph-language.js','farmgraph-v1.html','farmgraph-v2.html','farmgraph-public-data.js','farmgraph-public-geometry.js','farmgraph-public-network.js','farmgraph-public-app.js','farmgraph-v2-ml.js','farmgraph-nutrient-history.js','farmgraph-temporal-ml.js','farmgraph-v3.html','farmgraph-v3-core.js','farmgraph-worldcover2021.json','urvara-network-plan.js','urvara-network-lab.html','farmgraph-mobile.css','farmgraph-mobile.js','farmgraph-soil-ph30s.json','farmgraph-soil-enriched30s.json','farmgraph-chirps3.json','farmgraph-modis-ndvi.json','farmgraph-climate.html','farmgraph-climate.js','farmgraph-evidence-ui.js','farmgraph-sentinel-ui.js','farmgraph-sentinel-pilot.json','farmgraph-sentinel-groups-ui.js','farmgraph-sentinel-groups.json','farmgraph-spectral.html','farmgraph-spectral-ui.js','farmgraph-spectral-compact.json'];
+          for(const n of names){const r=await fetch(prefix+n,{signal:AbortSignal.timeout(15000)});assert.equal(r.status,200,n);assert.equal(hash(Buffer.from(await r.arrayBuffer())),hash(fs.readFileSync('dashboard/src/'+n)),n)}
+          const get=async q=>{const r=await fetch(base+'/api/research'+q,{signal:AbortSignal.timeout(15000)});assert.equal(r.status,200);return r.json()};
+          const raw=fs.readFileSync('dashboard/src/farmgraph-sentinel-cropland.json'),d=JSON.parse(raw),m=await get('?kind=spectral-release');assert.equal(m.sourceHash,hash(raw));assert.equal(m.points,1933);
+          for(const period of ['2026-winter','2026-monsoon'])for(const metric of ['ndvi','gndvi','ndre','ndmi']){const r=await get('?kind=spectral-map&period='+period+'&metric='+metric),expected=new Map(d.records.filter(x=>x.window===period).map(x=>[x.id,metric==='ndvi'?x.ndvi:x.features?.[metric]??null]));assert.equal(r.records.length,1933);assert.equal(r.valid,d.coverage[period][metric]);assert.ok(r.records.every(x=>expected.has(x.id)&&expected.get(x.id)===x.value))}
+          assert.equal((await fetch(base+'/api/research',{method:'POST'})).status,405);assert.equal((await fetch(base+'/api/research?kind=inventory')).status,400);assert.equal((await fetch('https://urvara.syntheontech.com/dashboard/')).status,200);console.log('PASS 31 exact public assets, full spectral API source equality, original evaluator HTTP 200 and write rejection');
+          JS
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1
+          "$RUNNER_TEMP/farmgraph-test/node_modules/.bin/playwright" install --with-deps chromium
+      - run: PUBLIC_BASE=https://farmgraph-rajasthan-research.vercel.app NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node scripts/farmgraph-spectral-web-qa.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: farmgraph-spectral-live-evidence
+          path: farmgraph-spectral-web-evidence/
+          if-no-files-found: warn
+          retention-days: 14

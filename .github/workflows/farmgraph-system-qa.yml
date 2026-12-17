@@ -44,6 +44,8 @@ jobs:
         run: node systems/farmgraph/spectral-test.cjs
       - name: Private crop-label review integration
         run: node systems/farmgraph/crop-label-test.cjs
+      - name: Monthly spectral research release
+        run: node systems/farmgraph/phenology-test.cjs
       - name: Build physical public-data snapshot
         run: node systems/farmgraph/build-snapshot.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,3 +1,4 @@
+import {phenologyQuery} from './public-phenology.mjs';
 import {spectralQuery} from './public-spectral.mjs';
 import {summarize} from './evidence-assistant.mjs';
 import fs from 'node:fs';
@@ -22,6 +23,7 @@ const reply=(res,status,body)=>{res.statusCode=status;res.setHeader('Content-Typ
 export default function handler(req,res){
  if(req.method!=='GET'){res.setHeader('Allow','GET');return reply(res,405,{error:'Read-only public research API'})}
  const u=new URL(req.url,'https://public.invalid'),kind=u.searchParams.get('kind')||'release',id=u.searchParams.get('id'),metric=u.searchParams.get('metric')||'rainfall';
+ if(kind.startsWith('phenology-')){const r=phenologyQuery(u.searchParams);return reply(res,r.status,r.body)}
  if(kind.startsWith('spectral-')){const r=spectralQuery(u.searchParams);return reply(res,r.status,r.body)}
  if(kind==='sentinel-groups'){const district=u.searchParams.get('district')||'all',period=u.searchParams.get('period')||'all';if(district!=='all'&&!world.records.some(r=>r.districtId===district)||period!=='all'&&!Object.hasOwn(groupStudy.windows,period)||id!==null&&(!safe(id)||!ids.has(id)))return reply(res,400,{error:'Invalid sample filter'});const records=groupStudy.records.filter(r=>(district==='all'||r.districtId===district)&&(period==='all'||r.window===period)&&(!id||r.id===id));return reply(res,200,{release,scope,dataset:groupStudy.dataset,method:groupStudy.method,windows:groupStudy.windows,records,requested:records.length,valid:records.filter(r=>r.ndvi!==null).length,coverage:'NONRANDOM_ONE_POINT_PER_GROUP_NOT_GROUP_CONDITION'})}
  if(kind==='sentinel'){if(id!==null&&(!safe(id)||!ids.has(id)))return reply(res,400,{error:'Unknown reference ID'});return reply(res,200,{release,scope,dataset:sentinel.dataset,method:sentinel.method,windows:sentinel.windows,records:id?sentinel.records.filter(r=>r.id===id):sentinel.records,valid:sentinel.valid,coverage:'NONRANDOM_12_POINT_PILOT_NOT_STATEWIDE'})}

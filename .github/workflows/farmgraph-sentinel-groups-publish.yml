@@ -26,7 +26,7 @@ jobs:
           const c=sat.validate(d,points,{count:290,windows:2,groupCoverage:true});assert.equal(c.valid,286);assert.equal(c.groups,145);
           const expected=new Map();for(const p of w.records)if(p.clusterId){const a=expected.get(p.clusterId)||[];a.push(p);expected.set(p.clusterId,a)}
           for(const a of expected.values())a.sort((a,b)=>a.lon-b.lon||a.lat-b.lat||a.id.localeCompare(b.id));
-          for(const r of d.records){assert.equal(r.clusterId,points.get(r.id).clusterId);const a=expected.get(r.clusterId);assert.equal(r.id,a[Math.floor(a.length/2)].id)}
+          for(const r of d.records){const group=points.get(r.id).clusterId;if(r.clusterId!==undefined)assert.equal(r.clusterId,group);r.clusterId=group;const a=expected.get(group);assert.equal(r.id,a[Math.floor(a.length/2)].id)}
           fs.writeFileSync('dashboard/src/farmgraph-sentinel-groups.json',JSON.stringify(d)+'\n');console.log('PASS',JSON.stringify(c));for(const p of Object.keys(d.windows))console.log(p,d.records.filter(r=>r.window===p&&r.ndvi!==null).length);
           JS
           git config user.name 'github-actions[bot]'

@@ -1,0 +1,32 @@
+name: FarmGraph monthly phenology acquisition
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-phenology.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        shard: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/sentinel"
+      - run: |
+          "$RUNNER_TEMP/sentinel/bin/pip" install rasterio==1.4.3 numpy==2.2.6 pystac-client==0.8.6
+          "$RUNNER_TEMP/sentinel/bin/python" scripts/farmgraph-phenology.py
+        env:
+          SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: phenology-shard-${{ matrix.shard }}
+          path: farmgraph-phenology-evidence/
+          if-no-files-found: error
+          retention-days: 14

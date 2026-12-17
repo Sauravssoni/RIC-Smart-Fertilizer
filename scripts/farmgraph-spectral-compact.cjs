@@ -1,0 +1,7 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict'),spectral=require('../systems/farmgraph/spectral-store.cjs');
+const src=path.resolve(__dirname,'../dashboard/src'),file=path.join(src,'farmgraph-sentinel-cropland.json'),bytes=fs.readFileSync(file),d=JSON.parse(bytes),w=JSON.parse(fs.readFileSync(path.join(src,'farmgraph-worldcover2021.json'))),coverage=spectral.validate(d,w);
+const ids=w.records.filter(r=>r.clusterId).map(r=>r.id).sort(),scenes=[...new Set(d.records.map(r=>r.item).filter(Boolean))].sort(),by=new Map(d.records.map(r=>[r.id+'|'+r.window,r]));
+const periods=Object.keys(d.windows).map(period=>({period,rows:ids.map(id=>{const r=by.get(id+'|'+period);assert.ok(r);return [r.ndvi,r.features?.gndvi??null,r.features?.ndre??null,r.features?.ndmi??null,r.datetime||null,r.item?scenes.indexOf(r.item):null,r.scl??null]})}));
+const out={schema:'spectral-compact-v1',sourceHash:crypto.createHash('sha256').update(bytes).digest('hex'),source:'farmgraph-sentinel-cropland.json',scope:'REFERENCE_POINTS_NOT_FARMS',coverage,ids,scenes,periods,columns:['ndvi','gndvi','ndre','ndmi','acquired','sceneIndex','scl']};
+const encoded=JSON.stringify(out)+'\n';assert.ok(Buffer.byteLength(encoded)<850000);const target=path.join(src,'farmgraph-spectral-compact.json');if(process.argv.includes('--check'))assert.equal(fs.readFileSync(target,'utf8'),encoded);else fs.writeFileSync(target,encoded);console.log('PASS exact compact projection',Buffer.byteLength(encoded),'bytes',out.sourceHash);

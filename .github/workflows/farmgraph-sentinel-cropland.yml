@@ -1,0 +1,33 @@
+name: FarmGraph full cropland spectral acquisition
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-sentinel-cropland.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spectral:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/spectral"
+      - run: |
+          "$RUNNER_TEMP/spectral/bin/pip" install rasterio==1.4.3 numpy==2.2.6 pystac-client==0.8.6
+          "$RUNNER_TEMP/spectral/bin/python" scripts/farmgraph-sentinel-cropland.py
+        env:
+          SHARD: ${{ matrix.shard }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: spectral-shard-${{ matrix.shard }}
+          path: farmgraph-sentinel-cropland-evidence/
+          if-no-files-found: error
+          retention-days: 14

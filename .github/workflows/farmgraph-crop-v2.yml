@@ -1,0 +1,26 @@
+name: FarmGraph expanded spectral crop benchmark
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['scripts/farmgraph-crop-v2.py','.github/workflows/farmgraph-crop-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/crops"
+      - run: |
+          "$RUNNER_TEMP/crops/bin/pip" install rasterio==1.4.3 numpy==2.2.6 scikit-learn==1.6.1 boto3==1.38.46
+          "$RUNNER_TEMP/crops/bin/python" scripts/farmgraph-crop-v2.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: farmgraph-crop-v2
+          path: farmgraph-crop-v2-evidence/
+          if-no-files-found: error
+          retention-days: 14

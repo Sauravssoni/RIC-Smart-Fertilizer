@@ -1,0 +1,46 @@
+name: FarmGraph verified monthly phenology release
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-phenology-publish.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: farmgraph-phenology-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Require completed fixed acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          timeout 1000 gh run watch 50007852746 --repo "$GITHUB_REPOSITORY" --exit-status --interval 30
+          test "$(gh run view 50007852746 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = success
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Retrieve exact source shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 50007852746 --repo "$GITHUB_REPOSITORY" --pattern 'phenology-shard-*' --dir "$RUNNER_TEMP/phenology"
+      - name: Independent validation
+        run: python3 scripts/farmgraph-phenology-merge.py "$RUNNER_TEMP/phenology"
+      - name: Publish validated source evidence
+        run: |
+          cp farmgraph-phenology-merged-evidence/phenology-raw.json dashboard/src/farmgraph-phenology-raw.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-phenology-raw.json
+          git diff --cached --quiet || git commit -m "Publish independently validated monthly phenology research"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: farmgraph-phenology-validated
+          path: farmgraph-phenology-merged-evidence/
+          if-no-files-found: warn
+          retention-days: 14

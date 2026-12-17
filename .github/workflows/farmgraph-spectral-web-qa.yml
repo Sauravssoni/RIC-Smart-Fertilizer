@@ -1,0 +1,29 @@
+name: FarmGraph full spectral web acceptance
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-spectral-web-qa.yml','scripts/farmgraph-spectral-web-qa.cjs','dashboard/src/farmgraph-spectral-ui.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node scripts/farmgraph-spectral-compact.cjs --check
+      - run: node systems/farmgraph/public-research-test.mjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/farmgraph-test" --no-audit --no-fund --save-exact playwright@1.56.1
+          "$RUNNER_TEMP/farmgraph-test/node_modules/.bin/playwright" install --with-deps chromium
+      - run: NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node scripts/farmgraph-spectral-web-qa.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: farmgraph-spectral-web-evidence
+          path: farmgraph-spectral-web-evidence/
+          if-no-files-found: warn
+          retention-days: 14

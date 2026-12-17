@@ -44,6 +44,8 @@ jobs:
         run: node systems/farmgraph/spectral-test.cjs
       - name: Private crop-label review integration
         run: node systems/farmgraph/crop-label-test.cjs
+      - name: Private reviewer browser integration
+        run: NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node systems/farmgraph/review-browser-test.cjs
       - name: Monthly spectral research release
         run: node systems/farmgraph/phenology-test.cjs
       - name: Build physical public-data snapshot

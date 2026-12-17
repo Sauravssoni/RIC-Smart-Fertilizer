@@ -2,7 +2,7 @@ name: FarmGraph full spectral web acceptance
 on:
   push:
     branches: ['rd/farmgraph-v1-public-data']
-    paths: ['.github/workflows/farmgraph-spectral-web-qa.yml','scripts/farmgraph-spectral-web-qa.cjs','dashboard/src/farmgraph-spectral-ui.js']
+    paths: ['.github/workflows/farmgraph-spectral-web-qa.yml','scripts/farmgraph-spectral-web-qa.cjs','dashboard/src/farmgraph-spectral-ui.js','systems/farmgraph/public-research-test.mjs','systems/farmgraph/public-spectral.mjs']
   workflow_dispatch:
 permissions:
   contents: read

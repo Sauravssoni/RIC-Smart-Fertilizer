@@ -1,0 +1,36 @@
+name: Publish verified 2026 Sentinel group evidence
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['.github/workflows/farmgraph-sentinel-groups-publish.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: rd/farmgraph-v1-public-data
+      - name: Download fixed source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49984754454 --repo "$GITHUB_REPOSITORY" --name farmgraph-sentinel-groups --dir "$RUNNER_TEMP/groups"
+      - name: Independent validation and publish
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),sat=require('./systems/farmgraph/satellite-store.cjs');
+          const d=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,'groups/sentinel-groups.json'))),w=JSON.parse(fs.readFileSync('dashboard/src/farmgraph-worldcover2021.json')),points=new Map(w.records.map(r=>[r.id,r]));
+          const c=sat.validate(d,points,{count:290,windows:2,groupCoverage:true});assert.equal(c.valid,286);assert.equal(c.groups,145);
+          const expected=new Map();for(const p of w.records)if(p.clusterId){const a=expected.get(p.clusterId)||[];a.push(p);expected.set(p.clusterId,a)}
+          for(const a of expected.values())a.sort((a,b)=>a.lon-b.lon||a.lat-b.lat||a.id.localeCompare(b.id));
+          for(const r of d.records){assert.equal(r.clusterId,points.get(r.id).clusterId);const a=expected.get(r.clusterId);assert.equal(r.id,a[Math.floor(a.length/2)].id)}
+          fs.writeFileSync('dashboard/src/farmgraph-sentinel-groups.json',JSON.stringify(d)+'\n');console.log('PASS',JSON.stringify(c));for(const p of Object.keys(d.windows))console.log(p,d.records.filter(r=>r.window===p&&r.ndvi!==null).length);
+          JS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dashboard/src/farmgraph-sentinel-groups.json
+          git diff --cached --quiet || git commit -m "Publish 286 valid 2026 Sentinel samples with four explicit missing values"
+          git push origin HEAD:refs/heads/rd/farmgraph-v1-public-data

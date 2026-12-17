@@ -1,0 +1,27 @@
+name: FarmGraph 2026 Sentinel planning group acquisition
+on:
+  push:
+    branches: ['rd/farmgraph-v1-public-data']
+    paths: ['scripts/farmgraph-sentinel-groups.py','.github/workflows/farmgraph-sentinel-groups.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  groups:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/sentinel"
+      - run: |
+          "$RUNNER_TEMP/sentinel/bin/pip" install rasterio==1.4.3 numpy==2.2.6 pystac-client==0.8.6
+          "$RUNNER_TEMP/sentinel/bin/python" scripts/farmgraph-sentinel-groups.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: farmgraph-sentinel-groups
+          path: farmgraph-sentinel-groups-evidence/
+          if-no-files-found: warn
+          retention-days: 14

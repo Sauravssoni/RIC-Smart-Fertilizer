@@ -36,6 +36,8 @@ jobs:
           "$RUNNER_TEMP/farmgraph-test/node_modules/.bin/playwright" install --with-deps chromium
       - name: Local workbench browser integration
         run: FARMGRAPH_PYTHON="$RUNNER_TEMP/farmgraph-solver/bin/python" NODE_PATH="$RUNNER_TEMP/farmgraph-test/node_modules" node systems/farmgraph/workbench-test.cjs
+      - name: Satellite persistent evidence verification
+        run: node systems/farmgraph/satellite-test.cjs
       - name: Build physical public-data snapshot
         run: node systems/farmgraph/build-snapshot.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

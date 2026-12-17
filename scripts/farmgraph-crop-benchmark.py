@@ -27,8 +27,8 @@ assert fields,"No public training field IDs"
 keyset=set(keys);candidates=[]
 for k in fields:
     parent,filename=k.rsplit("/",1);chip=filename.removesuffix("_field_ids.tif").split("_")[-1]
-    labels=[x for x in keyset if x.startswith(parent+"/") and x.endswith(".tif") and x!=k and ("label" in x.rsplit("/",1)[-1] or "crop" in x.rsplit("/",1)[-1])]
-    if len(labels)==1:candidates.append((chip,k,labels[0]))
+    label_key=k.removesuffix("_field_ids.tif")+".tif"
+    if label_key in keyset:candidates.append((chip,k,label_key))
 assert candidates,"No paired crop label rasters"
 # fixed hash ordering avoids selecting only lexically adjacent chips; bounded initial experiment.
 candidates=sorted(candidates,key=lambda x:hashlib.sha256(x[0].encode()).hexdigest())[:180]

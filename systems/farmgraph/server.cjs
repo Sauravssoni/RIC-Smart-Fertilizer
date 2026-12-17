@@ -41,6 +41,7 @@ function server({filename,token,operatorToken}){
    if(method==='GET'&&p.startsWith('/v1/clusters/')){const value=store.cluster(db,snapshot,decodeURIComponent(p.slice(13)));return respond(res,value?200:404,value||{error:'Not found'})}
    if(method==='GET'&&p==='/v1/clusters'){return respond(res,200,db.prepare('SELECT id,district_id,metadata FROM clusters WHERE snapshot=? ORDER BY id').all(snapshot).map(r=>({...r,metadata:JSON.parse(r.metadata)})))}
    if(method==='GET'&&p==='/v1/research/satellite')return respond(res,200,satellite.release(db,satelliteRelease));
+   if(method==='GET'&&p==='/v1/research/satellite/coverage')return respond(res,200,satellite.coverage(db,satelliteRelease,u.searchParams.get('study')||'pilot'));
    if(method==='GET'&&p==='/v1/research/satellite/point')return respond(res,200,satellite.observations(db,satelliteRelease,u.searchParams.get('id')));
    if(method==='GET'&&p==='/v1/research/release')return respond(res,200,{release,base:snapshot,counts:research.counts(db,release)});
    if(method==='GET'&&p==='/v1/research/point'){const id=u.searchParams.get('id');return respond(res,200,research.point(db,release,id))}
